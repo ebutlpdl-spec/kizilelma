@@ -212,6 +212,88 @@ reset role;
 select pg_temp.esit((select public from storage.buckets where id = 'fotograflar'), false, 'fotoğraf alanı herkese açık değil');
 set role authenticated;
 
+-- ---- iPhone widget'ı: widget kodu ve özet ----
+select pg_temp.giris('00000000-0000-0000-0000-00000000000a');
+update public.durum set kalan_hak = 2;
+insert into public.kayitlar (tablo, id, veri) values
+  ('gorevler', 'g1', jsonb_build_object('baslik','Fizik: Hareket testi','ders','Fizik','tarih',public.istanbul_bugun()::text,'saatDk',1140,'sureDk',45,'yapildi',true)),
+  ('gorevler', 'g2', jsonb_build_object('baslik','Matematik: Türev','ders','Matematik','tarih',public.istanbul_bugun()::text,'ilkTarih',(public.istanbul_bugun()-1)::text,'yapildi',false)),
+  ('gorevler', 'g3', jsonb_build_object('baslik','Dünün işi','ders','Kimya','tarih',(public.istanbul_bugun()-1)::text,'yapildi',false)),
+  ('gorevler', 'g4', jsonb_build_object('baslik','Takvim etkinliği','tarih',public.istanbul_bugun()::text,'etkinlik',true));
+insert into public.kayitlar (tablo, id, veri, silindi) values
+  ('gorevler', 'g5', jsonb_build_object('baslik','Silinen görev','tarih',public.istanbul_bugun()::text), true);
+create temp table wk (kod text);
+grant all on wk to authenticated, anon;
+insert into wk select public.widget_kodu_yenile();
+select pg_temp.esit((select char_length(kod) from wk), 64, 'widget kodu 64 karakter');
+do $$
+begin
+  perform count(*) from public.widget_kodlari;
+  raise exception 'BAŞARISIZ: kullanıcı widget_kodlari tablosunu okudu';
+exception when insufficient_privilege then raise notice 'tamam: widget_kodlari tablosuna doğrudan erişim yok';
+end $$;
+
+-- Kodla (giriş yapmadan) özet alınır
+reset role;
+set role anon;
+select pg_temp.giris(null);
+select pg_temp.esit((select (public.widget_ozeti((select kod from wk)) ->> 'bugun_olculen_dk')::numeric), 50::numeric, 'özet: sadece ölçülen süre (elle eklenen sayılmaz)');
+select pg_temp.esit((select (public.widget_ozeti((select kod from wk)) ->> 'hedef_dk')::int), 45, 'özet: günlük hedef');
+select pg_temp.esit((select (public.widget_ozeti((select kod from wk)) ->> 'seri')::int), 12, 'özet: çalışma serisi');
+select pg_temp.esit((select (public.widget_ozeti((select kod from wk)) ->> 'kalan_hak')::int), 2, 'özet: kalan dondurma hakkı');
+select pg_temp.esit((select jsonb_array_length(public.widget_ozeti((select kod from wk)) -> 'gorevler')), 2, 'özet: sadece bugünün görevleri (dünkü, etkinlik ve silinen yok)');
+select pg_temp.esit((select (public.widget_ozeti((select kod from wk)) -> 'gorevler' -> 0 ->> 'yapildi')::boolean), true, 'özet: görev durumu');
+select pg_temp.esit((select (public.widget_ozeti((select kod from wk)) -> 'gorevler' -> 1 ->> 'aktarildi')::boolean), true, 'özet: dünden aktarılan görev işaretli');
+-- Özet sadece izin verilen alanları içerir
+select pg_temp.esit((select array_agg(k order by k) from jsonb_object_keys(public.widget_ozeti((select kod from wk))) k),
+  array['bugun_olculen_dk','gorevler','gun','hedef_dk','kalan_hak','seri'], 'özet: sadece izinli alanlar (soru sayısı, not, uyku yok)');
+do $$
+begin
+  perform public.widget_ozeti('yanlis-kod');
+  raise exception 'BAŞARISIZ: yanlış kod kabul edildi';
+exception when sqlstate '28000' then raise notice 'tamam: yanlış widget kodu reddedilir';
+end $$;
+do $$
+begin
+  perform public.widget_ozeti(null);
+  raise exception 'BAŞARISIZ: boş kod kabul edildi';
+exception when sqlstate '28000' then raise notice 'tamam: boş widget kodu reddedilir';
+end $$;
+do $$
+begin
+  perform public.widget_kodu_yenile();
+  raise exception 'BAŞARISIZ: anon kod üretti';
+exception when insufficient_privilege then raise notice 'tamam: anon widget kodu üretemez';
+end $$;
+reset role;
+set role authenticated;
+
+-- B'nin kodu A'nın verisini göstermez; kod yenilenince eskisi iptal olur
+select pg_temp.giris('00000000-0000-0000-0000-00000000000b');
+create temp table wk_b (kod text);
+grant all on wk_b to authenticated, anon;
+insert into wk_b select public.widget_kodu_yenile();
+select pg_temp.esit((select jsonb_array_length(public.widget_ozeti((select kod from wk_b)) -> 'gorevler')), 0, 'B''nin özetinde A''nın görevleri yok');
+select pg_temp.esit((select (public.widget_ozeti((select kod from wk_b)) ->> 'seri')::int), 0, 'B''nin özetinde A''nın serisi yok');
+select pg_temp.giris('00000000-0000-0000-0000-00000000000a');
+create temp table wk_yeni (kod text);
+grant all on wk_yeni to authenticated, anon;
+insert into wk_yeni select public.widget_kodu_yenile();
+do $$
+begin
+  perform public.widget_ozeti((select kod from wk));
+  raise exception 'BAŞARISIZ: eski kod hâlâ çalışıyor';
+exception when sqlstate '28000' then raise notice 'tamam: kod yenilenince eskisi iptal olur';
+end $$;
+select pg_temp.esit((select (public.widget_ozeti((select kod from wk_yeni)) ->> 'seri')::int), 12, 'yeni kod çalışır');
+select public.widget_kodu_iptal();
+do $$
+begin
+  perform public.widget_ozeti((select kod from wk_yeni));
+  raise exception 'BAŞARISIZ: iptal edilen kod çalışıyor';
+exception when sqlstate '28000' then raise notice 'tamam: iptal edilen kod çalışmaz';
+end $$;
+
 -- ---- Odadan ayrılma ve hesap silme ----
 select pg_temp.giris('00000000-0000-0000-0000-00000000000b');
 select public.odadan_ayril((select id from oda));

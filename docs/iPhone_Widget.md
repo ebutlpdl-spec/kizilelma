@@ -31,6 +31,21 @@ Kilit ekranına basılı tut > **"Özelleştir"** > **"Kilitli Ekran"**. Saatin 
 - **Sayı gece değişmedi:** iPhone widget'ları kendi zamanlamasıyla yeniler; birkaç dakika gecikebilir. Scriptable'ı bir kez açmak yenilemeyi hızlandırır.
 - **Widget'a dokununca Kızılelma değil Scriptable açılıyor:** Bu normal. Apple, widget'tan ana ekrandaki web uygulamasını açmaya izin vermiyor.
 
+## Kişisel widget'lar: günlük hedef ve bugünün görevleri
+
+İki ek widget var. İkisi de Kızılelma hesabı ister (hesap sunucuya bağlıysa Ayarlar'da görünür).
+
+- `scriptable/Kizilelma_Hedef.js`: bugün ölçülen süre / günlük hedef halkası, çalışma serisi, kalan dondurma hakkı. Boyutlar: küçük, orta; kilit ekranında yuvarlak, dikdörtgen, satır.
+- `scriptable/Kizilelma_Gorevler.js`: bugünün görevleri, kaçı yapıldı, "dünden aktarıldı" etiketi. Boyutlar: küçük, orta, büyük; kilit ekranında yuvarlak, dikdörtgen, satır.
+
+Kurulum (kısa): Kızılelma > Ayarlar > **iPhone widget'ı** > **Widget kodu oluştur ve kopyala**. Scriptable'a script'i yapıştır (YKS sayacındaki 2. ve 3. adımın aynısı). Widget'ı ekle > **Widget'ı Düzenle** > Script'i seç > **Parameter** kutusuna kodu yapıştır. Kod bir kez girilince telefon hatırlar. Resimli adımlar: `docs/Kizilelma_iPhone_Kisisel_Widget.pdf`.
+
+Gizlilik:
+- Widget kodu hesaba özel rastgele bir anahtardır; sunucuda sadece özeti saklanır. Kod sızarsa Ayarlar'dan "Widget kodunu iptal et" ya da yenisini oluştur.
+- Kodla sadece `widget_ozeti()` çağrılabilir. Bu fonksiyon bugünkü ölçülen süreyi, hedefi, seriyi, dondurma hakkını ve bugünün görevlerini (başlık, ders, saat, süre, yapıldı mı) döndürür. Soru sayıları, doğru/yanlış, defterler, notlar, uyku saatleri, denemeler dönmez.
+- Veri, uygulamanın sunucuya son gönderdiği kadar günceldir. Web uygulaması sadece açıkken gönderir. iPhone widget'ları 15-60 dakikada bir yenilenir.
+- Sunucu tarafı için `supabase/schema.sql` dosyasını Supabase'de yeniden çalıştırmak gerekir (güvenle tekrar çalıştırılabilir).
+
 ## Neden başka yol yok?
 - Gerçek bir iPhone widget'ı için uygulamanın App Store'da olması (yılda 99 USD) ya da Mac ve Xcode ile telefona yüklenmesi gerekir. AltStore / SideStore gibi yöntemler de en az bir kez bilgisayar ister ve 7 günde bir yenilenmelidir.
 - İnternetteki "sertifikalı imzalama" servisleri güvenli değildir, sertifikaları sık sık iptal edilir. Kullanılmıyor.
