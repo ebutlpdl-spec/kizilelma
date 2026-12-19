@@ -11,7 +11,8 @@ val imzaParolasi: String? = System.getenv("KIZILELMA_DEPO_PAROLASI")
 
 android {
     namespace = "com.kizilelma.kizilelma"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications ve androidx.core 1.19 en az API 37 ile derlenmeyi istiyor.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
