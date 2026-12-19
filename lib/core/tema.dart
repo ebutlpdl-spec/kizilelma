@@ -133,6 +133,8 @@ ThemeData temaOlustur({required bool koyu, required TemaRengi renk}) {
       style: SegmentedButton.styleFrom(
         minimumSize: const Size(44, 44),
         selectedBackgroundColor: etkilesim.withValues(alpha: koyu ? 0.35 : 0.14),
+        selectedForegroundColor: koyu ? Colors.white : const Color(0xFF2B44B0),
+        foregroundColor: ana,
         side: BorderSide(color: kenar),
       ),
     ),

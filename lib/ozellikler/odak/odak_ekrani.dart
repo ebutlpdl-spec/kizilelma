@@ -1,7 +1,326 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
 
-class OdakEkrani extends StatelessWidget {
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
+import '../../core/bicim.dart';
+import '../../core/dersler.dart';
+import '../../core/renkler.dart';
+import '../../core/tema.dart';
+import '../../servisler/bildirim_servisi.dart';
+import '../../servisler/odak_servisi.dart';
+import '../../veri/saglayicilar.dart';
+import '../ortak/bilesenler.dart';
+import '../ortak/secici.dart';
+
+class OdakEkrani extends ConsumerStatefulWidget {
   const OdakEkrani({super.key});
+
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(), body: const Center(child: Text('Hazırlanıyor')));
+  ConsumerState<OdakEkrani> createState() => _OdakEkraniState();
+}
+
+class _OdakEkraniState extends ConsumerState<OdakEkrani> {
+  Timer? _saniye;
+  int? _odakDk;
+  int? _molaDk;
+  String? _ders;
+
+  @override
+  void initState() {
+    super.initState();
+    // Sadece bu ekran açıkken her saniye yeniden çiz.
+    _saniye = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _saniye?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final durum = ref.watch(odakProvider);
+    final simdi = DateTime.now();
+    final asama = durum.asama(simdi);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Odak modu')),
+      body: SafeArea(
+        child: switch (asama) {
+          OdakAsamasi.hazir => _hazirlik(context),
+          OdakAsamasi.odak => _odak(context, durum, simdi),
+          OdakAsamasi.mola => _mola(context, durum, simdi),
+        },
+      ),
+    );
+  }
+
+  Widget _hazirlik(BuildContext context) {
+    final ayar = ref.watch(ayarProvider);
+    final odakDk = _odakDk ?? ayar.odakDk;
+    final molaDk = _molaDk ?? ayar.molaDk;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Kutu(
+          child: Column(
+            children: [
+              SayiGirici(
+                etiket: 'Odak süresi',
+                birim: 'dk',
+                deger: odakDk,
+                adim: 5,
+                enAz: 5,
+                enCok: 180,
+                buyuk: true,
+                degisti: (v) => setState(() => _odakDk = v),
+              ),
+              const SizedBox(height: 8),
+              SayiGirici(
+                etiket: 'Mola süresi',
+                birim: 'dk',
+                deger: molaDk,
+                adim: 5,
+                enAz: 0,
+                enCok: 60,
+                buyuk: true,
+                degisti: (v) => setState(() => _molaDk = v),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Kutu(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          child: SecimSatiri(
+            etiket: 'Şu an çalıştığın ders (odada görünür)',
+            deger: _ders,
+            ikon: Symbols.school,
+            onTap: () async {
+              final d = await listedenSec(context,
+                  baslik: 'Ders', secenekler: tumDersler(), secili: _ders);
+              if (d != null) setState(() => _ders = d);
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (kIsWeb) ...[
+          Kutu(
+            renk: Renkler.turuncu.withValues(alpha: 0.08),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Web sürümünde', style: context.yazi.titleSmall),
+                const SizedBox(height: 4),
+                Text(
+                  'Sayfa açık kalmalı. Başka sekmeye ya da uygulamaya geçersen veya ekran '
+                  'kapanırsa süre durur (çıkış yazılmaz). Bitişte sayfa açıksa ses çalar.',
+                  style: context.yazi.bodySmall,
+                ),
+                TextButton(
+                  onPressed: () async {
+                    final ok = await BildirimServisi.ornek.izinIste();
+                    if (context.mounted) {
+                      bilgiVer(context, ok ? 'Bildirim izni verildi.' : 'Bildirim izni verilmedi.');
+                    }
+                  },
+                  child: const Text('Bildirimlere izin ver'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        SizedBox(
+          height: 60,
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: Renkler.mavi, foregroundColor: Colors.white),
+            icon: const Icon(Symbols.play_arrow, fill: 1),
+            label: const Text('Odak seansı başlat'),
+            onPressed: () => ref.read(odakProvider.notifier).baslat(
+                  odakDk: odakDk,
+                  molaDk: molaDk,
+                  ders: _ders,
+                ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          icon: const Icon(Symbols.more_time),
+          label: const Text('Elle süre ekle'),
+          onPressed: () => _elleEkle(context),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Text(
+            'Ekranı kilitleyip telefonu bırakabilirsin; bu çıkış sayılmaz. Başka uygulamaya '
+            'geçmek çıkış sayılır ve dışarıda geçen süre eklenmez. Elle eklenen süre '
+            'kişisel istatistiğe girer, oda sıralamasına girmez.',
+            textAlign: TextAlign.center,
+            style: context.yazi.bodySmall?.copyWith(color: context.renk.onSurfaceVariant),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _elleEkle(BuildContext context) async {
+    var dk = 30;
+    String? ders = _ders;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, ss) => AlertDialog(
+          title: const Text('Elle süre ekle'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SayiGirici(
+                  etiket: 'Süre', birim: 'dk', deger: dk, adim: 5, enAz: 5, enCok: 600,
+                  degisti: (v) => ss(() => dk = v)),
+              SecimSatiri(
+                etiket: 'Ders',
+                deger: ders,
+                onTap: () async {
+                  final d = await listedenSec(c, baslik: 'Ders', secenekler: tumDersler(), secili: ders);
+                  if (d != null) ss(() => ders = d);
+                },
+              ),
+              Text('Bugüne eklenir. Oda sıralamasına girmez.', style: c.yazi.bodySmall),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Ekle')),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) {
+      await elleSureEkle(ref.read(veritabaniProvider),
+          gun: ref.read(bugunProvider), dakika: dk, ders: ders);
+      if (context.mounted) bilgiVer(context, '${sureYaz(dk)} eklendi.');
+    }
+  }
+
+  Widget _halka(BuildContext context,
+      {required double oran, required String ust, required String sayi, required Color renk}) {
+    final boyut = (MediaQuery.sizeOf(context).width - 64).clamp(200.0, 320.0);
+    return Halka(
+      oran: oran,
+      boyut: boyut,
+      kalinlik: 16,
+      renk: renk,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(ust, style: context.yazi.titleSmall?.copyWith(color: context.renk.onSurfaceVariant)),
+          Text(sayi, style: context.yazi.displayLarge?.copyWith(fontSize: boyut / 4.6)),
+        ],
+      ),
+    );
+  }
+
+  Widget _odak(BuildContext context, OdakDurumu d, DateTime simdi) {
+    final h = d.hesap!;
+    final kalan = h.kalanSn(simdi);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const SizedBox(height: 8),
+        Center(
+          child: _halka(context,
+              oran: h.olculenSn(simdi) / h.planSn,
+              ust: h.duraklatilmis ? 'Duraklatıldı' : (d.ders ?? 'Odak'),
+              sayi: geriSayimYaz(kalan),
+              renk: context.renk.secondary),
+        ),
+        const SizedBox(height: 16),
+        Center(
+          child: Text(
+            'Bitiş ${saatYaz(h.bitis())}'
+            '${h.cikisSayisi > 0 ? ' · ${h.cikisSayisi} çıkış' : ''}',
+            style: context.yazi.bodyMedium?.copyWith(color: context.renk.onSurfaceVariant),
+          ),
+        ),
+        const SizedBox(height: 24),
+        Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 56,
+                child: OutlinedButton.icon(
+                  icon: Icon(h.duraklatilmis ? Symbols.play_arrow : Symbols.pause),
+                  label: Text(h.duraklatilmis ? 'Devam et' : 'Duraklat'),
+                  onPressed: () => h.duraklatilmis
+                      ? ref.read(odakProvider.notifier).devamEt()
+                      : ref.read(odakProvider.notifier).duraklat(),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: SizedBox(
+                height: 56,
+                child: FilledButton.icon(
+                  icon: const Icon(Symbols.stop),
+                  label: const Text('Bitir'),
+                  onPressed: () async {
+                    final dk = h.olculenSn(DateTime.now()) ~/ 60;
+                    final ok = await onayIste(
+                      context,
+                      'Seansı bitir',
+                      dk >= 1
+                          ? 'Şu ana kadar ölçülen ${sureYaz(dk)} kaydedilecek.'
+                          : '1 dakikadan kısa seanslar kaydedilmez.',
+                      evet: 'Bitir',
+                    );
+                    if (ok) await ref.read(odakProvider.notifier).bitir();
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _mola(BuildContext context, OdakDurumu d, DateTime simdi) {
+    final bitis = d.molaBitis!;
+    final kalan = bitis.difference(simdi).inSeconds;
+    final toplam = d.molaDk * 60;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const SizedBox(height: 8),
+        Center(
+          child: _halka(context,
+              oran: toplam == 0 ? 1 : 1 - kalan / toplam,
+              ust: 'Mola',
+              sayi: geriSayimYaz(kalan),
+              renk: Renkler.yesil),
+        ),
+        const SizedBox(height: 16),
+        Center(
+          child: Text('Odak seansı kaydedildi.',
+              style: context.yazi.bodyMedium?.copyWith(color: context.renk.onSurfaceVariant)),
+        ),
+        const SizedBox(height: 24),
+        SizedBox(
+          height: 56,
+          child: FilledButton.icon(
+            icon: const Icon(Symbols.skip_next),
+            label: const Text('Molayı bitir'),
+            onPressed: () => ref.read(odakProvider.notifier).bitir(),
+          ),
+        ),
+      ],
+    );
+  }
 }

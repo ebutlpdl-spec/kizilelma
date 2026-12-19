@@ -122,10 +122,12 @@ class SayiGirici extends StatelessWidget {
           icon: const Icon(Symbols.remove),
         ),
         SizedBox(
-          width: buyuk ? 64 : 56,
+          width: birim == null ? (buyuk ? 64 : 56) : 76,
           child: Text(
             birim == null ? '$deger' : '$deger $birim',
             textAlign: TextAlign.center,
+            maxLines: 1,
+            softWrap: false,
             style: (buyuk ? context.yazi.headlineMedium : context.yazi.titleMedium)
                 ?.copyWith(fontFamily: 'SpaceGrotesk'),
           ),

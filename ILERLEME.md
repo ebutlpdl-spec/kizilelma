@@ -10,7 +10,7 @@ Her oturumun başında bu dosyadan devam edilir.
 
 ## Aşamalar
 - [x] Aşama 1 — Proje iskeleti
-- [ ] Aşama 2 — Çekirdek
+- [x] Aşama 2 — Çekirdek
 - [ ] Aşama 3 — Takip araçları
 - [ ] Aşama 4 — Hesap ve senkronizasyon
 - [ ] Aşama 5 — Oda
@@ -25,6 +25,15 @@ Her oturumun başında bu dosyadan devam edilir.
 - GitHub Actions: `.github/workflows/derle.yml` (test → web/Pages, APK/Releases).
 - Testler: `test/kurallar_test.dart` (iş kuralları), `test/ekran_test.dart` (ekran testi).
 
+## Aşama 2 — bitenler
+- Yerel veritabanı (Drift, `lib/veri/veritabani.dart`): tüm tablolar; her satırda `kirli`/`silindi`/`guncellendi` (senkron için).
+- Soru kaydı: TYT/AYT, ders çipleri, konu/kaynak seçici, D/Y/B, anlık net, süre, hata sebepleri; son ders/konu/kaynak hatırlanır; "Kaydet ve yanlışları deftere ekle".
+- Odak modu: zaman damgasıyla süre, duraklat/devam/bitir, mola, bitişte bildirim + titreşim (Android kesin alarm), web'de ses + ekranda uyarı, odaktan çıkış kuralı (ekran kilidi sayılmaz), elle süre ekleme, ekran açık kalır (wakelock).
+- Ana sayfa: günlük minimum halkası, çalışma ve uyku serisi, dondurma hakları, bugünün görevleri.
+- Takvim: gün/hafta/ay görünümü, durum noktaları, görev formu (saat, süre, hatırlatıcı, alarm), otomatik aktarma (açılışta, uygulamaya dönünce, gün değişince).
+- Programlarım: günlük şablon (seçilen günler), haftalık program, aylık hedef (odak saati, soru sayısı) ve ilerlemesi.
+- Testler: `test/veri_test.dart` (aktarma ve şablon veritabanında).
+
 ## Kararlar
 - Saat dilimi: Türkiye 2016'dan beri sabit UTC+3; hesaplar sabit +3 ile yapılıyor (`lib/core/zaman.dart`). Bildirim zamanlaması `timezone` paketiyle Europe/Istanbul.
 - Bu Flutter sürümünde Material kütüphanesi `material_ui` paketinde (`package:material_ui/material_ui.dart`).
@@ -33,3 +42,6 @@ Her oturumun başında bu dosyadan devam edilir.
 - Web derlemesi `--no-web-resources-cdn --web-content-hash`: CanvasKit dış sunucudan değil uygulamanın içinden yüklenir.
 - Web'de yerel veritabanı: Drift (sqlite3.wasm + drift_worker.js `web/` klasöründe). GitHub Pages'te IndexedDB kullanılır.
 - Web'de zamanlanmış bildirim yok: sayfa açıkken zamanlayıcı + ses + ekranda uyarı.
+- 60 saniyeden kısa odak seansları kaydedilmez (yanlışlıkla başlatılanlar için).
+- Seri dondurma hakları çalışma ve uyku serisi için ortak havuz (ayda 3). Önce çalışma serisine kullanılır. Seri 0 iken hak harcanmaz.
+- Şablon uygulanırken tarih aralığı seçilir (varsayılan: bugünden haftanın sonuna).
