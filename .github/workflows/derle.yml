@@ -1,0 +1,121 @@
+# Kızılelma — otomatik kontrol, test ve dağıtım.
+# Her push'ta: kod kontrolü + testler. main dalına push'ta ayrıca:
+#  - web sürümü derlenip GitHub Pages'te yayınlanır,
+#  - Android APK'sı derlenip GitHub Releases'e yüklenir.
+# Gizli değerler (Supabase adresi/anahtarı, imza parolası) GitHub Secrets'ta durur.
+name: Derle ve yayınla
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: "3.50.3"
+
+jobs:
+  test:
+    name: Kontrol ve testler
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Kod kontrolü (flutter analyze)
+        run: flutter analyze
+      - name: Birim testleri
+        run: flutter test
+
+  web:
+    name: Web sürümü (GitHub Pages)
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.yayin.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Web derlemesi
+        run: >
+          flutter build web --release --no-web-resources-cdn --web-content-hash
+          --base-href "/${{ github.event.repository.name }}/"
+          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+      - id: yayin
+        uses: actions/deploy-pages@v4
+
+  android:
+    name: Android APK (GitHub Releases)
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      IMZA_PAROLASI: ${{ secrets.IMZA_PAROLASI }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: İmza anahtarını paroladan üret
+        if: env.IMZA_PAROLASI != ''
+        run: |
+          python3 -m pip install --quiet "cryptography==50.0.1"
+          python3 araclar/imza_anahtari.py "$RUNNER_TEMP/kizilelma.p12"
+          echo "KIZILELMA_KEYSTORE=$RUNNER_TEMP/kizilelma.p12" >> "$GITHUB_ENV"
+      - name: İmza parolası yok uyarısı
+        if: env.IMZA_PAROLASI == ''
+        run: |
+          echo "::warning::IMZA_PAROLASI tanımlı değil. APK derlenecek ama Releases'e konmayacak. Kurulum rehberi 6. bölüm."
+      - name: APK derlemesi
+        run: >
+          flutter build apk --release
+          --build-name=1.0.${{ github.run_number }}
+          --build-number=${{ github.run_number }}
+          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+      - name: APK'yı yeniden adlandır
+        run: cp build/app/outputs/flutter-apk/app-release.apk Kizilelma.apk
+      - name: GitHub Releases'e yükle
+        if: env.IMZA_PAROLASI != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Kızılelma 1.0.${{ github.run_number }}
+          make_latest: "true"
+          files: Kizilelma.apk
+          body: |
+            Android için kurulum dosyası: aşağıdaki **Kizilelma.apk** dosyasına dokun.
+            Her zaman en son sürümün bağlantısı:
+            https://github.com/${{ github.repository }}/releases/latest/download/Kizilelma.apk

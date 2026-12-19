@@ -1,0 +1,76 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../servisler/bildirim_servisi.dart';
+import '../../servisler/odak_servisi.dart';
+import '../../veri/saglayicilar.dart';
+import '../takvim/gorev_islemleri.dart';
+import '../uyku/uyku_islemleri.dart';
+import 'senkron_tetikleyici.dart';
+
+/// Uygulama genelinde kısa mesaj göstermek için.
+final mesajAnahtari = GlobalKey<ScaffoldMessengerState>();
+
+/// Uygulama açıkken arka planda çalışan işler:
+/// - odak servisini canlı tutar (odaktan çıkış takibi),
+/// - gün değişince ve uygulama açılınca görevleri aktarır,
+/// - bildirim eylemlerini (sabah alarmı "Kalktım") işler,
+/// - web'de zamanı gelen uyarıları ekranda gösterir.
+class ArkaPlanIsleri extends ConsumerStatefulWidget {
+  const ArkaPlanIsleri({super.key, required this.child});
+  final Widget child;
+
+  @override
+  ConsumerState<ArkaPlanIsleri> createState() => _ArkaPlanIsleriState();
+}
+
+class _ArkaPlanIsleriState extends ConsumerState<ArkaPlanIsleri> {
+  final _abonelikler = <StreamSubscription<Object?>>[];
+  AppLifecycleListener? _dinleyici;
+
+  @override
+  void initState() {
+    super.initState();
+    final b = BildirimServisi.ornek;
+    _abonelikler.add(b.eylemler.stream.listen((y) {
+      if (y.actionId == 'kalktim' || y.payload == 'sabah_alarmi') {
+        kalktimKaydet(ref.read(veritabaniProvider));
+      }
+    }));
+    _abonelikler.add(b.webUyari.stream.listen((u) {
+      final c = mesajAnahtari.currentState;
+      c?.showSnackBar(SnackBar(
+        content: Text('${u.$1}: ${u.$2}'),
+        duration: const Duration(seconds: 8),
+      ));
+    }));
+    _dinleyici = AppLifecycleListener(onResume: _aktar);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _aktar());
+  }
+
+  Future<void> _aktar() async {
+    final ayar = ref.read(ayarProvider);
+    if (!ayar.aktarma) return;
+    await ref.read(veritabaniProvider).gorevleriAktar(ref.read(bugunProvider));
+  }
+
+  @override
+  void dispose() {
+    for (final a in _abonelikler) {
+      a.cancel();
+    }
+    _dinleyici?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Odak servisi her zaman dinlenir (yaşam döngüsü takibi için).
+    ref.watch(odakProvider);
+    // Gün değişince aktarma.
+    ref.listen(bugunProvider, (_, _) => _aktar());
+    return SenkronTetikleyici(child: widget.child);
+  }
+}
