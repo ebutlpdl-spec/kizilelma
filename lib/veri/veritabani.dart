@@ -63,6 +63,14 @@ class Gorevler extends Table with Ortak {
   /// Otomatik aktarmada görevin ilk tarihi saklanır.
   TextColumn get ilkTarih => text().nullable()();
   TextColumn get sablonId => text().nullable()();
+
+  // Sürüm 3 (takvim): renk, açıklama, kaç dakika önce hatırlatma, tekrar.
+  IntColumn get renk => integer().nullable()(); // gorevRenkleri sırası
+  TextColumn get notMetni => text().nullable()();
+  IntColumn get hatirlatmaDk => integer().nullable()(); // boş = tam saatinde
+  TextColumn get tekrar => text().nullable()(); // tekrar kuralı
+  TextColumn get tekrarBitis => text().nullable()();
+  TextColumn get seriId => text().nullable()(); // aynı tekrarın görevleri
 }
 
 @DataClassName('Sablon')
@@ -202,7 +210,7 @@ class Veritabani extends _$Veritabani {
 
   @override
   // 1: ilk sürüm. 2: soru ve defter kayıtlarına "mufredat" sütunu.
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -211,6 +219,7 @@ class Veritabani extends _$Veritabani {
       await customStatement('CREATE INDEX soru_gun ON soru_kayitlari (gun)');
       await customStatement('CREATE INDEX odak_gun ON odak_seanslari (gun)');
       await customStatement('CREATE INDEX gorev_tarih ON gorevler (tarih)');
+      await customStatement('CREATE INDEX gorev_seri ON gorevler (seri_id)');
       await customStatement(
         'CREATE INDEX defter_tur ON defter_kayitlari (defter)',
       );
@@ -220,6 +229,21 @@ class Veritabani extends _$Veritabani {
       if (eski < 2) {
         await m.addColumn(soruKayitlari, soruKayitlari.mufredat);
         await m.addColumn(defterKayitlari, defterKayitlari.mufredat);
+      }
+      if (eski < 3) {
+        for (final c in [
+          gorevler.renk,
+          gorevler.notMetni,
+          gorevler.hatirlatmaDk,
+          gorevler.tekrar,
+          gorevler.tekrarBitis,
+          gorevler.seriId,
+        ]) {
+          await m.addColumn(gorevler, c);
+        }
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS gorev_seri ON gorevler (seri_id)',
+        );
       }
     },
   );

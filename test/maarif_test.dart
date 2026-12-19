@@ -79,12 +79,22 @@ void main() {
             dogru: const Value(12),
           ),
         );
-    await db.customStatement(
-      'ALTER TABLE soru_kayitlari DROP COLUMN mufredat',
-    );
+    await db.customStatement('ALTER TABLE soru_kayitlari DROP COLUMN mufredat');
     await db.customStatement(
       'ALTER TABLE defter_kayitlari DROP COLUMN mufredat',
     );
+    // Sürüm 3'te gelen takvim sütunları da sürüm 1'de yoktu.
+    await db.customStatement('DROP INDEX IF EXISTS gorev_seri');
+    for (final c in [
+      'renk',
+      'not_metni',
+      'hatirlatma_dk',
+      'tekrar',
+      'tekrar_bitis',
+      'seri_id',
+    ]) {
+      await db.customStatement('ALTER TABLE gorevler DROP COLUMN $c');
+    }
     await db.customStatement('PRAGMA user_version = 1');
     await db.close();
 
@@ -93,7 +103,14 @@ void main() {
     expect(kayit.dogru, 12);
     expect(kayit.mufredat, isNull);
     final v = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(v.data.values.first, 2);
+    expect(v.data.values.first, db.schemaVersion);
+    final gorevSutunlari = await db
+        .customSelect('PRAGMA table_info(gorevler)')
+        .get();
+    expect(
+      gorevSutunlari.map((r) => r.data['name']),
+      containsAll(['renk', 'seri_id', 'hatirlatma_dk']),
+    );
     await db.close();
     await klasor.delete(recursive: true);
   });

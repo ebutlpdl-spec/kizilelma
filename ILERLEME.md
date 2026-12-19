@@ -68,7 +68,7 @@ Her oturumun başında bu dosyadan devam edilir.
 - APK derlemesinde imza sertifikasının SHA-256 parmak izi Actions özetine yazılıyor (Android geliştirici doğrulaması gerekirse).
 
 ## Sıradaki iş (kullanıcıda)
-- Depoyu herkese açık yapmak (karar kullanıcıda), sonra rehber Bölüm 5'ten devam: Supabase, Secrets, Pages, derleme.
+- Kurulum tamam (depo herkese açık, Supabase, Secrets, Pages, APK). Yeni sürümleri telefonda denemek: web kendiliğinden güncellenir, Android'de APK yeniden indirilir.
 
 ## Kontrol edilecek
 - Maarif konu listeleri (`lib/core/dersler.dart`, `_maarifTyt` ve `_maarifAyt`): MEB'in Maarif öğretim programlarından ve yayınevi/öğretmen sitelerinin özetlerinden derlendi; meb.gov.tr bulut bilgisayarından açılamadı. ÖSYM 2028 YKS kapsamını açıklayınca güncellenecek. Türkçe, edebiyat, sosyal dersler için ayrı Maarif listesi yok, klasik liste kullanılıyor.
@@ -111,3 +111,14 @@ Her oturumun başında bu dosyadan devam edilir.
 - 19 Aralık 2026: Maarif seçeneği Ayarlar > Müfredat'ta. Seçilince konu listeleri Maarif'e göre, YKS sayacı 2028'e sayar; soru ve defter kayıtlarına `mufredat` yazılır (veritabanı sürüm 2, eski kayıtlarda boş = klasik). Maarif'te olmayan konular (AYT İntegral, Çemberin Analitiği) seçicide üstü çizili "Maarif'te yok" diye görünür, seçilemez. Hiçbir kayıt silinmez.
 - 19 Aralık 2026: web sürümü WebAssembly ile derleniyor (desteklemeyen tarayıcı otomatik eski yönteme döner). Sayfaya "cross-origin isolation" başlığı eklenmedi: Drift'in verileri başka depolama türüne taşıması ve mevcut kayıtların görünmemesi riski var.
 - 19 Aralık 2026: önceki mesajda "açılışta 3 MB Google sunucusundan iniyor" dendi; bu sadece bulut bilgisayarındaki yerel derlemede doğruydu. Yayındaki sürüm zaten dosyaları GitHub Pages'ten alıyordu. Yavaşlığın asıl sebepleri: 700 ms yapay bekleme, önbellek olmaması, eski çizim motoru.
+- 19 Aralık 2026 — Google Takvim benzeri takvim (Google hesabı bağlantısı yok, her şey uygulamanın içinde):
+  - Görünümler: Plan, Gün, 3 gün, Hafta, Ay (son seçilen bu cihazda hatırlanır). Sağa-sola kaydırınca gün/hafta/ay değişir; dikey kaydırma saatler arasında. Kırmızı çizgi şimdiki saat. Başlıktaki ay adına dokununca küçük ay takvimi; "Bugün" düğmesi; başlıkta arama.
+  - Boş saate dokununca 1 saatlik taslak ve alttan kısa panel (başlık, ders çipleri, "10 dakika önce hatırlat", Diğer seçenekler, Kaydet). Boş yere basılı tutup sürükleyince istenen aralık oluşur (15 dk adım).
+  - Göreve basılı tutup sürükleyince taşınır (haftada günler arasında da); seçili görevin üst/alt noktalarından süre değişir. Taşıma sadece o görevi değiştirir (tekrarlayan seride sormaz); "Geri al" çıkar.
+  - Çakışan görevler yan yana dizilir. İki parmakla saat yüksekliği büyür/küçülür (bu cihazda hatırlanır).
+  - Görev: başlangıç–bitiş, tüm gün, tekrar (her gün, hafta içi, her hafta, her ay, özel: N günde/haftada bir ve gün seçimi), tekrar bitişi, kaç dakika önce hatırlatma, alarm (Android), renk (12 renk ya da ders rengi), not. Ayrıntı kartında tamamlandı, düzenle, kopyala, sil.
+  - Tekrarlayan görevler tek tek görev olarak oluşturulur (varsayılan 3 ay, en çok 1 yıl). Böylece aktarma, tamamlandı ve senkron eskisi gibi çalışır. Düzenleme ve silmede "Sadece bu / Bu ve sonrakiler / Tümü" sorulur; tamamlanmış görevler korunur.
+  - Bildirimler en çok 21 gün ilerisi için kurulur (Android'de bekleyen alarm sayısı sınırlı); uygulama her açıldığında yenilenir.
+  - Veritabanı sürüm 3: görevlere renk, not, hatırlatma dakikası, tekrar, tekrar bitişi, seri kimliği eklendi. Eski kayıtlar korunur.
+  - Erişilebilirlik: ekran okuyucu açıkken ızgaraya dokunma konum taşımadığı için kapalı; görev "Görev ekle" düğmesiyle eklenir, bloklar etiketli düğme. 15 dakikalık bloklar 44 piksel dokunma alanından küçük (takvimin doğası); ayrıntıya Plan görünümünden de ulaşılır.
+  - Ölçüm (bulut bilgisayarındaki Chromium, WebAssembly derlemesi): takvimde dikey kaydırma ve sayfa kaydırmada kare aralığı 16,7 ms (saniyede 60 kare). Gerçek telefonda ölçülmedi.

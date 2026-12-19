@@ -1,0 +1,277 @@
+import 'package:drift/drift.dart' show DatabaseConnection, OrderingTerm, Value;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kizilelma/core/zaman.dart';
+import 'package:kizilelma/ozellikler/takvim/gorev_islemleri.dart';
+import 'package:kizilelma/ozellikler/takvim/takvim_modeli.dart';
+import 'package:kizilelma/veri/veritabani.dart';
+
+Veritabani bellekDb() => Veritabani(
+  DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true),
+);
+
+GorevlerCompanion taslak(String baslik, String tarih, {int? saat = 16 * 60}) =>
+    GorevlerCompanion.insert(
+      id: 'x',
+      guncellendi: DateTime.utc(2026),
+      baslik: baslik,
+      tarih: tarih,
+      saatDk: Value(saat),
+      sureDk: const Value(60),
+    );
+
+Future<List<Gorev>> hepsi(Veritabani db) =>
+    (db.select(db.gorevler)
+          ..where((t) => t.silindi.equals(false))
+          ..orderBy([(t) => OrderingTerm(expression: t.tarih)]))
+        .get();
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('Tekrar kuralı', () {
+    test('Her gün: bitiş dahil', () {
+      const k = TekrarKurali.hergun();
+      expect(k.gunleri('2026-12-19', '2026-12-22'), [
+        '2026-12-19',
+        '2026-12-20',
+        '2026-12-21',
+        '2026-12-22',
+      ]);
+    });
+    test('İki günde bir', () {
+      const k = TekrarKurali.hergun(aralik: 2);
+      expect(k.gunleri('2026-12-19', '2026-12-24'), [
+        '2026-12-19',
+        '2026-12-21',
+        '2026-12-23',
+      ]);
+    });
+    test('Hafta içi her gün: Cumartesi-Pazar atlanır', () {
+      // 19 Aralık 2026 Cumartesi
+      final g = const TekrarKurali.haftaici().gunleri(
+        '2026-12-19',
+        '2026-12-25',
+      );
+      expect(g.first, '2026-12-21');
+      expect(g.length, 5);
+    });
+    test('Her hafta Pazartesi ve Çarşamba, iki haftada bir', () {
+      final k = TekrarKurali.haftalik({1, 3}, aralik: 2);
+      expect(k.gunleri('2026-12-21', '2027-01-08'), [
+        '2026-12-21',
+        '2026-12-23',
+        '2027-01-04',
+        '2027-01-06',
+      ]);
+    });
+    test('Her ay: 31 olmayan ay atlanır', () {
+      final g = const TekrarKurali.aylik().gunleri('2027-01-31', '2027-05-31');
+      expect(g, ['2027-01-31', '2027-03-31', '2027-05-31']);
+    });
+    test('Metne çevirip geri okuma', () {
+      for (final k in [
+        const TekrarKurali.hergun(),
+        const TekrarKurali.hergun(aralik: 3),
+        const TekrarKurali.haftaici(),
+        TekrarKurali.haftalik({5, 1}),
+        TekrarKurali.haftalik({2}, aralik: 2),
+        const TekrarKurali.aylik(),
+      ]) {
+        final m = k.metin;
+        expect(TekrarKurali.coz(m)!.metin, m);
+      }
+      expect(TekrarKurali.coz('bozuk'), isNull);
+      expect(TekrarKurali.coz(null), isNull);
+    });
+    test('Yazı', () {
+      expect(
+        TekrarKurali.haftalik({1, 5}).yazi('2026-12-21'),
+        'Her hafta: Pazartesi, Cuma',
+      );
+      expect(const TekrarKurali.aylik().yazi('2026-12-19'), 'Her ay 19. gün');
+    });
+  });
+
+  group('Çakışan görevlerin yerleşimi', () {
+    test('Çakışmayanlar tam genişlik', () {
+      final y = bloklariYerlestir(const [
+        Blok('a', 60, 120),
+        Blok('b', 120, 180),
+      ]);
+      expect(y['a'], const Yerlesim(0, 1));
+      expect(y['b'], const Yerlesim(0, 1));
+    });
+    test('Üç çakışan: üç sütun; boşalan sütun yeniden kullanılır', () {
+      final y = bloklariYerlestir(const [
+        Blok('a', 60, 180),
+        Blok('b', 90, 120),
+        Blok('c', 100, 150),
+        Blok('d', 125, 170),
+      ]);
+      expect(y['a'], const Yerlesim(0, 3));
+      expect(y['b'], const Yerlesim(1, 3));
+      expect(y['c'], const Yerlesim(2, 3));
+      expect(y['d'], const Yerlesim(1, 3));
+    });
+  });
+
+  test('Yuvarlama 15 dakikaya ve gün sınırına', () {
+    expect(yuvarla(487), 480);
+    expect(yuvarla(488), 495);
+    expect(yuvarla(-20), 0);
+    expect(yuvarla(1500), 1440);
+  });
+
+  test('Renk: elle seçilen, yoksa ders rengi', () {
+    expect(renkSirasi(ders: 'Fizik'), 8);
+    expect(renkSirasi(renk: 2, ders: 'Fizik'), 2);
+    expect(renkSirasi(), 7);
+    expect(renkSirasi(renk: 99), 7);
+  });
+
+  group('Tekrarlayan görevler', () {
+    test('Seri kurulur, her güne bir görev', () async {
+      final db = bellekDb();
+      await db.gorevVeSeriKaydet(
+        yeni: taslak('Paragraf', '2026-12-21'),
+        kural: const TekrarKurali.hergun(),
+        bitis: '2026-12-25',
+      );
+      final l = await hepsi(db);
+      expect(l.length, 5);
+      expect(l.map((g) => g.seriId).toSet().length, 1);
+      expect(l.first.tekrar, 'gun');
+      await db.close();
+    });
+
+    test('"Bu ve sonrakiler" saati değiştirir, öncekiler kalır', () async {
+      final db = bellekDb();
+      await db.gorevVeSeriKaydet(
+        yeni: taslak('Paragraf', '2026-12-21'),
+        kural: const TekrarKurali.hergun(),
+        bitis: '2026-12-25',
+      );
+      var l = await hepsi(db);
+      final ucuncu = l[2];
+      await db.gorevVeSeriKaydet(
+        eski: ucuncu,
+        yeni: taslak('Paragraf', ucuncu.tarih, saat: 18 * 60),
+        kural: const TekrarKurali.hergun(),
+        kapsam: Kapsam.buVeSonrakiler,
+      );
+      l = await hepsi(db);
+      expect(l.length, 5);
+      expect(l.where((g) => g.saatDk == 16 * 60).length, 2);
+      expect(l.where((g) => g.saatDk == 18 * 60).length, 3);
+      expect(l.first.tekrarBitis, '2026-12-22');
+      await db.close();
+    });
+
+    test('"Tümü" tamamlananları korur, yerine yenisini eklemez', () async {
+      final db = bellekDb();
+      await db.gorevVeSeriKaydet(
+        yeni: taslak('Paragraf', '2026-12-21'),
+        kural: const TekrarKurali.hergun(),
+        bitis: '2026-12-23',
+      );
+      var l = await hepsi(db);
+      await db.gorevYapildi(l[0], true);
+      await db.gorevVeSeriKaydet(
+        eski: l[1],
+        yeni: taslak('Paragraf 40 soru', l[1].tarih),
+        kural: const TekrarKurali.hergun(),
+        kapsam: Kapsam.tumu,
+      );
+      l = await hepsi(db);
+      expect(l.length, 3);
+      expect(l[0].yapildi, isTrue);
+      expect(l[0].baslik, 'Paragraf');
+      expect(l.skip(1).every((g) => g.baslik == 'Paragraf 40 soru'), isTrue);
+      await db.close();
+    });
+
+    test('"Sadece bu" diğerlerine dokunmaz', () async {
+      final db = bellekDb();
+      await db.gorevVeSeriKaydet(
+        yeni: taslak('Paragraf', '2026-12-21'),
+        kural: const TekrarKurali.hergun(),
+        bitis: '2026-12-23',
+      );
+      var l = await hepsi(db);
+      await db.gorevVeSeriKaydet(
+        eski: l[1],
+        yeni: taslak('Özel', l[1].tarih),
+        kural: const TekrarKurali.hergun(),
+      );
+      l = await hepsi(db);
+      expect(l.map((g) => g.baslik), ['Paragraf', 'Özel', 'Paragraf']);
+      expect(l[1].seriId, l[0].seriId);
+      await db.close();
+    });
+
+    test('Silme: bu ve sonrakiler', () async {
+      final db = bellekDb();
+      await db.gorevVeSeriKaydet(
+        yeni: taslak('Paragraf', '2026-12-21'),
+        kural: const TekrarKurali.hergun(),
+        bitis: '2026-12-25',
+      );
+      var l = await hepsi(db);
+      await db.seridenSil(l[3], Kapsam.buVeSonrakiler);
+      l = await hepsi(db);
+      expect(l.length, 3);
+      await db.seridenSil(l[0], Kapsam.tumu);
+      expect(await hepsi(db), isEmpty);
+      await db.close();
+    });
+
+    test('Tekrarsız görev tekrarlayana dönüşür', () async {
+      final db = bellekDb();
+      await db.gorevKaydet(taslak('Deneme', '2026-12-21'));
+      var l = await hepsi(db);
+      await db.gorevVeSeriKaydet(
+        eski: l.single,
+        yeni: taslak('Deneme', '2026-12-21'),
+        kural: TekrarKurali.haftalik({1}),
+        bitis: '2027-01-11',
+      );
+      l = await hepsi(db);
+      expect(l.map((g) => g.tarih), [
+        '2026-12-21',
+        '2026-12-28',
+        '2027-01-04',
+        '2027-01-11',
+      ]);
+      await db.close();
+    });
+  });
+
+  test('Sürükleyerek taşıma sadece o görevi değiştirir', () async {
+    final db = bellekDb();
+    await db.gorevKaydet(taslak('A', '2026-12-21'));
+    final g = (await hepsi(db)).single;
+    await db.gorevZamaniniDegistir(
+      g,
+      tarih: '2026-12-22',
+      saatDk: 9 * 60 + 15,
+      sureDk: 45,
+    );
+    final y = (await hepsi(db)).single;
+    expect((y.tarih, y.saatDk, y.sureDk), ('2026-12-22', 555, 45));
+    await db.close();
+  });
+
+  test('Hatırlatma anı: saatten "kaç dakika önce" çıkarılır', () async {
+    final db = bellekDb();
+    await db.gorevKaydet(
+      taslak(
+        'A',
+        '2026-12-21',
+      ).copyWith(hatirlatici: const Value(true), hatirlatmaDk: const Value(10)),
+    );
+    final g = (await hepsi(db)).single;
+    expect(hatirlatmaAni(g), gunVeDakika('2026-12-21', 16 * 60 - 10));
+    await db.close();
+  });
+}

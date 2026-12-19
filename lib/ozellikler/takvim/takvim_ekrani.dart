@@ -4,16 +4,35 @@ import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/bicim.dart';
-import '../../core/renkler.dart';
 import '../../core/tema.dart';
 import '../../core/zaman.dart';
 import '../../veri/saglayicilar.dart';
-import '../ana_sayfa/ana_sayfa.dart' show GorevSatiri;
-import '../ortak/bilesenler.dart';
+import '../../veri/veritabani.dart';
+import 'ay_gorunumu.dart';
+import 'gorev_ayrinti.dart';
 import 'gorev_duzenle.dart';
 import 'gorev_islemleri.dart';
+import 'hizli_ekle.dart';
+import 'mini_ay.dart';
+import 'plan_gorunumu.dart';
+import 'saat_izgarasi.dart';
+import 'takvim_modeli.dart';
 
-enum Gorunum { gun, hafta, ay }
+/// Takvimin görünümleri (Google Takvim'deki gibi).
+enum Gorunum {
+  plan('Plan', Symbols.view_agenda),
+  gun('Gün', Symbols.view_day),
+  ucGun('3 gün', Symbols.view_column),
+  hafta('Hafta', Symbols.view_week),
+  ay('Ay', Symbols.calendar_view_month);
+
+  const Gorunum(this.ad, this.ikon);
+  final String ad;
+  final IconData ikon;
+
+  static Gorunum adindan(String? s) =>
+      values.firstWhere((g) => g.name == s, orElse: () => Gorunum.gun);
+}
 
 class TakvimEkrani extends ConsumerStatefulWidget {
   const TakvimEkrani({super.key});
@@ -23,66 +42,252 @@ class TakvimEkrani extends ConsumerStatefulWidget {
 }
 
 class _TakvimEkraniState extends ConsumerState<TakvimEkrani> {
-  Gorunum _gorunum = Gorunum.gun;
-  String? _secili;
+  late Gorunum _gorunum = Gorunum.adindan(
+    ref.read(ayarProvider).metin(AyarAnahtari.takvimGorunumu),
+  );
+  late double _saatH = ref
+      .read(ayarProvider)
+      .sayi(AyarAnahtari.takvimSaatYuksekligi, 56)
+      .toDouble()
+      .clamp(enAzSaat, enCokSaat);
+  String? _odak;
+  bool _miniAy = false;
+  final _secim = ValueNotifier<Secim?>(null);
+  // Her ızgara türünün kendi durumu var (gün sayısı değişince baştan kurulur).
+  final _izgaralar = {
+    for (final n in [1, 3, 7]) n: GlobalKey<SaatIzgarasiDurumu>(),
+  };
+  int _izgaraN = 1;
+
+  @override
+  void dispose() {
+    _secim.dispose();
+    super.dispose();
+  }
+
+  void _gorunumSec(Gorunum g) {
+    _secim.value = null;
+    setState(() => _gorunum = g);
+    ref.read(veritabaniProvider).ayarYaz(AyarAnahtari.takvimGorunumu, g.name);
+  }
+
+  void _odakDegisti(String g) {
+    if (g != _odak) setState(() => _odak = g);
+  }
+
+  void _gunAc(String g) {
+    _secim.value = null;
+    setState(() {
+      _odak = g;
+      _gorunum = Gorunum.gun;
+      _miniAy = false;
+    });
+  }
+
+  void _bugun() {
+    final b = ref.read(bugunProvider);
+    setState(() {
+      _odak = b;
+      _miniAy = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _izgaralar[_izgaraN]?.currentState?.simdiyeGit(),
+    );
+  }
+
+  void _yeniGorev(String gun) {
+    _secim.value = null;
+    gorevDuzenle(context, gun: gun);
+  }
+
+  Future<void> _ara() async {
+    final g = await showSearch<Gorev?>(
+      context: context,
+      delegate: _GorevArama(ref.read(veritabaniProvider)),
+    );
+    if (g == null || !mounted) return;
+    setState(() {
+      _odak = g.tarih;
+      if (_gorunum == Gorunum.plan || _gorunum == Gorunum.ay) {
+        _gorunum = Gorunum.gun;
+      }
+    });
+    gorevAyrintisi(context, g);
+  }
 
   @override
   Widget build(BuildContext context) {
     final bugun = ref.watch(bugunProvider);
-    final secili = _secili ?? bugun;
+    final odak = _odak ?? bugun;
+    final izgara = switch (_gorunum) {
+      Gorunum.gun => 1,
+      Gorunum.ucGun => 3,
+      Gorunum.hafta => 7,
+      _ => 0,
+    };
+    if (izgara > 0) _izgaraN = izgara;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Takvim'),
+        titleSpacing: 8,
+        title: Semantics(
+          container: true,
+          button: true,
+          label: 'Ay takvimini ${_miniAy ? 'kapat' : 'aç'}',
+          excludeSemantics: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => setState(() => _miniAy = !_miniAy),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      buyukHarf(ayYaz(ayAnahtari(odak))),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  AnimatedRotation(
+                    turns: _miniAy ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: const Icon(Symbols.arrow_drop_down),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
         actions: [
-          TextButton.icon(
-            onPressed: () => context.push('/programlar'),
-            icon: const Icon(Symbols.event_repeat),
-            label: const Text('Programlarım'),
+          IconButton(
+            tooltip: 'Görev ara',
+            onPressed: _ara,
+            icon: const Icon(Symbols.search),
           ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'gorev_ekle',
-        onPressed: () => gorevDuzenle(context, gun: secili),
-        icon: const Icon(Symbols.add),
-        label: const Text('Görev ekle'),
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SegmentedButton<Gorunum>(
-              segments: const [
-                ButtonSegment(value: Gorunum.gun, label: Text('Gün')),
-                ButtonSegment(value: Gorunum.hafta, label: Text('Hafta')),
-                ButtonSegment(value: Gorunum.ay, label: Text('Ay')),
-              ],
-              selected: {_gorunum},
-              onSelectionChanged: (s) => setState(() => _gorunum = s.first),
-            ),
+          IconButton(
+            tooltip: 'Bugün',
+            onPressed: _bugun,
+            icon: _BugunSimgesi(gun: gunTarihi(bugun).day),
           ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: switch (_gorunum) {
-              Gorunum.gun => _GunGorunumu(
-                secili: secili,
-                bugun: bugun,
-                secildi: (g) => setState(() => _secili = g),
-              ),
-              Gorunum.hafta => _HaftaGorunumu(
-                secili: secili,
-                bugun: bugun,
-                secildi: (g) => setState(() => _secili = g),
-              ),
-              Gorunum.ay => _AyGorunumu(
-                secili: secili,
-                bugun: bugun,
-                secildi: (g) => setState(() {
-                  _secili = g;
-                  _gorunum = Gorunum.gun;
-                }),
-              ),
+          PopupMenuButton<Object>(
+            tooltip: 'Görünüm',
+            icon: Icon(_gorunum.ikon),
+            onSelected: (s) {
+              if (s is Gorunum) {
+                _gorunumSec(s);
+              } else if (s == 'programlar') {
+                context.push('/programlar');
+              }
             },
+            itemBuilder: (_) => [
+              for (final g in Gorunum.values)
+                CheckedPopupMenuItem(
+                  value: g,
+                  checked: g == _gorunum,
+                  child: Text(g.ad),
+                ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                value: 'programlar',
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Symbols.event_repeat),
+                  title: Text('Programlarım'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      floatingActionButton: ValueListenableBuilder<Secim?>(
+        valueListenable: _secim,
+        builder: (_, s, _) => s != null
+            ? const SizedBox.shrink()
+            : FloatingActionButton.extended(
+                heroTag: 'gorev_ekle',
+                onPressed: () => _yeniGorev(odak),
+                icon: const Icon(Symbols.edit_calendar),
+                label: const Text('Görev ekle'),
+              ),
+      ),
+      body: Stack(
+        children: [
+          Column(
+            children: [
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: _miniAy
+                    ? MiniAy(
+                        secili: odak,
+                        bugun: bugun,
+                        secildi: (g) => setState(() {
+                          _odak = g;
+                          _miniAy = false;
+                          if (_gorunum == Gorunum.plan) {
+                            _gorunum = Gorunum.gun;
+                          }
+                        }),
+                      )
+                    : const SizedBox(width: double.infinity),
+              ),
+              Expanded(
+                child: switch (_gorunum) {
+                  Gorunum.plan => PlanGorunumu(
+                    bugun: bugun,
+                    yeniGorev: _yeniGorev,
+                  ),
+                  Gorunum.ay => AyGorunumu(
+                    odak: odak,
+                    bugun: bugun,
+                    odakDegisti: _odakDegisti,
+                    gunAc: _gunAc,
+                  ),
+                  _ => SaatIzgarasi(
+                    key: _izgaralar[izgara],
+                    gunSayisi: izgara,
+                    odak: odak,
+                    bugun: bugun,
+                    odakDegisti: _odakDegisti,
+                    gunAc: _gunAc,
+                    secim: _secim,
+                    saatYuksekligi: _saatH,
+                    yukseklikDegisti: (h) {
+                      _saatH = h;
+                      ref
+                          .read(veritabaniProvider)
+                          .ayarYaz(
+                            AyarAnahtari.takvimSaatYuksekligi,
+                            h.round().toString(),
+                          );
+                    },
+                  ),
+                },
+              ),
+            ],
+          ),
+          ValueListenableBuilder<Secim?>(
+            valueListenable: _secim,
+            builder: (_, s, _) => Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOutCubic,
+                transitionBuilder: (c, a) => SlideTransition(
+                  position: Tween(
+                    begin: const Offset(0, 1),
+                    end: Offset.zero,
+                  ).animate(a),
+                  child: c,
+                ),
+                child: s?.taslak == true
+                    ? HizliEkle(key: const ValueKey('hizli'), secim: _secim)
+                    : const SizedBox.shrink(),
+              ),
+            ),
           ),
         ],
       ),
@@ -90,349 +295,107 @@ class _TakvimEkraniState extends ConsumerState<TakvimEkrani> {
   }
 }
 
-/// Durum noktası rengi: yeşil hepsi yapıldı, turuncu yapılmayan var.
-Color? durumRengi((int, int)? d) {
-  if (d == null || d.$1 == 0) return null;
-  return d.$2 >= d.$1 ? Renkler.yesil : Renkler.turuncu;
-}
-
-/// Hafta şeridi: her günün altında durum noktası.
-class HaftaSeridi extends ConsumerWidget {
-  const HaftaSeridi({
-    super.key,
-    required this.secili,
-    required this.bugun,
-    required this.secildi,
-  });
-  final String secili;
-  final String bugun;
-  final ValueChanged<String> secildi;
+/// Takvim simgesi içinde bugünün günü (Google Takvim'deki "Bugün" düğmesi).
+class _BugunSimgesi extends StatelessWidget {
+  const _BugunSimgesi({required this.gun});
+  final int gun;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final bas = haftaBasi(secili);
-    final son = gunEkle(bas, 6);
-    final durum = ref.watch(aralikDurumuProvider((bas, son))).value ?? const {};
-    return Row(
+  Widget build(BuildContext context) => SizedBox(
+    width: 24,
+    height: 24,
+    child: Stack(
+      alignment: Alignment.center,
       children: [
-        IconButton(
-          tooltip: 'Önceki hafta',
-          onPressed: () => secildi(gunEkle(secili, -7)),
-          icon: const Icon(Symbols.chevron_left),
-        ),
-        for (var i = 0; i < 7; i++)
-          Expanded(
-            child: Builder(
-              builder: (context) {
-                final g = gunEkle(bas, i);
-                final sec = g == secili;
-                final nokta = durumRengi(durum[g]);
-                return InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => secildi(g),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    decoration: BoxDecoration(
-                      color: sec
-                          ? context.renk.primary.withValues(alpha: 0.12)
-                          : null,
-                      borderRadius: BorderRadius.circular(12),
-                      border: g == bugun
-                          ? Border.all(color: context.renk.primary)
-                          : null,
-                    ),
-                    child: Column(
-                      children: [
-                        Text(kisaGunler[i], style: context.yazi.labelSmall),
-                        Text(
-                          '${gunTarihi(g).day}',
-                          style: context.yazi.titleMedium,
-                        ),
-                        const SizedBox(height: 2),
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: nokta ?? Colors.transparent,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        IconButton(
-          tooltip: 'Sonraki hafta',
-          onPressed: () => secildi(gunEkle(secili, 7)),
-          icon: const Icon(Symbols.chevron_right),
-        ),
-      ],
-    );
-  }
-}
-
-class _GunGorunumu extends ConsumerWidget {
-  const _GunGorunumu({
-    required this.secili,
-    required this.bugun,
-    required this.secildi,
-  });
-  final String secili;
-  final String bugun;
-  final ValueChanged<String> secildi;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final gorevler = ref.watch(gunGorevleriProvider(secili)).value;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 96),
-      children: [
-        HaftaSeridi(secili: secili, bugun: bugun, secildi: secildi),
+        const Icon(Symbols.calendar_today),
         Padding(
-          padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+          padding: const EdgeInsets.only(top: 5),
           child: Text(
-            tarihYaz(secili, gunAdi: true),
-            style: context.yazi.titleMedium,
+            '$gun',
+            style: const TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+              height: 1,
+            ),
           ),
         ),
-        if (gorevler != null && gorevler.isEmpty)
-          const BosDurum(
-            ikon: Symbols.event_available,
-            baslik: 'Bu gün için görev yok',
-            aciklama: '"Görev ekle" ile görev ekleyebilir ya da Programlarım\'dan şablon uygulayabilirsin.',
-          ),
-        if (gorevler != null && gorevler.isNotEmpty)
-          Kutu(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Column(
-              children: [
-                for (final g in gorevler)
-                  GorevSatiri(
-                    gorev: g,
-                    onTap: () => gorevDuzenle(context, gorev: g, gun: secili),
-                  ),
-              ],
-            ),
-          ),
       ],
-    );
-  }
+    ),
+  );
 }
 
-class _HaftaGorunumu extends ConsumerWidget {
-  const _HaftaGorunumu({
-    required this.secili,
-    required this.bugun,
-    required this.secildi,
-  });
-  final String secili;
-  final String bugun;
-  final ValueChanged<String> secildi;
+/// Görev başlıklarında arama.
+class _GorevArama extends SearchDelegate<Gorev?> {
+  _GorevArama(this.db) : super(searchFieldLabel: 'Görev ara');
+  final Veritabani db;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final bas = haftaBasi(secili);
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 96),
-      itemCount: 8,
-      itemBuilder: (context, i) {
-        if (i == 0) {
-          return HaftaSeridi(secili: secili, bugun: bugun, secildi: secildi);
+  List<Widget> buildActions(BuildContext context) => [
+    if (query.isNotEmpty)
+      IconButton(
+        tooltip: 'Temizle',
+        onPressed: () => query = '',
+        icon: const Icon(Symbols.close),
+      ),
+  ];
+
+  @override
+  Widget buildLeading(BuildContext context) => IconButton(
+    tooltip: 'Geri',
+    onPressed: () => close(context, null),
+    icon: const Icon(Symbols.arrow_back),
+  );
+
+  @override
+  Widget buildResults(BuildContext context) => _sonuclar(context);
+
+  @override
+  Widget buildSuggestions(BuildContext context) => _sonuclar(context);
+
+  Widget _sonuclar(BuildContext context) {
+    if (query.trim().isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(
+          'Görev başlığından bir kelime yaz.',
+          style: context.yazi.bodyMedium,
+        ),
+      );
+    }
+    return FutureBuilder<List<Gorev>>(
+      future: gorevAra(db, query),
+      builder: (context, s) {
+        final l = s.data;
+        if (l == null) return const SizedBox.shrink();
+        if (l.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text('Sonuç yok.', style: context.yazi.bodyMedium),
+          );
         }
-        final g = gunEkle(bas, i - 1);
-        final gorevler = ref.watch(gunGorevleriProvider(g)).value ?? const [];
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 14, 8, 6),
-              child: Text(
-                tarihYaz(g, gunAdi: true, yil: false) +
-                    (g == bugun ? ' · Bugün' : ''),
-                style: context.yazi.titleSmall,
-              ),
-            ),
-            if (gorevler.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text(
-                  'Görev yok',
-                  style: context.yazi.bodySmall?.copyWith(
-                    color: context.renk.onSurfaceVariant,
-                  ),
-                ),
-              )
-            else
-              Kutu(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Column(
-                  children: [
-                    for (final gr in gorevler)
-                      GorevSatiri(
-                        gorev: gr,
-                        onTap: () => gorevDuzenle(context, gorev: gr, gun: g),
-                      ),
-                  ],
+        return ListView.builder(
+          itemCount: l.length,
+          itemBuilder: (_, i) {
+            final g = l[i];
+            return ListTile(
+              leading: RenkNoktasi(gorevRengi(renk: g.renk, ders: g.ders)),
+              title: Text(
+                g.baslik,
+                style: TextStyle(
+                  decoration: g.yapildi ? TextDecoration.lineThrough : null,
                 ),
               ),
-          ],
+              subtitle: Text(
+                [
+                  tarihYaz(g.tarih, gunAdi: true),
+                  if (g.saatDk != null) saatAraligi(g.saatDk!, g.sureDk),
+                ].join(' · '),
+              ),
+              onTap: () => close(context, g),
+            );
+          },
         );
       },
     );
   }
-}
-
-class _AyGorunumu extends ConsumerStatefulWidget {
-  const _AyGorunumu({
-    required this.secili,
-    required this.bugun,
-    required this.secildi,
-  });
-  final String secili;
-  final String bugun;
-  final ValueChanged<String> secildi;
-
-  @override
-  ConsumerState<_AyGorunumu> createState() => _AyGorunumuState();
-}
-
-class _AyGorunumuState extends ConsumerState<_AyGorunumu> {
-  late String _ay = ayAnahtari(widget.secili);
-
-  String _ayKaydir(int n) {
-    final p = _ay.split('-');
-    var y = int.parse(p[0]);
-    var m = int.parse(p[1]) + n;
-    while (m > 12) {
-      m -= 12;
-      y++;
-    }
-    while (m < 1) {
-      m += 12;
-      y--;
-    }
-    return '$y-${m.toString().padLeft(2, '0')}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ilk = '$_ay-01';
-    final gunSayisi = gunFarki(ilk, '${_ayKaydir(1)}-01');
-    final son = gunEkle(ilk, gunSayisi - 1);
-    final durum = ref.watch(aralikDurumuProvider((ilk, son))).value ?? const {};
-    final bosluk = haftaGunu(ilk) - 1;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
-      children: [
-        Row(
-          children: [
-            IconButton(
-              tooltip: 'Önceki ay',
-              onPressed: () => setState(() => _ay = _ayKaydir(-1)),
-              icon: const Icon(Symbols.chevron_left),
-            ),
-            Expanded(
-              child: Text(
-                ayYaz(_ay),
-                textAlign: TextAlign.center,
-                style: context.yazi.titleMedium,
-              ),
-            ),
-            IconButton(
-              tooltip: 'Sonraki ay',
-              onPressed: () => setState(() => _ay = _ayKaydir(1)),
-              icon: const Icon(Symbols.chevron_right),
-            ),
-          ],
-        ),
-        Row(
-          children: [
-            for (final g in kisaGunler)
-              Expanded(
-                child: Text(
-                  g,
-                  textAlign: TextAlign.center,
-                  style: context.yazi.labelSmall,
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 7,
-            mainAxisSpacing: 4,
-            crossAxisSpacing: 4,
-          ),
-          itemCount: bosluk + gunSayisi,
-          itemBuilder: (context, i) {
-            if (i < bosluk) return const SizedBox();
-            final g = gunEkle(ilk, i - bosluk);
-            final nokta = durumRengi(durum[g]);
-            return InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () => widget.secildi(g),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: context.renk.surface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: g == widget.bugun
-                        ? context.renk.primary
-                        : context.renk.outline,
-                  ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text('${i - bosluk + 1}', style: context.yazi.bodyMedium),
-                    const SizedBox(height: 2),
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: nokta ?? Colors.transparent,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            _Aciklama(renk: Renkler.yesil, metin: 'Hepsi yapıldı'),
-            const SizedBox(width: 16),
-            _Aciklama(renk: Renkler.turuncu, metin: 'Yapılmayan var'),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _Aciklama extends StatelessWidget {
-  const _Aciklama({required this.renk, required this.metin});
-  final Color renk;
-  final String metin;
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Container(
-        width: 8,
-        height: 8,
-        decoration: BoxDecoration(color: renk, shape: BoxShape.circle),
-      ),
-      const SizedBox(width: 6),
-      Text(metin, style: context.yazi.bodySmall),
-    ],
-  );
 }

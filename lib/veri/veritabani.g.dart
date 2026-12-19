@@ -1851,6 +1851,66 @@ class $GorevlerTable extends Gorevler with TableInfo<$GorevlerTable, Gorev> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _renkMeta = const VerificationMeta('renk');
+  @override
+  late final GeneratedColumn<int> renk = GeneratedColumn<int>(
+    'renk',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notMetniMeta = const VerificationMeta(
+    'notMetni',
+  );
+  @override
+  late final GeneratedColumn<String> notMetni = GeneratedColumn<String>(
+    'not_metni',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hatirlatmaDkMeta = const VerificationMeta(
+    'hatirlatmaDk',
+  );
+  @override
+  late final GeneratedColumn<int> hatirlatmaDk = GeneratedColumn<int>(
+    'hatirlatma_dk',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tekrarMeta = const VerificationMeta('tekrar');
+  @override
+  late final GeneratedColumn<String> tekrar = GeneratedColumn<String>(
+    'tekrar',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tekrarBitisMeta = const VerificationMeta(
+    'tekrarBitis',
+  );
+  @override
+  late final GeneratedColumn<String> tekrarBitis = GeneratedColumn<String>(
+    'tekrar_bitis',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _seriIdMeta = const VerificationMeta('seriId');
+  @override
+  late final GeneratedColumn<String> seriId = GeneratedColumn<String>(
+    'seri_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1867,6 +1927,12 @@ class $GorevlerTable extends Gorevler with TableInfo<$GorevlerTable, Gorev> {
     yapildi,
     ilkTarih,
     sablonId,
+    renk,
+    notMetni,
+    hatirlatmaDk,
+    tekrar,
+    tekrarBitis,
+    seriId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1975,6 +2041,48 @@ class $GorevlerTable extends Gorevler with TableInfo<$GorevlerTable, Gorev> {
         sablonId.isAcceptableOrUnknown(data['sablon_id']!, _sablonIdMeta),
       );
     }
+    if (data.containsKey('renk')) {
+      context.handle(
+        _renkMeta,
+        renk.isAcceptableOrUnknown(data['renk']!, _renkMeta),
+      );
+    }
+    if (data.containsKey('not_metni')) {
+      context.handle(
+        _notMetniMeta,
+        notMetni.isAcceptableOrUnknown(data['not_metni']!, _notMetniMeta),
+      );
+    }
+    if (data.containsKey('hatirlatma_dk')) {
+      context.handle(
+        _hatirlatmaDkMeta,
+        hatirlatmaDk.isAcceptableOrUnknown(
+          data['hatirlatma_dk']!,
+          _hatirlatmaDkMeta,
+        ),
+      );
+    }
+    if (data.containsKey('tekrar')) {
+      context.handle(
+        _tekrarMeta,
+        tekrar.isAcceptableOrUnknown(data['tekrar']!, _tekrarMeta),
+      );
+    }
+    if (data.containsKey('tekrar_bitis')) {
+      context.handle(
+        _tekrarBitisMeta,
+        tekrarBitis.isAcceptableOrUnknown(
+          data['tekrar_bitis']!,
+          _tekrarBitisMeta,
+        ),
+      );
+    }
+    if (data.containsKey('seri_id')) {
+      context.handle(
+        _seriIdMeta,
+        seriId.isAcceptableOrUnknown(data['seri_id']!, _seriIdMeta),
+      );
+    }
     return context;
   }
 
@@ -2040,6 +2148,30 @@ class $GorevlerTable extends Gorevler with TableInfo<$GorevlerTable, Gorev> {
         DriftSqlType.string,
         data['${effectivePrefix}sablon_id'],
       ),
+      renk: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}renk'],
+      ),
+      notMetni: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}not_metni'],
+      ),
+      hatirlatmaDk: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hatirlatma_dk'],
+      ),
+      tekrar: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tekrar'],
+      ),
+      tekrarBitis: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tekrar_bitis'],
+      ),
+      seriId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}seri_id'],
+      ),
     );
   }
 
@@ -2066,6 +2198,12 @@ class Gorev extends DataClass implements Insertable<Gorev> {
   /// Otomatik aktarmada görevin ilk tarihi saklanır.
   final String? ilkTarih;
   final String? sablonId;
+  final int? renk;
+  final String? notMetni;
+  final int? hatirlatmaDk;
+  final String? tekrar;
+  final String? tekrarBitis;
+  final String? seriId;
   const Gorev({
     required this.id,
     required this.guncellendi,
@@ -2081,6 +2219,12 @@ class Gorev extends DataClass implements Insertable<Gorev> {
     required this.yapildi,
     this.ilkTarih,
     this.sablonId,
+    this.renk,
+    this.notMetni,
+    this.hatirlatmaDk,
+    this.tekrar,
+    this.tekrarBitis,
+    this.seriId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2109,6 +2253,24 @@ class Gorev extends DataClass implements Insertable<Gorev> {
     if (!nullToAbsent || sablonId != null) {
       map['sablon_id'] = Variable<String>(sablonId);
     }
+    if (!nullToAbsent || renk != null) {
+      map['renk'] = Variable<int>(renk);
+    }
+    if (!nullToAbsent || notMetni != null) {
+      map['not_metni'] = Variable<String>(notMetni);
+    }
+    if (!nullToAbsent || hatirlatmaDk != null) {
+      map['hatirlatma_dk'] = Variable<int>(hatirlatmaDk);
+    }
+    if (!nullToAbsent || tekrar != null) {
+      map['tekrar'] = Variable<String>(tekrar);
+    }
+    if (!nullToAbsent || tekrarBitis != null) {
+      map['tekrar_bitis'] = Variable<String>(tekrarBitis);
+    }
+    if (!nullToAbsent || seriId != null) {
+      map['seri_id'] = Variable<String>(seriId);
+    }
     return map;
   }
 
@@ -2136,6 +2298,22 @@ class Gorev extends DataClass implements Insertable<Gorev> {
       sablonId: sablonId == null && nullToAbsent
           ? const Value.absent()
           : Value(sablonId),
+      renk: renk == null && nullToAbsent ? const Value.absent() : Value(renk),
+      notMetni: notMetni == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notMetni),
+      hatirlatmaDk: hatirlatmaDk == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hatirlatmaDk),
+      tekrar: tekrar == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tekrar),
+      tekrarBitis: tekrarBitis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tekrarBitis),
+      seriId: seriId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seriId),
     );
   }
 
@@ -2159,6 +2337,12 @@ class Gorev extends DataClass implements Insertable<Gorev> {
       yapildi: serializer.fromJson<bool>(json['yapildi']),
       ilkTarih: serializer.fromJson<String?>(json['ilkTarih']),
       sablonId: serializer.fromJson<String?>(json['sablonId']),
+      renk: serializer.fromJson<int?>(json['renk']),
+      notMetni: serializer.fromJson<String?>(json['notMetni']),
+      hatirlatmaDk: serializer.fromJson<int?>(json['hatirlatmaDk']),
+      tekrar: serializer.fromJson<String?>(json['tekrar']),
+      tekrarBitis: serializer.fromJson<String?>(json['tekrarBitis']),
+      seriId: serializer.fromJson<String?>(json['seriId']),
     );
   }
   @override
@@ -2179,6 +2363,12 @@ class Gorev extends DataClass implements Insertable<Gorev> {
       'yapildi': serializer.toJson<bool>(yapildi),
       'ilkTarih': serializer.toJson<String?>(ilkTarih),
       'sablonId': serializer.toJson<String?>(sablonId),
+      'renk': serializer.toJson<int?>(renk),
+      'notMetni': serializer.toJson<String?>(notMetni),
+      'hatirlatmaDk': serializer.toJson<int?>(hatirlatmaDk),
+      'tekrar': serializer.toJson<String?>(tekrar),
+      'tekrarBitis': serializer.toJson<String?>(tekrarBitis),
+      'seriId': serializer.toJson<String?>(seriId),
     };
   }
 
@@ -2197,6 +2387,12 @@ class Gorev extends DataClass implements Insertable<Gorev> {
     bool? yapildi,
     Value<String?> ilkTarih = const Value.absent(),
     Value<String?> sablonId = const Value.absent(),
+    Value<int?> renk = const Value.absent(),
+    Value<String?> notMetni = const Value.absent(),
+    Value<int?> hatirlatmaDk = const Value.absent(),
+    Value<String?> tekrar = const Value.absent(),
+    Value<String?> tekrarBitis = const Value.absent(),
+    Value<String?> seriId = const Value.absent(),
   }) => Gorev(
     id: id ?? this.id,
     guncellendi: guncellendi ?? this.guncellendi,
@@ -2212,6 +2408,12 @@ class Gorev extends DataClass implements Insertable<Gorev> {
     yapildi: yapildi ?? this.yapildi,
     ilkTarih: ilkTarih.present ? ilkTarih.value : this.ilkTarih,
     sablonId: sablonId.present ? sablonId.value : this.sablonId,
+    renk: renk.present ? renk.value : this.renk,
+    notMetni: notMetni.present ? notMetni.value : this.notMetni,
+    hatirlatmaDk: hatirlatmaDk.present ? hatirlatmaDk.value : this.hatirlatmaDk,
+    tekrar: tekrar.present ? tekrar.value : this.tekrar,
+    tekrarBitis: tekrarBitis.present ? tekrarBitis.value : this.tekrarBitis,
+    seriId: seriId.present ? seriId.value : this.seriId,
   );
   Gorev copyWithCompanion(GorevlerCompanion data) {
     return Gorev(
@@ -2233,6 +2435,16 @@ class Gorev extends DataClass implements Insertable<Gorev> {
       yapildi: data.yapildi.present ? data.yapildi.value : this.yapildi,
       ilkTarih: data.ilkTarih.present ? data.ilkTarih.value : this.ilkTarih,
       sablonId: data.sablonId.present ? data.sablonId.value : this.sablonId,
+      renk: data.renk.present ? data.renk.value : this.renk,
+      notMetni: data.notMetni.present ? data.notMetni.value : this.notMetni,
+      hatirlatmaDk: data.hatirlatmaDk.present
+          ? data.hatirlatmaDk.value
+          : this.hatirlatmaDk,
+      tekrar: data.tekrar.present ? data.tekrar.value : this.tekrar,
+      tekrarBitis: data.tekrarBitis.present
+          ? data.tekrarBitis.value
+          : this.tekrarBitis,
+      seriId: data.seriId.present ? data.seriId.value : this.seriId,
     );
   }
 
@@ -2252,7 +2464,13 @@ class Gorev extends DataClass implements Insertable<Gorev> {
           ..write('alarm: $alarm, ')
           ..write('yapildi: $yapildi, ')
           ..write('ilkTarih: $ilkTarih, ')
-          ..write('sablonId: $sablonId')
+          ..write('sablonId: $sablonId, ')
+          ..write('renk: $renk, ')
+          ..write('notMetni: $notMetni, ')
+          ..write('hatirlatmaDk: $hatirlatmaDk, ')
+          ..write('tekrar: $tekrar, ')
+          ..write('tekrarBitis: $tekrarBitis, ')
+          ..write('seriId: $seriId')
           ..write(')'))
         .toString();
   }
@@ -2273,6 +2491,12 @@ class Gorev extends DataClass implements Insertable<Gorev> {
     yapildi,
     ilkTarih,
     sablonId,
+    renk,
+    notMetni,
+    hatirlatmaDk,
+    tekrar,
+    tekrarBitis,
+    seriId,
   );
   @override
   bool operator ==(Object other) =>
@@ -2291,7 +2515,13 @@ class Gorev extends DataClass implements Insertable<Gorev> {
           other.alarm == this.alarm &&
           other.yapildi == this.yapildi &&
           other.ilkTarih == this.ilkTarih &&
-          other.sablonId == this.sablonId);
+          other.sablonId == this.sablonId &&
+          other.renk == this.renk &&
+          other.notMetni == this.notMetni &&
+          other.hatirlatmaDk == this.hatirlatmaDk &&
+          other.tekrar == this.tekrar &&
+          other.tekrarBitis == this.tekrarBitis &&
+          other.seriId == this.seriId);
 }
 
 class GorevlerCompanion extends UpdateCompanion<Gorev> {
@@ -2309,6 +2539,12 @@ class GorevlerCompanion extends UpdateCompanion<Gorev> {
   final Value<bool> yapildi;
   final Value<String?> ilkTarih;
   final Value<String?> sablonId;
+  final Value<int?> renk;
+  final Value<String?> notMetni;
+  final Value<int?> hatirlatmaDk;
+  final Value<String?> tekrar;
+  final Value<String?> tekrarBitis;
+  final Value<String?> seriId;
   final Value<int> rowid;
   const GorevlerCompanion({
     this.id = const Value.absent(),
@@ -2325,6 +2561,12 @@ class GorevlerCompanion extends UpdateCompanion<Gorev> {
     this.yapildi = const Value.absent(),
     this.ilkTarih = const Value.absent(),
     this.sablonId = const Value.absent(),
+    this.renk = const Value.absent(),
+    this.notMetni = const Value.absent(),
+    this.hatirlatmaDk = const Value.absent(),
+    this.tekrar = const Value.absent(),
+    this.tekrarBitis = const Value.absent(),
+    this.seriId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   GorevlerCompanion.insert({
@@ -2342,6 +2584,12 @@ class GorevlerCompanion extends UpdateCompanion<Gorev> {
     this.yapildi = const Value.absent(),
     this.ilkTarih = const Value.absent(),
     this.sablonId = const Value.absent(),
+    this.renk = const Value.absent(),
+    this.notMetni = const Value.absent(),
+    this.hatirlatmaDk = const Value.absent(),
+    this.tekrar = const Value.absent(),
+    this.tekrarBitis = const Value.absent(),
+    this.seriId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        guncellendi = Value(guncellendi),
@@ -2362,6 +2610,12 @@ class GorevlerCompanion extends UpdateCompanion<Gorev> {
     Expression<bool>? yapildi,
     Expression<String>? ilkTarih,
     Expression<String>? sablonId,
+    Expression<int>? renk,
+    Expression<String>? notMetni,
+    Expression<int>? hatirlatmaDk,
+    Expression<String>? tekrar,
+    Expression<String>? tekrarBitis,
+    Expression<String>? seriId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2379,6 +2633,12 @@ class GorevlerCompanion extends UpdateCompanion<Gorev> {
       if (yapildi != null) 'yapildi': yapildi,
       if (ilkTarih != null) 'ilk_tarih': ilkTarih,
       if (sablonId != null) 'sablon_id': sablonId,
+      if (renk != null) 'renk': renk,
+      if (notMetni != null) 'not_metni': notMetni,
+      if (hatirlatmaDk != null) 'hatirlatma_dk': hatirlatmaDk,
+      if (tekrar != null) 'tekrar': tekrar,
+      if (tekrarBitis != null) 'tekrar_bitis': tekrarBitis,
+      if (seriId != null) 'seri_id': seriId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2398,6 +2658,12 @@ class GorevlerCompanion extends UpdateCompanion<Gorev> {
     Value<bool>? yapildi,
     Value<String?>? ilkTarih,
     Value<String?>? sablonId,
+    Value<int?>? renk,
+    Value<String?>? notMetni,
+    Value<int?>? hatirlatmaDk,
+    Value<String?>? tekrar,
+    Value<String?>? tekrarBitis,
+    Value<String?>? seriId,
     Value<int>? rowid,
   }) {
     return GorevlerCompanion(
@@ -2415,6 +2681,12 @@ class GorevlerCompanion extends UpdateCompanion<Gorev> {
       yapildi: yapildi ?? this.yapildi,
       ilkTarih: ilkTarih ?? this.ilkTarih,
       sablonId: sablonId ?? this.sablonId,
+      renk: renk ?? this.renk,
+      notMetni: notMetni ?? this.notMetni,
+      hatirlatmaDk: hatirlatmaDk ?? this.hatirlatmaDk,
+      tekrar: tekrar ?? this.tekrar,
+      tekrarBitis: tekrarBitis ?? this.tekrarBitis,
+      seriId: seriId ?? this.seriId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2464,6 +2736,24 @@ class GorevlerCompanion extends UpdateCompanion<Gorev> {
     if (sablonId.present) {
       map['sablon_id'] = Variable<String>(sablonId.value);
     }
+    if (renk.present) {
+      map['renk'] = Variable<int>(renk.value);
+    }
+    if (notMetni.present) {
+      map['not_metni'] = Variable<String>(notMetni.value);
+    }
+    if (hatirlatmaDk.present) {
+      map['hatirlatma_dk'] = Variable<int>(hatirlatmaDk.value);
+    }
+    if (tekrar.present) {
+      map['tekrar'] = Variable<String>(tekrar.value);
+    }
+    if (tekrarBitis.present) {
+      map['tekrar_bitis'] = Variable<String>(tekrarBitis.value);
+    }
+    if (seriId.present) {
+      map['seri_id'] = Variable<String>(seriId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2487,6 +2777,12 @@ class GorevlerCompanion extends UpdateCompanion<Gorev> {
           ..write('yapildi: $yapildi, ')
           ..write('ilkTarih: $ilkTarih, ')
           ..write('sablonId: $sablonId, ')
+          ..write('renk: $renk, ')
+          ..write('notMetni: $notMetni, ')
+          ..write('hatirlatmaDk: $hatirlatmaDk, ')
+          ..write('tekrar: $tekrar, ')
+          ..write('tekrarBitis: $tekrarBitis, ')
+          ..write('seriId: $seriId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8175,6 +8471,12 @@ typedef $$GorevlerTableCreateCompanionBuilder = GorevlerCompanion Function({
   Value<bool> yapildi,
   Value<String?> ilkTarih,
   Value<String?> sablonId,
+  Value<int?> renk,
+  Value<String?> notMetni,
+  Value<int?> hatirlatmaDk,
+  Value<String?> tekrar,
+  Value<String?> tekrarBitis,
+  Value<String?> seriId,
   Value<int> rowid,
 });
 typedef $$GorevlerTableUpdateCompanionBuilder = GorevlerCompanion Function({
@@ -8192,6 +8494,12 @@ typedef $$GorevlerTableUpdateCompanionBuilder = GorevlerCompanion Function({
   Value<bool> yapildi,
   Value<String?> ilkTarih,
   Value<String?> sablonId,
+  Value<int?> renk,
+  Value<String?> notMetni,
+  Value<int?> hatirlatmaDk,
+  Value<String?> tekrar,
+  Value<String?> tekrarBitis,
+  Value<String?> seriId,
   Value<int> rowid,
 });
 
@@ -8271,6 +8579,36 @@ class $$GorevlerTableFilterComposer
 
   ColumnFilters<String> get sablonId => $composableBuilder(
     column: $table.sablonId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get renk => $composableBuilder(
+    column: $table.renk,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notMetni => $composableBuilder(
+    column: $table.notMetni,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get hatirlatmaDk => $composableBuilder(
+    column: $table.hatirlatmaDk,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tekrar => $composableBuilder(
+    column: $table.tekrar,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tekrarBitis => $composableBuilder(
+    column: $table.tekrarBitis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get seriId => $composableBuilder(
+    column: $table.seriId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -8353,6 +8691,36 @@ class $$GorevlerTableOrderingComposer
     column: $table.sablonId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get renk => $composableBuilder(
+    column: $table.renk,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notMetni => $composableBuilder(
+    column: $table.notMetni,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get hatirlatmaDk => $composableBuilder(
+    column: $table.hatirlatmaDk,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tekrar => $composableBuilder(
+    column: $table.tekrar,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tekrarBitis => $composableBuilder(
+    column: $table.tekrarBitis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get seriId => $composableBuilder(
+    column: $table.seriId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$GorevlerTableAnnotationComposer
@@ -8409,6 +8777,28 @@ class $$GorevlerTableAnnotationComposer
 
   GeneratedColumn<String> get sablonId =>
       $composableBuilder(column: $table.sablonId, builder: (column) => column);
+
+  GeneratedColumn<int> get renk =>
+      $composableBuilder(column: $table.renk, builder: (column) => column);
+
+  GeneratedColumn<String> get notMetni =>
+      $composableBuilder(column: $table.notMetni, builder: (column) => column);
+
+  GeneratedColumn<int> get hatirlatmaDk => $composableBuilder(
+    column: $table.hatirlatmaDk,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get tekrar =>
+      $composableBuilder(column: $table.tekrar, builder: (column) => column);
+
+  GeneratedColumn<String> get tekrarBitis => $composableBuilder(
+    column: $table.tekrarBitis,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get seriId =>
+      $composableBuilder(column: $table.seriId, builder: (column) => column);
 }
 
 class $$GorevlerTableTableManager
@@ -8453,6 +8843,12 @@ class $$GorevlerTableTableManager
                 Value<bool> yapildi = const Value.absent(),
                 Value<String?> ilkTarih = const Value.absent(),
                 Value<String?> sablonId = const Value.absent(),
+                Value<int?> renk = const Value.absent(),
+                Value<String?> notMetni = const Value.absent(),
+                Value<int?> hatirlatmaDk = const Value.absent(),
+                Value<String?> tekrar = const Value.absent(),
+                Value<String?> tekrarBitis = const Value.absent(),
+                Value<String?> seriId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GorevlerCompanion(
                 id: id,
@@ -8469,6 +8865,12 @@ class $$GorevlerTableTableManager
                 yapildi: yapildi,
                 ilkTarih: ilkTarih,
                 sablonId: sablonId,
+                renk: renk,
+                notMetni: notMetni,
+                hatirlatmaDk: hatirlatmaDk,
+                tekrar: tekrar,
+                tekrarBitis: tekrarBitis,
+                seriId: seriId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -8487,6 +8889,12 @@ class $$GorevlerTableTableManager
                 Value<bool> yapildi = const Value.absent(),
                 Value<String?> ilkTarih = const Value.absent(),
                 Value<String?> sablonId = const Value.absent(),
+                Value<int?> renk = const Value.absent(),
+                Value<String?> notMetni = const Value.absent(),
+                Value<int?> hatirlatmaDk = const Value.absent(),
+                Value<String?> tekrar = const Value.absent(),
+                Value<String?> tekrarBitis = const Value.absent(),
+                Value<String?> seriId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GorevlerCompanion.insert(
                 id: id,
@@ -8503,6 +8911,12 @@ class $$GorevlerTableTableManager
                 yapildi: yapildi,
                 ilkTarih: ilkTarih,
                 sablonId: sablonId,
+                renk: renk,
+                notMetni: notMetni,
+                hatirlatmaDk: hatirlatmaDk,
+                tekrar: tekrar,
+                tekrarBitis: tekrarBitis,
+                seriId: seriId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

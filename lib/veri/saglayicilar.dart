@@ -55,6 +55,8 @@ abstract final class AyarAnahtari {
   static const sonCekme = '_son_cekme';
   static const kullaniciId = '_kullanici_id';
   static const sonOda = '_son_oda';
+  static const takvimGorunumu = '_takvim_gorunumu';
+  static const takvimSaatYuksekligi = '_takvim_saat_yuksekligi';
 }
 
 /// Tüm ayarların tipli hâli.

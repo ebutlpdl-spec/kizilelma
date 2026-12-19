@@ -58,8 +58,11 @@ class _ArkaPlanIsleriState extends ConsumerState<ArkaPlanIsleri> {
 
   Future<void> _aktar() async {
     final ayar = ref.read(ayarProvider);
-    if (!ayar.aktarma) return;
-    await ref.read(veritabaniProvider).gorevleriAktar(ref.read(bugunProvider));
+    final db = ref.read(veritabaniProvider);
+    final bugun = ref.read(bugunProvider);
+    if (ayar.aktarma) await db.gorevleriAktar(bugun);
+    // Önümüzdeki günlerin görev bildirimleri (ufuk her açılışta ilerler).
+    await db.bildirimleriYenile(bugun);
   }
 
   @override

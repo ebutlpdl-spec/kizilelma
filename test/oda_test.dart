@@ -23,7 +23,12 @@ class SahteOdaDeposu implements OdaDeposu {
   Future<List<Oda>> odalarim() async => [...odalar];
   @override
   Future<Oda> kur(String ad) async {
-    final o = Oda(id: 'o${odalar.length + 1}', ad: ad, kod: 'ABC234', uyeSayisi: 1);
+    final o = Oda(
+      id: 'o${odalar.length + 1}',
+      ad: ad,
+      kod: 'ABC234',
+      uyeSayisi: 1,
+    );
     odalar.add(o);
     return o;
   }
@@ -31,13 +36,18 @@ class SahteOdaDeposu implements OdaDeposu {
   @override
   Future<String> katil(String kod) async => odalar.first.id;
   @override
-  Future<void> ayril(String odaId) async => odalar.removeWhere((o) => o.id == odaId);
+  Future<void> ayril(String odaId) async =>
+      odalar.removeWhere((o) => o.id == odaId);
   @override
   Future<List<OdaUyesi>> tablo(String odaId) async => [...uyeler];
   @override
   Future<List<OrtakSeans>> ortakSeanslar(String odaId) async => [...seanslar];
   @override
-  Future<String> ortakSeansBaslat(String odaId, int sureDk, String? ders) async => 's-yeni';
+  Future<String> ortakSeansBaslat(
+    String odaId,
+    int sureDk,
+    String? ders,
+  ) async => 's-yeni';
   @override
   void Function() dinle(String odaId, void Function() degisti) {
     dinleyenSayisi++;
@@ -109,15 +119,29 @@ void main() {
     });
   });
 
-  testWidgets('Oda ekranı: tablo, birlikte seansa katılma, gizlilik notu', (t) async {
-    final db = Veritabani(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
+  testWidgets('Oda ekranı: tablo, birlikte seansa katılma, gizlilik notu', (
+    t,
+  ) async {
+    final db = Veritabani(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
     await t.binding.setSurfaceSize(const Size(360, 740));
     supabaseHazir = true;
     addTearDown(() => supabaseHazir = false);
     final depo = SahteOdaDeposu()
       ..odalar.add(const Oda(id: 'o1', ad: '12-A', kod: 'KZL7QX', uyeSayisi: 3))
       ..uyeler.addAll(const [
-        OdaUyesi(id: 'ben', ad: 'Ece', ben: true, bugunDk: 30, haftaDk: 200, calismaSerisi: 3),
+        OdaUyesi(
+          id: 'ben',
+          ad: 'Ece',
+          ben: true,
+          bugunDk: 30,
+          haftaDk: 200,
+          calismaSerisi: 3,
+        ),
         OdaUyesi(
           id: 'e',
           ad: 'Elif',
@@ -151,7 +175,12 @@ void main() {
         odaDeposuProvider.overrideWithValue(depo),
       ],
     );
-    await t.pumpWidget(UncontrolledProviderScope(container: kap, child: const KizilelmaUygulamasi()));
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: kap,
+        child: const KizilelmaUygulamasi(),
+      ),
+    );
     await t.pump(const Duration(milliseconds: 800));
     kap.read(yonlendiriciProvider).go('/oda');
     for (var i = 0; i < 5; i++) {
@@ -164,12 +193,24 @@ void main() {
     expect(find.text('Fizik çalışıyor · 18 dk'), findsOneWidget);
     expect(find.text('Ece (sen)'), findsOneWidget);
     // Sıralama: Elif (610) önce, sonra Ece (200)
-    expect(t.getTopLeft(find.text('Elif')).dy, lessThan(t.getTopLeft(find.text('Ece (sen)')).dy));
+    expect(
+      t.getTopLeft(find.text('Elif')).dy,
+      lessThan(t.getTopLeft(find.text('Ece (sen)')).dy),
+    );
     // Oda ekranı açıkken canlı dinleme var
     expect(depo.dinleyenSayisi, 1);
 
-    await t.scrollUntilVisible(find.textContaining('Sıralamada sadece odak modunda'), 200, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Sıralamada sadece odak modunda ölçülen süre sayılır. Soru sayıları ve netler gizli.'), findsOneWidget);
+    await t.scrollUntilVisible(
+      find.textContaining('Sıralamada sadece odak modunda'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.text(
+        'Sıralamada sadece odak modunda ölçülen süre sayılır. Soru sayıları ve netler gizli.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Son deneme 72,50 net'), findsOneWidget);
     await t.drag(find.byType(Scrollable).first, const Offset(0, 3000));
     for (var i = 0; i < 4; i++) {
@@ -183,7 +224,11 @@ void main() {
     }
     final odak = kap.read(odakProvider);
     expect(odak.ortakSeansId, 's1');
-    final fark = odak.hesap!.bitis().difference(depo.seanslar.first.bitis).inSeconds.abs();
+    final fark = odak.hesap!
+        .bitis()
+        .difference(depo.seanslar.first.bitis)
+        .inSeconds
+        .abs();
     expect(fark, lessThanOrEqualTo(2));
 
     // Başka sekmeye geçince canlı dinleme kapanır
@@ -203,15 +248,28 @@ void main() {
   });
 
   testWidgets('Odası olmayan kişi oda kurabilir', (t) async {
-    final db = Veritabani(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
+    final db = Veritabani(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
     await t.binding.setSurfaceSize(const Size(360, 740));
     supabaseHazir = true;
     addTearDown(() => supabaseHazir = false);
     final depo = SahteOdaDeposu();
     final kap = ProviderContainer(
-      overrides: [veritabaniProvider.overrideWithValue(db), odaDeposuProvider.overrideWithValue(depo)],
+      overrides: [
+        veritabaniProvider.overrideWithValue(db),
+        odaDeposuProvider.overrideWithValue(depo),
+      ],
     );
-    await t.pumpWidget(UncontrolledProviderScope(container: kap, child: const KizilelmaUygulamasi()));
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: kap,
+        child: const KizilelmaUygulamasi(),
+      ),
+    );
     await t.pump(const Duration(milliseconds: 800));
     kap.read(yonlendiriciProvider).go('/oda');
     for (var i = 0; i < 4; i++) {
