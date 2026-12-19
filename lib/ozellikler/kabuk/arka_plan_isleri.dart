@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../servisler/bildirim_servisi.dart';
 import '../../servisler/odak_servisi.dart';
+import '../../servisler/platform_servisi.dart';
+import '../../servisler/widget_verisi.dart';
 import '../../veri/saglayicilar.dart';
 import '../takvim/gorev_islemleri.dart';
 import '../uyku/uyku_islemleri.dart';
@@ -17,7 +20,8 @@ final mesajAnahtari = GlobalKey<ScaffoldMessengerState>();
 /// - odak servisini canlı tutar (odaktan çıkış takibi),
 /// - gün değişince ve uygulama açılınca görevleri aktarır,
 /// - bildirim eylemlerini (sabah alarmı "Kalktım") işler,
-/// - web'de zamanı gelen uyarıları ekranda gösterir.
+/// - web'de zamanı gelen uyarıları ekranda gösterir,
+/// - Android'de ana ekran widget'ının verisini günceller.
 class ArkaPlanIsleri extends ConsumerStatefulWidget {
   const ArkaPlanIsleri({super.key, required this.child});
   final Widget child;
@@ -33,6 +37,14 @@ class _ArkaPlanIsleriState extends ConsumerState<ArkaPlanIsleri> {
   @override
   void initState() {
     super.initState();
+    // Android ana ekran widget'ı: veri değişince güncellenir.
+    if (PlatformServisi.ornek.android) {
+      ref.listenManual(widgetVerisiProvider, (once, simdi) {
+        if (!mapEquals(once, simdi)) {
+          PlatformServisi.ornek.widgetGuncelle(simdi);
+        }
+      }, fireImmediately: true);
+    }
     final b = BildirimServisi.ornek;
     _abonelikler.add(
       b.eylemler.stream.listen((y) {

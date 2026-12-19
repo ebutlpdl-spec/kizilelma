@@ -74,7 +74,7 @@ az sayıda cihaza dağıtım yapılabilen bir <b>"sınırlı dağıtım" (limite
 duyurularında 20 cihaz yazıyor; bazı kaynaklar sınırın 50'ye çıktığını söylüyor. Aralık 2026 itibarıyla
 zorunluluk Brezilya, Endonezya, Singapur ve Tayland'da başladı; diğer ülkeler için 2027 deniyor. Türkiye'nin
 tarihini kesin bilmiyorum. Güncel durum: <a href="https://developer.android.com/developer-verification">developer.android.com/developer-verification</a>.
-Türkiye'de zorunlu olursa ne yapılacağı Bölüm 9.4'te.</p>
+Türkiye'de zorunlu olursa ne yapılacağı Bölüm 9.5'te.</p>
 """)
 
 # ------------------------------------------------------------------ 3
@@ -291,7 +291,16 @@ bolum(9, "APK'yı indirip Android telefona kurma", f"""
                "\"Alarmlar ve hatırlatıcılar\" iznini de aç.",
          gor="Ana ekranda Kızılelma simgesi; açılınca logo ve \"Her gün biraz daha ileri\".",
          hata="\"Uygulama yüklenmedi\" çıkarsa Bölüm 12'ye bak."),
-    adim("9.4 Google geliştirici doğrulaması Türkiye'de zorunlu olursa",
+    adim("9.4 Ana ekrana widget ekle (isteğe bağlı)",
+         ne="Widget, ana ekranda duran küçük kutu. Odak sürerken geri sayımı, boştayken bugünkü çalışma süresini, "
+            "günlük hedefi, seriyi ve YKS'ye kalan günü gösterir. Uygulama kapalıyken de işler. Odak sırasında "
+            "bildirimde de canlı geri sayım görünür.",
+         dokun="Ana ekranda boş bir yere basılı tut &gt; <b>Widget'lar</b> &gt; listeden <b>Kızılelma</b> &gt; "
+               "<b>Kızılelma odak</b> kutusunu basılı tutup ana ekrana sürükle. Kutuya dokununca uygulama açılır.",
+         gor="Lacivert bir kutuda \"Kızılelma · bugün\" ve bugünkü süre.",
+         hata="Menü adları telefon markasına göre değişir (\"Araçlar\", \"Widget'lar\" gibi). Kutu boş kalırsa "
+              "uygulamayı bir kez aç; veriyi uygulama yazar."),
+    adim("9.5 Google geliştirici doğrulaması Türkiye'de zorunlu olursa",
          ne="Zorunluluk başlayınca doğrulanmamış geliştiricinin uygulamaları kurulmayabilir. O zaman ücretsiz "
             "<b>sınırlı dağıtım (limited distribution)</b> hesabı açılır.",
          adres="https://developer.android.com/developer-verification",

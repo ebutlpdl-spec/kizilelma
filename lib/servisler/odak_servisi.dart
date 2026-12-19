@@ -150,6 +150,7 @@ class OdakServisi extends Notifier<OdakDurumu> {
       if (state.hesap?.disaridanBeri != null) await _onPlanaDondu();
       await kontrolEt();
       _zamanlayiciKur();
+      await _canliGuncelle();
     } catch (_) {
       await _db.ayarSil(AyarAnahtari.aktifOdak);
     }
@@ -183,6 +184,7 @@ class OdakServisi extends Notifier<OdakDurumu> {
     await _kaydet();
     await _bildirimleriZamanla();
     _zamanlayiciKur();
+    await _canliGuncelle();
     if (!kIsWeb) await _bildirim.izinIste(kesinAlarm: true);
     try {
       await WakelockPlus.enable();
@@ -197,6 +199,7 @@ class OdakServisi extends Notifier<OdakDurumu> {
     await _bildirim.iptal(BildirimNo.odakBitti);
     await _bildirim.iptal(BildirimNo.molaBitti);
     await _kaydet();
+    await _canliGuncelle();
   }
 
   Future<void> devamEt() async {
@@ -205,6 +208,7 @@ class OdakServisi extends Notifier<OdakDurumu> {
     state = state.kopya(hesap: h.devamEt(DateTime.now()));
     await _kaydet();
     await _bildirimleriZamanla();
+    await _canliGuncelle();
   }
 
   /// Odak sırasında "Bitir": o ana kadar ölçülen süre kaydedilir.
@@ -229,6 +233,7 @@ class OdakServisi extends Notifier<OdakDurumu> {
     await _bildirim.iptal(BildirimNo.odakBitti);
     await _bildirim.iptal(BildirimNo.molaBitti);
     await _bildirim.iptal(BildirimNo.odaktanCikis);
+    await _bildirim.iptal(BildirimNo.canliSayac);
     await _kaydet();
     try {
       await WakelockPlus.disable();
@@ -273,6 +278,38 @@ class OdakServisi extends Notifier<OdakDurumu> {
     await _kaydet();
   }
 
+  /// Android: bildirimdeki canlı sayacı odak durumuna göre günceller.
+  Future<void> _canliGuncelle() async {
+    if (!_platform.android) return;
+    final h = state.hesap;
+    final simdi = DateTime.now();
+    final ders = state.ders;
+    switch (state.asama(simdi)) {
+      case OdakAsamasi.odak:
+        if (h!.duraklatilmis) {
+          final dk = (h.kalanSn(simdi) / 60).ceil();
+          await _bildirim.canliSayac(
+            baslik: 'Odak duraklatıldı',
+            govde: '$dk dk kaldı. Devam etmek için Kızılelma\'yı aç.',
+          );
+        } else {
+          await _bildirim.canliSayac(
+            baslik: ders == null ? 'Odak' : '$ders · odak',
+            govde: 'Kalan süre',
+            bitis: h.bitis(),
+          );
+        }
+      case OdakAsamasi.mola:
+        await _bildirim.canliSayac(
+          baslik: 'Mola',
+          govde: 'Mola bitince yeni seans başlatabilirsin.',
+          bitis: state.molaBitis,
+        );
+      case OdakAsamasi.hazir:
+        await _bildirim.iptal(BildirimNo.canliSayac);
+    }
+  }
+
   /// Odağın bitip bitmediğini, molanın sürüp sürmediğini kontrol eder.
   Future<void> kontrolEt() async {
     final h = state.hesap;
@@ -282,6 +319,7 @@ class OdakServisi extends Notifier<OdakDurumu> {
       await _seansiKaydet(h, h.bitis(), h.planSn);
       state = state.kopya(kaydedildi: true);
       await _kaydet();
+      await _canliGuncelle();
       if (simdi.difference(h.bitis()).inSeconds < 10) {
         await uyariSesiCal();
       }
@@ -357,6 +395,7 @@ class OdakServisi extends Notifier<OdakDurumu> {
         if (!kilitMi(an, kapanma)) {
           await _bildirim.iptal(BildirimNo.odakBitti);
           await _bildirim.iptal(BildirimNo.molaBitti);
+          await _bildirim.iptal(BildirimNo.canliSayac);
           await _bildirim.goster(
             no: BildirimNo.odaktanCikis,
             baslik: 'Odaktan çıktın',
@@ -392,6 +431,7 @@ class OdakServisi extends Notifier<OdakDurumu> {
       if (!kilitti) await _bildirimleriZamanla();
     }
     await kontrolEt();
+    await _canliGuncelle();
   }
 }
 

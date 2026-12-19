@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 /// Android ve iPhone'a özel küçük kodlar (platform kanalı).
 /// - Ekranın kapandığı/kilitlendiği son an (odaktan çıkış kuralı için)
 /// - Android: kişinin kendi toplam ekran süresi (UsageStatsManager)
+/// - Android: ana ekran widget'ının verisi
 class PlatformServisi {
   PlatformServisi._();
   static final ornek = PlatformServisi._();
@@ -47,6 +48,15 @@ class PlatformServisi {
     if (!android) return;
     try {
       await _kanal.invokeMethod<void>('ekranSuresiAyarAc');
+    } catch (_) {}
+  }
+
+  /// Android: ana ekran widget'ını günceller. Veriyi telefonda saklar;
+  /// widget uygulama kapalıyken de bu veriyle çizilir.
+  Future<void> widgetGuncelle(Map<String, Object?> veri) async {
+    if (!android) return;
+    try {
+      await _kanal.invokeMethod<void>('widgetGuncelle', veri);
     } catch (_) {}
   }
 

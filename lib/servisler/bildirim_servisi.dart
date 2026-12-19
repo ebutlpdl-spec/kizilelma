@@ -13,6 +13,9 @@ abstract final class BildirimNo {
   static const odaktanCikis = 3;
   static const sabahAlarmi = 4;
 
+  /// Android: odak ya da mola sürerken kalıcı, canlı geri sayımlı bildirim.
+  static const canliSayac = 5;
+
   /// Görev hatırlatıcıları için kimlikten türetilen numara.
   static int gorev(String id) => 1000 + (id.hashCode & 0x3fffffff) % 1000000;
 }
@@ -237,6 +240,56 @@ class BildirimServisi {
       );
     } catch (e) {
       debugPrint('Bildirim gösterilemedi: $e');
+    }
+  }
+
+  /// Android: bildirimde canlı geri sayım. Sayaç telefonun kendisinde
+  /// işler; uygulama kapalıyken de akar. [bitis] boşsa sayaç durur
+  /// (duraklatıldı) ve sadece metin gösterilir.
+  Future<void> canliSayac({
+    required String baslik,
+    required String govde,
+    DateTime? bitis,
+  }) async {
+    if (!_android || !_hazir) return;
+    final kalanMs = bitis?.difference(DateTime.now()).inMilliseconds;
+    if (kalanMs != null && kalanMs <= 0) {
+      await iptal(BildirimNo.canliSayac);
+      return;
+    }
+    try {
+      await _eklenti.show(
+        id: BildirimNo.canliSayac,
+        title: baslik,
+        body: govde,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            'canli_sayac',
+            'Süren odak',
+            channelDescription: 'Odak ve mola sürerken kalan süre',
+            importance: Importance.low,
+            priority: Priority.low,
+            category: AndroidNotificationCategory.stopwatch,
+            ongoing: true,
+            autoCancel: false,
+            onlyAlertOnce: true,
+            playSound: false,
+            enableVibration: false,
+            visibility: NotificationVisibility.public,
+            color: const Color(0xFFE5383B),
+            showWhen: bitis != null,
+            when: bitis?.millisecondsSinceEpoch,
+            usesChronometer: bitis != null,
+            chronometerCountDown: bitis != null,
+            // Süre dolunca kendiliğinden kalkar (bitiş bildirimi ayrıca gelir).
+            timeoutAfter: kalanMs,
+            // Android 16 ve sonrası: durum çubuğunda "canlı" gösterim.
+            requestPromotedOngoing: true,
+          ),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Canlı sayaç gösterilemedi: $e');
     }
   }
 

@@ -21,6 +21,7 @@ import io.flutter.plugin.common.MethodChannel
  *    sırasında ekranı kilitlemek "odaktan çıkış" sayılmasın diye.
  *  - ekranSuresiIzni / ekranSuresiAyarAc / bugunEkranSuresiDk: kişinin kendi
  *    ekran süresi (UsageStatsManager). Sadece kişinin kendisine gösterilir.
+ *  - widgetGuncelle: ana ekran widget'ının verisi (OdakWidget).
  */
 class MainActivity : FlutterActivity() {
     private var sonEkranKapanma: Long = 0L
@@ -55,6 +56,10 @@ class MainActivity : FlutterActivity() {
                             startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                         } catch (_: Exception) {
                         }
+                        result.success(null)
+                    }
+                    "widgetGuncelle" -> {
+                        OdakWidget.veriYaz(this, call.arguments as? Map<*, *>)
                         result.success(null)
                     }
                     "bugunEkranSuresiDk" -> {
