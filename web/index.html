@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <!-- GitHub Pages alt klasörde yayınlandığı için derlemede --base-href ile doldurulur -->
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Kızılelma — YKS çalışma takip uygulaması">
+  <meta name="theme-color" content="#F4F5F9">
+  <!-- iPhone: Paylaş > Ana Ekrana Ekle ile uygulama gibi açılır -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Kızılelma">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+  <title>Kızılelma</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { margin: 0; height: 100%; background: #F4F5F9; }
+    #acilis { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; font-family: -apple-system, system-ui, sans-serif; color: #14161F; }
+    #acilis svg { width: 112px; height: 112px; }
+    #acilis h1 { margin: 16px 0 4px; font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+    #acilis p { margin: 0; color: #5B6070; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <!-- Flutter yüklenirken görünen açılış ekranı -->
+  <div id="acilis">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">  <circle cx="135.0" cy="377.0" r="32.5" fill="#E5383B"/>  <circle cx="135.0" cy="296.3" r="26.9" fill="none" stroke="#C9CEDA" stroke-width="11.2"/>  <circle cx="135.0" cy="215.7" r="26.9" fill="none" stroke="#C9CEDA" stroke-width="11.2"/>  <circle cx="135.0" cy="135.0" r="26.9" fill="none" stroke="#C9CEDA" stroke-width="11.2"/>  <circle cx="215.7" cy="377.0" r="32.5" fill="#E5383B"/>  <circle cx="215.7" cy="296.3" r="32.5" fill="#E5383B"/>  <circle cx="215.7" cy="215.7" r="26.9" fill="none" stroke="#C9CEDA" stroke-width="11.2"/>  <circle cx="215.7" cy="135.0" r="26.9" fill="none" stroke="#C9CEDA" stroke-width="11.2"/>  <circle cx="296.3" cy="377.0" r="32.5" fill="#E5383B"/>  <circle cx="296.3" cy="296.3" r="32.5" fill="#E5383B"/>  <circle cx="296.3" cy="215.7" r="32.5" fill="#E5383B"/>  <circle cx="296.3" cy="135.0" r="26.9" fill="none" stroke="#C9CEDA" stroke-width="11.2"/>  <circle cx="377.0" cy="377.0" r="32.5" fill="#E5383B"/>  <circle cx="377.0" cy="296.3" r="32.5" fill="#E5383B"/>  <circle cx="377.0" cy="215.7" r="32.5" fill="#E5383B"/>  <circle cx="377.0" cy="135.0" r="32.5" fill="#C92A2A"/></svg>
+    <h1>Kızılelma</h1>
+    <p>Her gün biraz daha ileri</p>
+  </div>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

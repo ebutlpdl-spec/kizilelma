@@ -1,0 +1,411 @@
+import 'package:drift/drift.dart';
+
+import 'saglayicilar.dart';
+import 'uzak_depo.dart';
+import 'veritabani.dart';
+
+/// Yerel veritabanı ile sunucu arasında iki yönlü senkronizasyon.
+///
+/// İlke: her kayıt önce telefona yazılır (kirli = true). Bu sınıf kirli
+/// kayıtları sunucuya gönderir, sunucudaki yenileri indirir. Çakışmada en son
+/// düzenlenen (guncellendi) kazanır. Silinen kayıtlar "silindi" işaretiyle
+/// taşınır ki diğer cihazdan da silinsin.
+class Senkron {
+  Senkron(this.db, this.depo);
+  final Veritabani db;
+  final UzakDepo depo;
+
+  static const _parca = 500;
+  static const _ortusme = Duration(seconds: 5);
+
+  /// Sunucudaki "kayitlar" tablosuna giden yerel tablolar.
+  Map<String, TableInfo<Table, DataClass>> get _tablolar => {
+    'soru_kayitlari': db.soruKayitlari,
+    'gorevler': db.gorevler,
+    'sablonlar': db.sablonlar,
+    'aylik_hedefler': db.aylikHedefler,
+    'defter_kayitlari': db.defterKayitlari,
+    'kaynaklar': db.kaynaklar,
+    'denemeler': db.denemeler,
+    'konu_durumlari': db.konuDurumlari,
+    'uyku_kayitlari': db.uykuKayitlari,
+  };
+
+  static final Map<String, DataClass Function(Map<String, dynamic>)> _cozucu = {
+    'soru_kayitlari': SoruKaydi.fromJson,
+    'gorevler': Gorev.fromJson,
+    'sablonlar': Sablon.fromJson,
+    'aylik_hedefler': AylikHedef.fromJson,
+    'defter_kayitlari': DefterKaydi.fromJson,
+    'kaynaklar': Kaynak.fromJson,
+    'denemeler': Deneme.fromJson,
+    'konu_durumlari': KonuDurumu.fromJson,
+    'uyku_kayitlari': UykuKaydi.fromJson,
+  };
+
+  Expression<bool> _kirli(TableInfo t) =>
+      t.columnsByName['kirli']! as Expression<bool>;
+  Expression<String> _id(TableInfo t) =>
+      t.columnsByName['id']! as Expression<String>;
+
+  /// Gönder ve al. Dönen değer: (gönderilen, alınan) kayıt sayısı.
+  Future<(int, int)> calistir() async {
+    final gonderilen = await gonder();
+    final alinan = await al();
+    return (gonderilen, alinan);
+  }
+
+  // ------------------------------------------------------------- GÖNDER
+  Future<int> gonder() async {
+    var sayi = 0;
+    for (final e in _tablolar.entries) {
+      sayi += await _tabloGonder(e.key, e.value);
+    }
+    sayi += await _seanslariGonder();
+    sayi += await _fotograflariGonder();
+    sayi += await _ayarlariGonder();
+    return sayi;
+  }
+
+  Future<int> _tabloGonder(String ad, TableInfo<Table, DataClass> t) async {
+    var sayi = 0;
+    while (true) {
+      final satirlar =
+          await (db.select(t)
+                ..where((_) => _kirli(t).equals(true))
+                ..limit(_parca))
+              .get();
+      if (satirlar.isEmpty) return sayi;
+      await depo.kayitlariYaz([
+        for (final s in satirlar)
+          () {
+            final j = s.toJson()..remove('kirli');
+            return {
+              'tablo': ad,
+              'id': j['id'],
+              'veri': j,
+              'silindi': j['silindi'] ?? false,
+              'guncellendi': DateTime.fromMillisecondsSinceEpoch(
+                j['guncellendi'] as int,
+                isUtc: true,
+              ).toIso8601String(),
+            };
+          }(),
+      ]);
+      await _temizle(t, satirlar.map((s) => s.toJson()));
+      sayi += satirlar.length;
+      if (satirlar.length < _parca) return sayi;
+    }
+  }
+
+  /// Gönderilen kayıtları "temiz" işaretle. Bu arada yeniden düzenlenen
+  /// kayıt (guncellendi değişmiş) kirli kalır, bir sonraki turda gider.
+  Future<void> _temizle(
+    TableInfo t,
+    Iterable<Map<String, dynamic>> satirlar,
+  ) async {
+    await db.transaction(() async {
+      for (final j in satirlar) {
+        final g = DateTime.fromMillisecondsSinceEpoch(
+          j['guncellendi'] as int,
+          isUtc: true,
+        );
+        await db.customUpdate(
+          'UPDATE ${t.actualTableName} SET kirli = 0 WHERE id = ? AND guncellendi = ?',
+          variables: [
+            Variable<String>(j['id'] as String),
+            Variable<DateTime>(g),
+          ],
+          updates: {t},
+        );
+      }
+    });
+  }
+
+  Future<int> _seanslariGonder() async {
+    var sayi = 0;
+    while (true) {
+      final l =
+          await (db.select(db.odakSeanslari)
+                ..where((t) => t.kirli.equals(true))
+                ..limit(_parca))
+              .get();
+      if (l.isEmpty) return sayi;
+      await depo.seanslariYaz([for (final s in l) seansSunucuya(s)]);
+      await _temizle(db.odakSeanslari, l.map((s) => s.toJson()));
+      sayi += l.length;
+      if (l.length < _parca) return sayi;
+    }
+  }
+
+  static Map<String, dynamic> seansSunucuya(OdakSeansi s) => {
+    'id': s.id,
+    'baslangic': s.baslangic.toUtc().toIso8601String(),
+    'bitis': s.bitis.toUtc().toIso8601String(),
+    'olculen_sn': s.olculenSn,
+    'elle': s.elle,
+    'ders': s.ders,
+    'gun': s.gun,
+    'cikis_sayisi': s.cikisSayisi,
+    'silindi': s.silindi,
+    'guncellendi': s.guncellendi.toUtc().toIso8601String(),
+  };
+
+  Future<int> _fotograflariGonder() async {
+    final l = await (db.select(
+      db.fotograflar,
+    )..where((t) => t.kirli.equals(true))).get();
+    for (final f in l) {
+      if (f.silindi || f.veri == null) {
+        await depo.fotoSil(f.id);
+      } else {
+        await depo.fotoYukle(f.id, f.veri!);
+      }
+      await _temizle(db.fotograflar, [
+        {'id': f.id, 'guncellendi': f.guncellendi.millisecondsSinceEpoch},
+      ]);
+    }
+    return l.length;
+  }
+
+  /// Sunucunun bildiği ayarlar ayrı sütunlarda, diğerleri "veri" içinde.
+  Future<int> _ayarlariGonder() async {
+    final tum = (await db.select(db.ayarlar).get())
+        .where((a) => !a.anahtar.startsWith('_'))
+        .toList();
+    if (!tum.any((a) => a.kirli)) return 0;
+    final veri = {for (final a in tum) a.anahtar: a.deger};
+    final a = AyarDegerleri(veri);
+    final enSon = tum
+        .map((a) => a.guncellendi)
+        .reduce((x, y) => x.isAfter(y) ? x : y);
+    await depo.ayarlariYaz({
+      'gunluk_minimum_dk': a.gunlukMinimumDk.clamp(15, 720),
+      'oda_su_an_calisiyor': a.odaSuAnCalisiyor,
+      'oda_cikis_sayisi': a.odaCikisSayisi,
+      'oda_deneme_neti': a.odaDenemeNeti,
+      'veri': veri,
+      'guncellendi': enSon.toUtc().toIso8601String(),
+    });
+    await db.transaction(() async {
+      for (final x in tum.where((x) => x.kirli)) {
+        await (db.update(db.ayarlar)..where(
+              (t) =>
+                  t.anahtar.equals(x.anahtar) &
+                  t.guncellendi.equals(x.guncellendi),
+            ))
+            .write(const AyarlarCompanion(kirli: Value(false)));
+      }
+    });
+    return 1;
+  }
+
+  // ---------------------------------------------------------------- AL
+  Future<int> al() async {
+    var sayi = await _kayitlariAl();
+    sayi += await _seanslariAl();
+    sayi += await _ayarlariAl();
+    return sayi;
+  }
+
+  /// Bu cihaz bir hesaba ilk kez bağlanırken çağrılır (senkrondan önce).
+  /// Hesapta zaten ayar varsa onlar geçerli olur; sadece bu cihazda olan
+  /// ayarlar korunur ve gönderilir. Başlangıç günü ikisinin erkenidir.
+  /// Böylece yeni bir telefonun varsayılan ayarları hesabı ezmez.
+  Future<void> ilkBaglanti() async {
+    await imlecleriSifirla(db);
+    final r = await depo.ayarlariCek();
+    final veri = r?['veri'];
+    if (veri is! Map || veri.isEmpty) return;
+    final yerel = {
+      for (final a in await db.select(db.ayarlar).get())
+        if (!a.anahtar.startsWith('_')) a.anahtar: a.deger,
+    };
+    final simdi = DateTime.now().toUtc();
+    await db.transaction(() async {
+      for (final e in veri.entries) {
+        final k = e.key as String;
+        if (k.startsWith('_')) continue;
+        var deger = '${e.value}';
+        var kirli = false;
+        if (k == AyarAnahtari.baslangicGunu &&
+            yerel[k] != null &&
+            yerel[k]!.compareTo(deger) < 0) {
+          deger = yerel[k]!;
+          kirli = true;
+        }
+        await db
+            .into(db.ayarlar)
+            .insertOnConflictUpdate(
+              AyarlarCompanion.insert(
+                anahtar: k,
+                deger: deger,
+                guncellendi: simdi,
+                kirli: Value(kirli),
+              ),
+            );
+      }
+    });
+  }
+
+  /// Bu cihazdaki tüm kayıtları "gönderilecek" işaretler (başka bir hesaptan
+  /// kalan verileri yeni hesaba eklemek için).
+  static Future<void> hepsiniKirlet(Veritabani db) async {
+    for (final t in db.allTables) {
+      if (t.columnsByName.containsKey('kirli')) {
+        await db.customUpdate(
+          'UPDATE ${t.actualTableName} SET kirli = 1',
+          updates: {t},
+        );
+      }
+    }
+  }
+
+  /// Hesap değişince tüm verinin baştan indirilmesi için imleçleri siler.
+  static Future<void> imlecleriSifirla(Veritabani db) async {
+    await db.ayarSil('${AyarAnahtari.sonCekme}_kayit');
+    await db.ayarSil('${AyarAnahtari.sonCekme}_seans');
+  }
+
+  Future<DateTime?> _imlec(String anahtar) async {
+    final s = await db.ayarOku(anahtar);
+    return s == null ? null : DateTime.tryParse(s);
+  }
+
+  Future<int> _kayitlariAl() async {
+    const anahtar = '${AyarAnahtari.sonCekme}_kayit';
+    final ilk = await _imlec(anahtar);
+    var imlec = ilk;
+    var sonra = imlec?.subtract(_ortusme);
+    var sayi = 0;
+    while (true) {
+      final l = await depo.kayitlariCek(sonra);
+      if (l.isEmpty) break;
+      await db.transaction(() async {
+        for (final r in l) {
+          if (await _kayitUygula(r)) sayi++;
+        }
+      });
+      final enSon = DateTime.parse(l.last['sunucu_zamani'] as String);
+      if (imlec == null || enSon.isAfter(imlec)) imlec = enSon;
+      if (l.length < 1000) break;
+      sonra = enSon;
+    }
+    // İmleç sadece değiştiyse yazılır (gereksiz yazma yeni senkron tetiklemesin).
+    if (imlec != null && imlec != ilk) {
+      await db.ayarYaz(anahtar, imlec.toUtc().toIso8601String());
+    }
+    return sayi;
+  }
+
+  /// Sunucudaki kayıt yereldekinden yeniyse uygular.
+  Future<bool> _kayitUygula(Map<String, dynamic> r) async {
+    final ad = r['tablo'] as String;
+    final t = _tablolar[ad];
+    final cozucu = _cozucu[ad];
+    if (t == null || cozucu == null) return false;
+    final uzakZaman = DateTime.parse(r['guncellendi'] as String);
+    final yerel = await (db.select(
+      t,
+    )..where((_) => _id(t).equals(r['id'] as String))).getSingleOrNull();
+    if (yerel != null) {
+      final yerelZaman = DateTime.fromMillisecondsSinceEpoch(
+        yerel.toJson()['guncellendi'] as int,
+        isUtc: true,
+      );
+      if (!uzakZaman.isAfter(yerelZaman)) return false;
+    }
+    final veri = Map<String, dynamic>.from(r['veri'] as Map)
+      ..['kirli'] = false
+      ..['silindi'] = r['silindi'] ?? false
+      ..['guncellendi'] = uzakZaman.millisecondsSinceEpoch;
+    await db
+        .into(t)
+        .insertOnConflictUpdate(cozucu(veri) as Insertable<DataClass>);
+    return true;
+  }
+
+  Future<int> _seanslariAl() async {
+    const anahtar = '${AyarAnahtari.sonCekme}_seans';
+    final ilk = await _imlec(anahtar);
+    var imlec = ilk;
+    var sonra = imlec?.subtract(_ortusme);
+    var sayi = 0;
+    while (true) {
+      final l = await depo.seanslariCek(sonra);
+      if (l.isEmpty) break;
+      await db.transaction(() async {
+        for (final r in l) {
+          final uzakZaman = DateTime.parse(r['guncellendi'] as String);
+          final yerel = await (db.select(
+            db.odakSeanslari,
+          )..where((t) => t.id.equals(r['id'] as String))).getSingleOrNull();
+          if (yerel != null && !uzakZaman.isAfter(yerel.guncellendi)) continue;
+          await db
+              .into(db.odakSeanslari)
+              .insertOnConflictUpdate(
+                OdakSeanslariCompanion.insert(
+                  id: r['id'] as String,
+                  guncellendi: uzakZaman,
+                  silindi: Value(r['silindi'] as bool? ?? false),
+                  kirli: const Value(false),
+                  baslangic: DateTime.parse(r['baslangic'] as String),
+                  bitis: DateTime.parse(r['bitis'] as String),
+                  olculenSn: (r['olculen_sn'] as num).toInt(),
+                  elle: Value(r['elle'] as bool? ?? false),
+                  ders: Value(r['ders'] as String?),
+                  gun: r['gun'] as String,
+                  cikisSayisi: Value((r['cikis_sayisi'] as num?)?.toInt() ?? 0),
+                ),
+              );
+          sayi++;
+        }
+      });
+      final enSon = DateTime.parse(l.last['sunucu_zamani'] as String);
+      if (imlec == null || enSon.isAfter(imlec)) imlec = enSon;
+      if (l.length < 1000) break;
+      sonra = enSon;
+    }
+    // İmleç sadece değiştiyse yazılır (gereksiz yazma yeni senkron tetiklemesin).
+    if (imlec != null && imlec != ilk) {
+      await db.ayarYaz(anahtar, imlec.toUtc().toIso8601String());
+    }
+    return sayi;
+  }
+
+  /// Sunucudaki ayarlar daha yeniyse ve bu cihazda gönderilmemiş ayar yoksa uygula.
+  Future<int> _ayarlariAl() async {
+    final r = await depo.ayarlariCek();
+    if (r == null) return 0;
+    final uzakZaman = DateTime.tryParse(r['guncellendi'] as String? ?? '');
+    final veri = r['veri'];
+    if (uzakZaman == null || veri is! Map || veri.isEmpty) return 0;
+    final yerel = (await db.select(db.ayarlar).get())
+        .where((a) => !a.anahtar.startsWith('_'))
+        .toList();
+    if (yerel.any((a) => a.kirli)) return 0;
+    final yerelSon = yerel.isEmpty
+        ? null
+        : yerel
+              .map((a) => a.guncellendi)
+              .reduce((x, y) => x.isAfter(y) ? x : y);
+    if (yerelSon != null && !uzakZaman.isAfter(yerelSon)) return 0;
+    await db.transaction(() async {
+      for (final e in veri.entries) {
+        final k = e.key as String;
+        if (k.startsWith('_')) continue;
+        await db
+            .into(db.ayarlar)
+            .insertOnConflictUpdate(
+              AyarlarCompanion.insert(
+                anahtar: k,
+                deger: '${e.value}',
+                guncellendi: uzakZaman,
+                kirli: const Value(false),
+              ),
+            );
+      }
+    });
+    return 1;
+  }
+}

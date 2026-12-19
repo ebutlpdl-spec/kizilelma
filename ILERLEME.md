@@ -1,0 +1,107 @@
+# Kızılelma — İlerleme
+
+Her oturumun başında bu dosyadan devam edilir.
+
+## Durum özeti
+- Logo: **2 — Optik form** seçildi (19 Aralık 2026). Kaynak dosyalar `assets/logo/`, öneriler `logo_onerileri/`.
+- Kullanıcının telefonu: **iPhone** (web sürümünü kullanacak). Android'li arkadaşlar APK kullanacak.
+- Depo: Kızılelma için **ayrı yeni depo** açılacak; `dil-hanem` deposuna dokunulmayacak.
+  Bu klasör (`kizilelma/`) ayrı bir git deposu (dal: `main`). Henüz GitHub'a gönderilmedi (Claude GitHub uygulaması kurulu değil, gönderim 403 veriyor).
+
+## Aşamalar
+- [x] Aşama 1 — Proje iskeleti
+- [x] Aşama 2 — Çekirdek
+- [x] Aşama 3 — Takip araçları
+- [x] Aşama 4 — Hesap ve senkronizasyon
+- [x] Aşama 5 — Oda
+- [x] Aşama 6 — Kurulum rehberi PDF
+
+## Aşama 1 — bitenler
+- Flutter 3.50.3 projesi (`com.kizilelma.kizilelma`), tema (açık/koyu, kızıl/mavi vurgu), Inter + Space Grotesk yazı tipleri (dosya olarak gömülü).
+- Uygulama simgeleri flutter_launcher_icons ile: Android uyarlanabilir + tek renk (Android 13), iOS, web (favicon, manifest, maskable). 48/32 px ve yuvarlak maske kontrol edildi.
+- Açılış ekranı (logo + Kızılelma + "Her gün biraz daha ileri"), web yüklenirken de aynı açılış.
+- Alt menü (Ana sayfa, Takvim, ortada "+", Defterler, Oda), go_router + StatefulShellRoute (sekmeler baştan kurulmaz).
+- YKS sayacı (`lib/core/yks_sayaci.dart`, tarihler tek listede).
+- GitHub Actions: `.github/workflows/derle.yml` (test → web/Pages, APK/Releases).
+- Testler: `test/kurallar_test.dart` (iş kuralları), `test/ekran_test.dart` (ekran testi).
+
+## Aşama 2 — bitenler
+- Yerel veritabanı (Drift, `lib/veri/veritabani.dart`): tüm tablolar; her satırda `kirli`/`silindi`/`guncellendi` (senkron için).
+- Soru kaydı: TYT/AYT, ders çipleri, konu/kaynak seçici, D/Y/B, anlık net, süre, hata sebepleri; son ders/konu/kaynak hatırlanır; "Kaydet ve yanlışları deftere ekle".
+- Odak modu: zaman damgasıyla süre, duraklat/devam/bitir, mola, bitişte bildirim + titreşim (Android kesin alarm), web'de ses + ekranda uyarı, odaktan çıkış kuralı (ekran kilidi sayılmaz), elle süre ekleme, ekran açık kalır (wakelock).
+- Ana sayfa: günlük minimum halkası, çalışma ve uyku serisi, dondurma hakları, bugünün görevleri.
+- Takvim: gün/hafta/ay görünümü, durum noktaları, görev formu (saat, süre, hatırlatıcı, alarm), otomatik aktarma (açılışta, uygulamaya dönünce, gün değişince).
+- Programlarım: günlük şablon (seçilen günler), haftalık program, aylık hedef (odak saati, soru sayısı) ve ilerlemesi.
+- Testler: `test/veri_test.dart` (aktarma ve şablon veritabanında).
+
+## Aşama 3 — bitenler
+- Defterler: Yanlışlar, İyi sorular, Notlar, Önemli bilgiler; arama; yanlışlarda kaynağa göre filtre; iyi sorularda Öğretici/Zorlayıcı filtresi ve tarih/zorluk sıralaması.
+- Defter kaydı: fotoğraf (kamera/galeri, uzun kenar 1280 px, JPEG kalite 70, 250 KB üstündeyse kalite düşürülür), ders, konu, kaynak, kaynaktaki yer, not, hata türü; "Kaydet ve yenisini ekle".
+- Aralıklı tekrar ekranı (1 → 7 → 30 gün): soru tek tek gösterilir, "Doğru çözdüm" / "Yine yanlış".
+- Kaynaklar: kitap listesi, ilerleme, yanlış sayısı; kitap ayrıntısında hata türü ve konu dağılımı, defterdeki yanlışlar.
+- Denemeler: genel/branş, TYT/AYT, net gelişim grafiği, son deneme dökümü, çözüm sırası + bölüm süreleri, kombinasyon karşılaştırması ("En iyi"), branşta strateji karşılaştırması.
+- Konu takibi: 4 durum, ders ilerleme çubuğu ve "11 / 32 konu tamam", duruma göre filtre.
+- Uyku: Yatıyorum/Kalktım, hedef saatler ve tolerans, Android sabah alarmı, haftalık çubuk grafik, geceyi elle ekleme.
+- İstatistik: aylık ısı haritası (5 ton), son 7 gün raporu, Android'de kendi ekran süresi.
+- Ayarlar: tüm ayarlar, oda gizliliği, karanlık mod, tema rengi, "Verilerimi dışa aktar" (JSON, isteğe bağlı fotoğraflarla).
+- Testler: `test/deneme_test.dart`, `test/rapor_test.dart`, `test/disa_aktar_test.dart`, `test/ekranlar_test.dart` (17 ekran örnek veriyle, 360 px genişlikte taşma kontrolü).
+
+## Aşama 4 — bitenler
+- `supabase/schema.sql`: profiller, ayarlar, durum, odak_seanslari, kayitlar (tüm kişisel tablolar için tek genel tablo), odalar, oda_uyeleri, ortak_seanslar; hepsinde RLS; kayıt olunca profil/ayar/durum satırı tetikleyiciyle oluşur; oda fonksiyonları (oda_kur, odaya_katil, odadan_ayril, odalarim, oda_tablosu, ortak_seans_baslat); hesabimi_sil; özel "fotograflar" depolama alanı (herkes sadece kendi klasörü). Dosya iki kez çalıştırılsa da bozulmaz.
+- Şema testi: `supabase/test/` (taklit auth/storage + 60'a yakın kontrol). İki sahte kullanıcı: biri diğerinin kayıtlarını göremez, üye olmayan oda tablosunu okuyamaz, elle süre sıralamaya girmez, eski düzenleme yenisinin üzerine yazamaz. GitHub Actions'ta da çalışır.
+- Senkron (`lib/veri/senkron.dart`): kirli kayıtlar gönderilir, sunucudaki yeniler alınır; çakışmada son düzenlenen kazanır; silme diğer cihaza geçer; fotoğraflar ayrı yüklenir, gerektiğinde indirilir. Tetikleyici: açılışta, uygulamaya dönünce, değişiklikten 8 sn sonra, açıkken 3 dakikada bir.
+- Odada görünen anlık durum (`lib/veri/durum_yayini.dart`): şu an çalışılan ders, seans saatleri, çıkış sayısı, seriler, son deneme neti. Hangisinin görüneceğine sunucu, kişinin gizlilik ayarına göre karar verir.
+- Hesap ekranı: giriş, kayıt (ad + e-posta + en az 8 karakter şifre), şifremi unuttum (web), şifre değiştirme, ad değiştirme, senkron durumu ve "Şimdi senkronize et", çıkış (cihazdaki veriler kalsın/silinsin), hesabımı sil. Sunucu yoksa "Hesap henüz bağlı değil" yazar; uygulamanın geri kalanı yerel çalışır.
+- Testler: `test/senkron_test.dart` (sahte sunucuyla iki telefon arası aktarma, çakışma, silme, yeni telefonun ayarları ezmemesi, hesap birleştirme), giriş formu ekran testi.
+
+## Aşama 5 — bitenler
+- Oda ekranı: oda kurma (6 karakterlik kod; karışan 0/O, 1/I harfleri yok), koda katılma (en fazla 20 kişi), birden çok oda arasında geçiş, kodu kopyalama/paylaşma, odadan ayrılma.
+- Oda tablosu sadece sunucudaki `oda_tablosu()` fonksiyonundan: haftalık ölçülen süreye göre sıralama (eşitlerde aynı sıra), bugünkü süre, çalışma ve uyku serisi, hedef durumu; kişi izin verdiyse "Fizik çalışıyor · 18 dk" (yeşil nokta), odaktan çıkış sayısı, son deneme neti. Altta gizlilik notu.
+- Birlikte seans: başlatan süre ve isteğe bağlı ders seçer; diğerleri "Katıl"a dokununca odak seansı ortak bitiş saatine göre başlar.
+- Canlı dinleme (Supabase Realtime) sadece oda sekmesi açıkken ve uygulama öndeyken; ayrıca açıkken dakikada bir yenileme.
+- Giriş yoksa "Odaya katılmak için giriş yap", sunucu yoksa "Oda henüz bağlı değil".
+- Testler: `test/oda_test.dart` (sıralama, kod düzeltme, kalan süre, ekran: tablo, katılma, sekme değişince dinlemenin kapanması, oda kurma).
+
+## Aşama 6 — bitenler
+- `docs/Kizilelma_Kurulum_Rehberi.pdf` (15 sayfa, Inter gömülü). Kaynak `araclar/rehber/icerik.py`; HTML'i `olustur.py`, PDF'i `pdf.js` (Chromium) üretir. Sayfalar görüntüye çevrilip kontrol edildi.
+- README.md.
+- APK derlemesinde imza sertifikasının SHA-256 parmak izi Actions özetine yazılıyor (Android geliştirici doğrulaması gerekirse).
+
+## Sıradaki iş (kullanıcıda)
+- GitHub'da herkese açık `kizilelma` deposu + Claude GitHub uygulaması + GitHub bağlantısı (rehber Bölüm 4). Sonra Claude bu klasördeki `main` dalını depoya gönderecek.
+- Kod henüz hiçbir depoda değil. Yedek: kullanıcıya sohbette `Kizilelma_yedek.bundle` (git bundle) gönderildi.
+
+## Kontrol edilecek
+- Konu listeleri (`lib/core/dersler.dart`) güncel YKS müfredatına göre benim hazırladığım listeler; ÖSYM'nin resmî konu listesi yok. Özellikle AYT Tarih, Coğrafya, Felsefe Grubu ve Din Kültürü listeleri kontrol edilmeli.
+- AYT deneme bölümleri ve soru sayıları (Edebiyat-Sosyal 1: 24+10+6, Sosyal 2: 11+11+12+6, Matematik 40, Fen 14+13+13) 2025 YKS kılavuzuna göre; ÖSYM değiştirirse `lib/core/dersler.dart` güncellenmeli.
+
+## Kararlar
+- Saat dilimi: Türkiye 2016'dan beri sabit UTC+3; hesaplar sabit +3 ile yapılıyor (`lib/core/zaman.dart`). Bildirim zamanlaması `timezone` paketiyle Europe/Istanbul.
+- Bu Flutter sürümünde Material kütüphanesi `material_ui` paketinde (`package:material_ui/material_ui.dart`).
+- Supabase paketi "anon key" yerine "publishable key" adını kullanıyor. GitHub Secret adı yine `SUPABASE_ANON_KEY`; Supabase panelindeki "anon" (eski) ya da "publishable" anahtarın ikisi de çalışır.
+- APK imzası: telefondan dosya yüklemek zor olduğu için GitHub Secrets'a sadece uzun bir parola (`IMZA_PAROLASI`) konur. `araclar/imza_anahtari.py` bu paroladan her seferinde aynı RSA anahtarını üretir (test edildi: iki çalıştırmada aynı sertifika parmak izi). Parola kaybolursa yeni anahtarla imzalanan APK eskisinin üzerine kurulmaz.
+- Web derlemesi `--no-web-resources-cdn --web-content-hash`: CanvasKit dış sunucudan değil uygulamanın içinden yüklenir.
+- Web'de yerel veritabanı: Drift (sqlite3.wasm + drift_worker.js `web/` klasöründe). GitHub Pages'te IndexedDB kullanılır.
+- Web'de zamanlanmış bildirim yok: sayfa açıkken zamanlayıcı + ses + ekranda uyarı.
+- 60 saniyeden kısa odak seansları kaydedilmez (yanlışlıkla başlatılanlar için).
+- Seri dondurma hakları çalışma ve uyku serisi için ortak havuz (ayda 3). Önce çalışma serisine kullanılır. Seri 0 iken hak harcanmaz.
+- Şablon uygulanırken tarih aralığı seçilir (varsayılan: bugünden haftanın sonuna).
+- Haftalık rapor "son 7 gün"e göre (bugün dahil) ve önceki 7 günle karşılaştırılır; hafta ortasında da adil olsun diye takvim haftası kullanılmadı.
+- En zayıf konu: son 7 günde en az 10 soru çözülen konular arasında doğru oranı en düşük olan.
+- Isı haritası tonları günlük minimuma göre: 0, yarısından az, minimuma kadar, 1,5 katına kadar, üstü. Elle eklenen süre de sayılır (kişisel istatistik).
+- Kaynak yanlış dökümü soru kayıtlarından hesaplanır; o kaynaktan hiç soru kaydı yoksa defterdeki yanlışlardan.
+- Tahmini puan kartı konmadı: ÖSYM'nin puan hesabındaki standart sapma ve ortalamalar sınavdan sonra belli oluyor, kesin katsayı yok.
+- Sunucuda kişisel veriler tek bir `kayitlar` tablosunda (tablo adı + id + JSON). Yeni bir alan eklemek sunucu şemasını değiştirmeyi gerektirmez. Odada kullanılan veriler (odak seansları, ayarlar, durum) ayrı tablolarda.
+- Kayıt olurken e-posta onayı: rehberde Supabase'de "Confirm email" kapatılacak (ücretsiz plandaki e-posta gönderim sınırı çok düşük). Açık kalırsa uygulama "onay bağlantısına dokun" der, yine çalışır.
+- Şifre sıfırlama sadece web sürümünden (bağlantı web adresine döner). Android'de bu yol anlatılıyor; uygulamaya derin bağlantı eklenmedi.
+- Yeni bir telefon hesaba ilk bağlandığında hesaptaki ayarlar geçerli olur (yeni telefonun varsayılanları ezmesin); başlangıç günü ikisinin erkeni.
+- Bir telefonda başka hesabın verileri varken giriş yapılırsa kişiye sorulur: cihazdakileri sil ya da bu hesaba ekle.
+- "Hesabımı sil": önce fotoğraflar uygulamadan silinir, sonra `hesabimi_sil()` (Supabase depolama dosyalarını SQL ile silmeye izin vermiyor).
+- Gerçek Supabase ile henüz denenmedi (hesap yok). Senkron sahte sunucuyla, şema taklit PostgreSQL ile test edildi. İlk gerçek kurulumda kontrol edilecek: kayıt/giriş, `hesabimi_sil`, fotoğraf yükleme.
+- Kişi en fazla 10 odada olabilir (sunucuda sınır), oda en fazla 20 kişi.
+- Birlikte seansa katılan kişinin dersi boş başlar (odada "Çalışıyor · N dk" görünür); başlatanın dersi zorla verilmez.
+- Odada "şu an çalışıyor" bilgisi seans bitişinden sonra en fazla 10 dakika görünebilir (bitiş, odaktan çıkışlarla ileri kayabildiği için sunucu bu payı bırakıyor). Uygulama seans bitince durumu hemen temizler.
+- Oda sekmesinin üzerine başka bir sayfa (örn. Odak) açıldığında canlı dinleme kapanmaz; sadece başka sekmeye geçince ya da uygulama arka plana gidince kapanır.
+- Rehberde yaş şartları: GitHub 13+ (resmî şartlar); Supabase için kesin yaş bulunamadı (rehberde "emin değilim" yazıyor); Claude bireysel şartlarda 18+; Google hesabı Türkiye'de genelde 13+. Hepsi resmî bağlantılarla, "kontrol et" notuyla.
+- Android geliştirici doğrulaması: Aralık 2026'da zorunluluk Brezilya, Endonezya, Singapur, Tayland'da; Türkiye tarihi belli değil. Sınırlı dağıtım hesabının cihaz sınırı resmî sayfada 20, bazı kaynaklarda 50.
+- Dışa aktarma sadece yedek alır; geri yükleme hesap/senkron üzerinden yapılır (dosyadan geri yükleme yok).

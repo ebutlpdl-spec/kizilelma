@@ -1,0 +1,351 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show AppLifecycleListener;
+import 'package:wakelock_plus/wakelock_plus.dart';
+
+import '../core/kurallar/odak_hesap.dart';
+import '../core/zaman.dart';
+import '../veri/ortak.dart';
+import '../veri/saglayicilar.dart';
+import '../veri/veritabani.dart';
+import 'bildirim_servisi.dart';
+import 'platform_servisi.dart';
+import 'ses.dart';
+
+enum OdakAsamasi { hazir, odak, mola }
+
+/// Aktif odak seansının durumu (kalıcıdır: uygulama kapansa da sürer).
+class OdakDurumu {
+  const OdakDurumu({
+    this.hesap,
+    this.ders,
+    this.molaDk = 0,
+    this.ortakSeansId,
+    this.kaydedildi = false,
+  });
+
+  final OdakHesap? hesap;
+  final String? ders;
+  final int molaDk;
+  final String? ortakSeansId;
+
+  /// Odak bitti ve ölçülen seans kaydedildi mi?
+  final bool kaydedildi;
+
+  static const bos = OdakDurumu();
+
+  OdakAsamasi asama(DateTime simdi) {
+    final h = hesap;
+    if (h == null) return OdakAsamasi.hazir;
+    if (!h.bittiMi(simdi)) return OdakAsamasi.odak;
+    if (simdi.isBefore(molaBitis!)) return OdakAsamasi.mola;
+    return OdakAsamasi.hazir;
+  }
+
+  DateTime? get molaBitis => hesap?.bitis().add(Duration(minutes: molaDk));
+
+  OdakDurumu kopya({OdakHesap? hesap, bool? kaydedildi}) => OdakDurumu(
+    hesap: hesap ?? this.hesap,
+    ders: ders,
+    molaDk: molaDk,
+    ortakSeansId: ortakSeansId,
+    kaydedildi: kaydedildi ?? this.kaydedildi,
+  );
+
+  String toJson() => jsonEncode({
+    'hesap': hesap?.toJson(),
+    'ders': ders,
+    'molaDk': molaDk,
+    'ortakSeansId': ortakSeansId,
+    'kaydedildi': kaydedildi,
+  });
+
+  static OdakDurumu fromJson(String s) {
+    final j = jsonDecode(s) as Map<String, dynamic>;
+    return OdakDurumu(
+      hesap: j['hesap'] == null
+          ? null
+          : OdakHesap.fromJson((j['hesap'] as Map).cast<String, Object?>()),
+      ders: j['ders'] as String?,
+      molaDk: (j['molaDk'] as int?) ?? 0,
+      ortakSeansId: j['ortakSeansId'] as String?,
+      kaydedildi: (j['kaydedildi'] as bool?) ?? false,
+    );
+  }
+}
+
+final odakProvider = NotifierProvider<OdakServisi, OdakDurumu>(OdakServisi.new);
+
+/// Odak modunu yönetir: başlat, duraklat, bitir, odaktan çıkış.
+class OdakServisi extends Notifier<OdakDurumu> {
+  AppLifecycleListener? _dinleyici;
+  Timer? _cikisKontrol;
+  Timer? _bitisKontrol;
+
+  Veritabani get _db => ref.read(veritabaniProvider);
+  BildirimServisi get _bildirim => BildirimServisi.ornek;
+  PlatformServisi get _platform => PlatformServisi.ornek;
+
+  @override
+  OdakDurumu build() {
+    _dinleyici = AppLifecycleListener(
+      onHide: _arkaPlanaGecti,
+      onShow: _onPlanaDondu,
+    );
+    ref.onDispose(() {
+      _dinleyici?.dispose();
+      _cikisKontrol?.cancel();
+      _bitisKontrol?.cancel();
+    });
+    _yukle();
+    return OdakDurumu.bos;
+  }
+
+  Future<void> _yukle() async {
+    final s = await _db.ayarOku(AyarAnahtari.aktifOdak);
+    if (s == null) return;
+    try {
+      state = OdakDurumu.fromJson(s);
+      await kontrolEt();
+      _zamanlayiciKur();
+    } catch (_) {
+      await _db.ayarSil(AyarAnahtari.aktifOdak);
+    }
+  }
+
+  Future<void> _kaydet() async {
+    if (state.hesap == null) {
+      await _db.ayarSil(AyarAnahtari.aktifOdak);
+    } else {
+      await _db.ayarYaz(AyarAnahtari.aktifOdak, state.toJson());
+    }
+  }
+
+  /// Odak seansı başlat.
+  Future<void> baslat({
+    required int odakDk,
+    required int molaDk,
+    String? ders,
+    String? ortakSeansId,
+    int? planSn,
+  }) async {
+    final simdi = DateTime.now();
+    state = OdakDurumu(
+      hesap: OdakHesap(baslangic: simdi, planSn: planSn ?? odakDk * 60),
+      ders: ders,
+      molaDk: molaDk,
+      ortakSeansId: ortakSeansId,
+    );
+    await _kaydet();
+    await _bildirimleriZamanla();
+    _zamanlayiciKur();
+    if (!kIsWeb) await _bildirim.izinIste(kesinAlarm: true);
+    try {
+      await WakelockPlus.enable();
+    } catch (_) {}
+  }
+
+  Future<void> duraklat() async {
+    final h = state.hesap;
+    if (h == null || h.duraklatilmis) return;
+    state = state.kopya(hesap: h.duraklat(DateTime.now()));
+    await _bildirim.iptal(BildirimNo.odakBitti);
+    await _bildirim.iptal(BildirimNo.molaBitti);
+    await _kaydet();
+  }
+
+  Future<void> devamEt() async {
+    final h = state.hesap;
+    if (h == null || !h.duraklatilmis) return;
+    state = state.kopya(hesap: h.devamEt(DateTime.now()));
+    await _kaydet();
+    await _bildirimleriZamanla();
+  }
+
+  /// Odak sırasında "Bitir": o ana kadar ölçülen süre kaydedilir.
+  /// Mola sırasında "Bitir": mola sonlanır.
+  Future<void> bitir() async {
+    final h = state.hesap;
+    if (h == null) return;
+    final simdi = DateTime.now();
+    if (!state.kaydedildi) {
+      await _seansiKaydet(
+        h,
+        simdi.isBefore(h.bitis()) ? simdi : h.bitis(),
+        h.olculenSn(simdi),
+      );
+    }
+    await _temizle();
+  }
+
+  Future<void> _temizle() async {
+    state = OdakDurumu.bos;
+    _bitisKontrol?.cancel();
+    await _bildirim.iptal(BildirimNo.odakBitti);
+    await _bildirim.iptal(BildirimNo.molaBitti);
+    await _bildirim.iptal(BildirimNo.odaktanCikis);
+    await _kaydet();
+    try {
+      await WakelockPlus.disable();
+    } catch (_) {}
+  }
+
+  /// Ölçülen seansı yerel veritabanına yazar (1 dakikadan kısaysa yazmaz).
+  Future<void> _seansiKaydet(OdakHesap h, DateTime bitis, int olculenSn) async {
+    if (olculenSn < 60) return;
+    await _db
+        .into(_db.odakSeanslari)
+        .insert(
+          OdakSeanslariCompanion.insert(
+            id: yeniId(),
+            guncellendi: simdi(),
+            baslangic: h.baslangic.toUtc(),
+            bitis: bitis.toUtc(),
+            olculenSn: olculenSn,
+            ders: Value(state.ders),
+            gun: gunAnahtari(h.baslangic),
+            cikisSayisi: Value(h.cikisSayisi),
+          ),
+        );
+  }
+
+  /// Odağın bitip bitmediğini, molanın sürüp sürmediğini kontrol eder.
+  Future<void> kontrolEt() async {
+    final h = state.hesap;
+    if (h == null) return;
+    final simdi = DateTime.now();
+    if (h.bittiMi(simdi) && !state.kaydedildi) {
+      await _seansiKaydet(h, h.bitis(), h.planSn);
+      state = state.kopya(kaydedildi: true);
+      await _kaydet();
+      if (simdi.difference(h.bitis()).inSeconds < 10) {
+        await uyariSesiCal();
+      }
+    }
+    if (state.asama(simdi) == OdakAsamasi.hazir && state.kaydedildi) {
+      if (simdi.difference(state.molaBitis!).inSeconds.abs() < 10) {
+        await uyariSesiCal();
+      }
+      await _temizle();
+    }
+  }
+
+  void _zamanlayiciKur() {
+    _bitisKontrol?.cancel();
+    _bitisKontrol = Timer.periodic(const Duration(seconds: 1), (_) {
+      final h = state.hesap;
+      if (h == null) {
+        _bitisKontrol?.cancel();
+        return;
+      }
+      final simdi = DateTime.now();
+      if ((h.bittiMi(simdi) && !state.kaydedildi) ||
+          (state.kaydedildi && !simdi.isBefore(state.molaBitis!))) {
+        kontrolEt();
+      }
+    });
+  }
+
+  Future<void> _bildirimleriZamanla() async {
+    final h = state.hesap;
+    if (h == null || h.duraklatilmis) return;
+    if (!state.kaydedildi) {
+      await _bildirim.zamanla(
+        no: BildirimNo.odakBitti,
+        baslik: 'Odak bitti',
+        govde: state.molaDk > 0
+            ? '${state.molaDk} dakika mola zamanı.'
+            : 'Seans kaydedildi.',
+        an: h.bitis(),
+      );
+    }
+    if (state.molaDk > 0) {
+      await _bildirim.zamanla(
+        no: BildirimNo.molaBitti,
+        baslik: 'Mola bitti',
+        govde: 'Yeni bir odak seansı başlatabilirsin.',
+        an: state.molaBitis!,
+      );
+    }
+  }
+
+  // ---- Odaktan çıkış kuralı ----
+
+  void _arkaPlanaGecti() {
+    final h = state.hesap;
+    if (h == null || state.kaydedildi) return;
+    final an = DateTime.now();
+    state = state.kopya(hesap: h.arkaPlanaGecti(an));
+    _kaydet();
+    if (_platform.kilitAyirtEdilebilir) {
+      // Kilit mi uygulama değişimi mi? Ekran kapanma olayı birkaç saniye
+      // içinde gelir. Uygulama değiştiyse süre durur: bitiş bildirimi iptal.
+      _cikisKontrol?.cancel();
+      _cikisKontrol = Timer(const Duration(seconds: 3), () async {
+        final kapanma = await _platform.sonEkranKapanma();
+        if (state.hesap?.disaridanBeri == null) return;
+        if (!kilitMi(an, kapanma)) {
+          await _bildirim.iptal(BildirimNo.odakBitti);
+          await _bildirim.iptal(BildirimNo.molaBitti);
+          await _bildirim.goster(
+            no: BildirimNo.odaktanCikis,
+            baslik: 'Odaktan çıktın',
+            govde:
+                'Süre durdu. Kızılelma\'ya dönünce kaldığı yerden devam eder.',
+          );
+        }
+      });
+    }
+  }
+
+  Future<void> _onPlanaDondu() async {
+    _cikisKontrol?.cancel();
+    final h = state.hesap;
+    if (h == null) return;
+    final cikis = h.disaridanBeri;
+    if (cikis != null) {
+      final simdi = DateTime.now();
+      final kapanma = await _platform.sonEkranKapanma();
+      final kilitti = _platform.kilitAyirtEdilebilir && kilitMi(cikis, kapanma);
+      state = state.kopya(
+        hesap: h.onPlanaDondu(
+          simdi,
+          kilitti: kilitti,
+          cikisSayilir: _platform.kilitAyirtEdilebilir,
+        ),
+      );
+      await _bildirim.iptal(BildirimNo.odaktanCikis);
+      await _kaydet();
+      if (!kilitti) await _bildirimleriZamanla();
+    }
+    await kontrolEt();
+  }
+}
+
+/// Elle süre ekleme: kişisel istatistiğe girer, oda sıralamasına girmez.
+Future<void> elleSureEkle(
+  Veritabani db, {
+  required String gun,
+  required int dakika,
+  String? ders,
+}) async {
+  final bas = gunVeDakika(gun, 12 * 60);
+  await db
+      .into(db.odakSeanslari)
+      .insert(
+        OdakSeanslariCompanion.insert(
+          id: yeniId(),
+          guncellendi: simdi(),
+          baslangic: bas,
+          bitis: bas.add(Duration(minutes: dakika)),
+          olculenSn: dakika * 60,
+          elle: const Value(true),
+          ders: Value(ders),
+          gun: gun,
+        ),
+      );
+}

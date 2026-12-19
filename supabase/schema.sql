@@ -1,0 +1,572 @@
+-- =====================================================================
+-- KIZILELMA — Supabase veritabanı şeması
+-- Supabase panelinde: SQL Editor > New query > bu dosyanın tamamını
+-- yapıştır > Run. Birden fazla kez çalıştırmak güvenlidir (var olanları
+-- bozmaz, eksikleri tamamlar).
+--
+-- Gizlilik ilkeleri:
+--  * Kişisel tüm tablolarda Row Level Security (RLS) açık: herkes sadece
+--    kendi satırlarını görür ve değiştirir.
+--  * Oda verisi SADECE oda_tablosu(oda_id) fonksiyonundan okunur. Bu
+--    fonksiyon soru sayısı, doğru/yanlış, not, defter, uyku saati gibi
+--    bilgileri HİÇ döndürmez; kişinin gizlilik ayarlarına uyar.
+--  * Odaya katılma sadece odaya_katil(kod) fonksiyonuyla (en fazla 20 kişi).
+--  * Fotoğraflar özel (public olmayan) "fotograflar" alanında; herkes
+--    sadece kendi klasörünü (kullanıcı kimliği) görür.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- 1) PROFİL, AYARLAR, DURUM (kayıt olunca otomatik oluşur)
+-- ---------------------------------------------------------------------
+
+-- Odada görünen ad. E-posta hiçbir zaman odaya gösterilmez.
+create table if not exists public.profiller (
+  id uuid primary key references auth.users (id) on delete cascade,
+  ad text not null default 'Öğrenci' check (char_length(ad) between 1 and 40),
+  olusturuldu timestamptz not null default now()
+);
+
+-- Sunucunun bilmesi gereken ayarlar (günlük hedef ve oda gizliliği) ayrı
+-- sütunlarda; diğer ayarlar "veri" içinde (anahtar -> değer).
+create table if not exists public.ayarlar (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  gunluk_minimum_dk integer not null default 180 check (gunluk_minimum_dk between 15 and 720),
+  oda_su_an_calisiyor boolean not null default true,   -- kişi kapatabilir
+  oda_cikis_sayisi boolean not null default true,      -- kişi kapatabilir
+  oda_deneme_neti boolean not null default false,      -- kişi açabilir
+  veri jsonb not null default '{}'::jsonb check (pg_column_size(veri) < 16384),
+  -- Cihazdaki ilk ayarlar sunucudakinden "yeni" sayılsın diye eski bir tarih.
+  guncellendi timestamptz not null default '2000-01-01T00:00:00Z'
+);
+alter table public.ayarlar alter column guncellendi set default '2000-01-01T00:00:00Z';
+
+-- Odada gösterilen anlık durum. Uygulama kendisi günceller.
+create table if not exists public.durum (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  su_an_ders text check (char_length(su_an_ders) <= 40),
+  seans_baslangic timestamptz,
+  seans_bitis timestamptz,
+  ortak_seans_id uuid,
+  cikis_sayisi_bugun integer not null default 0 check (cikis_sayisi_bugun between 0 and 1000),
+  cikis_gunu date,
+  calisma_serisi integer not null default 0 check (calisma_serisi between 0 and 10000),
+  uyku_serisi integer not null default 0 check (uyku_serisi between 0 and 10000),
+  son_deneme_net numeric(6, 2),
+  guncellendi timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------
+-- 2) KİŞİSEL KAYITLAR
+-- ---------------------------------------------------------------------
+
+-- Odak seansları ayrı tabloda: oda sıralaması bunlardan hesaplanır.
+-- "elle = true" olanlar (elle eklenen süre) sıralamaya GİRMEZ.
+create table if not exists public.odak_seanslari (
+  id text primary key check (char_length(id) <= 64),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  baslangic timestamptz not null,
+  bitis timestamptz not null,
+  olculen_sn integer not null check (olculen_sn between 0 and 43200),
+  elle boolean not null default false,
+  ders text check (char_length(ders) <= 40),
+  gun date not null,
+  cikis_sayisi integer not null default 0 check (cikis_sayisi between 0 and 1000),
+  silindi boolean not null default false,
+  guncellendi timestamptz not null default now(),
+  sunucu_zamani timestamptz not null default now(),
+  -- Ölçülen süre, seansın başı ile sonu arasındaki süreyi geçemez.
+  constraint olculen_sure_mantikli check (
+    elle or olculen_sn <= extract(epoch from (bitis - baslangic)) + 60
+  )
+);
+create index if not exists odak_seanslari_kullanici_gun on public.odak_seanslari (user_id, gun);
+create index if not exists odak_seanslari_cekme on public.odak_seanslari (user_id, sunucu_zamani);
+
+-- Diğer kişisel kayıtlar tek tabloda (uygulamadaki tablo adı + JSON).
+-- Soru kayıtları, defterler, denemeler, görevler, uyku... Hepsi sadece sahibine görünür.
+create table if not exists public.kayitlar (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  tablo text not null check (tablo in (
+    'soru_kayitlari', 'gorevler', 'sablonlar', 'aylik_hedefler', 'defter_kayitlari',
+    'fotograflar', 'kaynaklar', 'denemeler', 'konu_durumlari', 'uyku_kayitlari'
+  )),
+  id text not null check (char_length(id) <= 200),
+  veri jsonb not null default '{}'::jsonb check (pg_column_size(veri) < 65536),
+  silindi boolean not null default false,
+  guncellendi timestamptz not null default now(),
+  sunucu_zamani timestamptz not null default now(),
+  primary key (user_id, tablo, id)
+);
+create index if not exists kayitlar_cekme on public.kayitlar (user_id, sunucu_zamani);
+
+-- Her yazışta sunucu saatini koy: cihazlar "en son ne zaman çektim"e göre
+-- sadece yenileri indirir (trafik tasarrufu). Daha eski bir düzenleme,
+-- sunucudaki daha yeni hâlin üzerine yazamaz (en son düzenleyen kazanır).
+create or replace function public.sunucu_zamani_yaz()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if tg_op = 'UPDATE' and new.guncellendi < old.guncellendi then
+    return old;
+  end if;
+  new.sunucu_zamani := clock_timestamp();
+  return new;
+end;
+$$;
+
+drop trigger if exists kayitlar_zaman on public.kayitlar;
+create trigger kayitlar_zaman before insert or update on public.kayitlar
+  for each row execute function public.sunucu_zamani_yaz();
+
+drop trigger if exists odak_zaman on public.odak_seanslari;
+create trigger odak_zaman before insert or update on public.odak_seanslari
+  for each row execute function public.sunucu_zamani_yaz();
+
+-- Ayarlar için de: eski düzenleme yenisinin üzerine yazamaz.
+create or replace function public.eski_yazmasin()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.guncellendi < old.guncellendi then
+    return old;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists ayarlar_sira on public.ayarlar;
+create trigger ayarlar_sira before update on public.ayarlar
+  for each row execute function public.eski_yazmasin();
+
+-- ---------------------------------------------------------------------
+-- 3) ODALAR
+-- ---------------------------------------------------------------------
+
+create table if not exists public.odalar (
+  id uuid primary key default gen_random_uuid(),
+  ad text not null check (char_length(ad) between 1 and 40),
+  davet_kodu text not null unique check (davet_kodu ~ '^[A-Z0-9]{6}$'),
+  kuran uuid references auth.users (id) on delete set null,
+  olusturuldu timestamptz not null default now()
+);
+
+create table if not exists public.oda_uyeleri (
+  oda_id uuid not null references public.odalar (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  katildi timestamptz not null default now(),
+  primary key (oda_id, user_id)
+);
+create index if not exists oda_uyeleri_kullanici on public.oda_uyeleri (user_id);
+
+-- Birlikte seans: biri başlatır, odadakiler katılır.
+create table if not exists public.ortak_seanslar (
+  id uuid primary key default gen_random_uuid(),
+  oda_id uuid not null references public.odalar (id) on delete cascade,
+  baslatan uuid not null references auth.users (id) on delete cascade,
+  baslatan_ad text not null,
+  ders text check (char_length(ders) <= 40),
+  sure_dk integer not null check (sure_dk between 5 and 240),
+  baslangic timestamptz not null default now(),
+  bitis timestamptz not null
+);
+create index if not exists ortak_seanslar_oda on public.ortak_seanslar (oda_id, bitis);
+
+-- ---------------------------------------------------------------------
+-- 4) ROW LEVEL SECURITY
+-- ---------------------------------------------------------------------
+
+alter table public.profiller enable row level security;
+alter table public.ayarlar enable row level security;
+alter table public.durum enable row level security;
+alter table public.odak_seanslari enable row level security;
+alter table public.kayitlar enable row level security;
+alter table public.odalar enable row level security;
+alter table public.oda_uyeleri enable row level security;
+alter table public.ortak_seanslar enable row level security;
+
+-- Kişisel tablolar: sadece kendi satırların.
+drop policy if exists "kendi profilim" on public.profiller;
+create policy "kendi profilim" on public.profiller for all to authenticated
+  using (id = (select auth.uid())) with check (id = (select auth.uid()));
+
+drop policy if exists "kendi ayarlarim" on public.ayarlar;
+create policy "kendi ayarlarim" on public.ayarlar for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+drop policy if exists "kendi durumum" on public.durum;
+create policy "kendi durumum" on public.durum for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+drop policy if exists "kendi seanslarim" on public.odak_seanslari;
+create policy "kendi seanslarim" on public.odak_seanslari for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+drop policy if exists "kendi kayitlarim" on public.kayitlar;
+create policy "kendi kayitlarim" on public.kayitlar for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+-- Oda üyeliği yardımcı fonksiyonu (politikalarda döngüye girmemek için
+-- tanımlayıcı yetkisiyle çalışır).
+create or replace function public.oda_uyesi_mi(p_oda uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.oda_uyeleri u
+    where u.oda_id = p_oda and u.user_id = (select auth.uid())
+  );
+$$;
+
+-- Odalar: sadece üyesi olduğun odaların adı ve kodu görünür.
+-- Ekleme/silme sadece fonksiyonlarla (aşağıda); doğrudan yazma izni yok.
+drop policy if exists "uyesi oldugum odalar" on public.odalar;
+create policy "uyesi oldugum odalar" on public.odalar for select to authenticated
+  using (public.oda_uyesi_mi(id));
+
+-- Üyelik satırları: sadece kendi üyeliklerin. Üye listesi oda_tablosu'ndan gelir.
+drop policy if exists "kendi uyeliklerim" on public.oda_uyeleri;
+create policy "kendi uyeliklerim" on public.oda_uyeleri for select to authenticated
+  using (user_id = (select auth.uid()));
+
+-- Birlikte seanslar: sadece odanın üyeleri görür. Başlatma fonksiyonla.
+drop policy if exists "odamin ortak seanslari" on public.ortak_seanslar;
+create policy "odamin ortak seanslari" on public.ortak_seanslar for select to authenticated
+  using (public.oda_uyesi_mi(oda_id));
+
+-- Giriş yapmamış (anon) kullanıcıların hiçbir tabloya erişimi yok.
+revoke all on public.profiller, public.ayarlar, public.durum, public.odak_seanslari,
+  public.kayitlar, public.odalar, public.oda_uyeleri, public.ortak_seanslar from anon;
+-- Oda tablolarına doğrudan yazma yok (sadece fonksiyonlar).
+revoke insert, update, delete on public.odalar, public.oda_uyeleri, public.ortak_seanslar from authenticated;
+
+-- ---------------------------------------------------------------------
+-- 5) YENİ KULLANICI: profil, ayarlar ve durum satırları otomatik
+-- ---------------------------------------------------------------------
+
+create or replace function public.yeni_kullanici()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_ad text := left(coalesce(nullif(trim(new.raw_user_meta_data ->> 'ad'), ''), 'Öğrenci'), 40);
+begin
+  insert into public.profiller (id, ad) values (new.id, v_ad) on conflict (id) do nothing;
+  insert into public.ayarlar (user_id) values (new.id) on conflict (user_id) do nothing;
+  insert into public.durum (user_id) values (new.id) on conflict (user_id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists kullanici_olusunca on auth.users;
+create trigger kullanici_olusunca after insert on auth.users
+  for each row execute function public.yeni_kullanici();
+
+-- ---------------------------------------------------------------------
+-- 6) ODA FONKSİYONLARI
+-- ---------------------------------------------------------------------
+
+-- Türkiye saatine göre bugün.
+create or replace function public.istanbul_bugun()
+returns date
+language sql
+stable
+set search_path = ''
+as $$ select (now() at time zone 'Europe/Istanbul')::date; $$;
+
+-- Oda kur: 6 karakterlik davet kodu üretir, kurucuyu üye yapar.
+create or replace function public.oda_kur(p_ad text)
+returns table (id uuid, ad text, davet_kodu text)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_ben uuid := (select auth.uid());
+  v_harfler constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; -- karışan 0/O, 1/I yok
+  v_kod text;
+  v_oda uuid;
+begin
+  if v_ben is null then
+    raise exception 'Giriş yapmalısın.' using errcode = '28000';
+  end if;
+  if (select count(*) from public.oda_uyeleri u where u.user_id = v_ben) >= 10 then
+    raise exception 'En fazla 10 odada olabilirsin.' using errcode = 'P0001';
+  end if;
+  loop
+    v_kod := '';
+    for i in 1..6 loop
+      v_kod := v_kod || substr(v_harfler, 1 + floor(random() * length(v_harfler))::int, 1);
+    end loop;
+    exit when not exists (select 1 from public.odalar o where o.davet_kodu = v_kod);
+  end loop;
+  insert into public.odalar (ad, davet_kodu, kuran)
+    values (left(coalesce(nullif(trim(p_ad), ''), 'Çalışma odası'), 40), v_kod, v_ben)
+    returning odalar.id into v_oda;
+  insert into public.oda_uyeleri (oda_id, user_id) values (v_oda, v_ben);
+  return query select o.id, o.ad, o.davet_kodu from public.odalar o where o.id = v_oda;
+end;
+$$;
+
+-- Davet koduyla odaya katıl (en fazla 20 kişi).
+create or replace function public.odaya_katil(p_kod text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_ben uuid := (select auth.uid());
+  v_oda uuid;
+begin
+  if v_ben is null then
+    raise exception 'Giriş yapmalısın.' using errcode = '28000';
+  end if;
+  select o.id into v_oda from public.odalar o
+    where o.davet_kodu = upper(regexp_replace(coalesce(p_kod, ''), '\s', '', 'g'))
+    for update;
+  if v_oda is null then
+    raise exception 'Bu kodla bir oda bulunamadı.' using errcode = 'P0002';
+  end if;
+  if exists (select 1 from public.oda_uyeleri u where u.oda_id = v_oda and u.user_id = v_ben) then
+    return v_oda;
+  end if;
+  if (select count(*) from public.oda_uyeleri u where u.oda_id = v_oda) >= 20 then
+    raise exception 'Oda dolu (en fazla 20 kişi).' using errcode = 'P0001';
+  end if;
+  if (select count(*) from public.oda_uyeleri u where u.user_id = v_ben) >= 10 then
+    raise exception 'En fazla 10 odada olabilirsin.' using errcode = 'P0001';
+  end if;
+  insert into public.oda_uyeleri (oda_id, user_id) values (v_oda, v_ben);
+  return v_oda;
+end;
+$$;
+
+-- Odadan ayrıl. Son kişi de ayrılınca oda silinir.
+create or replace function public.odadan_ayril(p_oda uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from public.oda_uyeleri u where u.oda_id = p_oda and u.user_id = (select auth.uid());
+  if not exists (select 1 from public.oda_uyeleri u where u.oda_id = p_oda) then
+    delete from public.odalar o where o.id = p_oda;
+  end if;
+end;
+$$;
+
+-- Üyesi olduğum odalar.
+create or replace function public.odalarim()
+returns table (id uuid, ad text, davet_kodu text, uye_sayisi integer)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select o.id, o.ad, o.davet_kodu,
+         (select count(*)::int from public.oda_uyeleri x where x.oda_id = o.id)
+  from public.odalar o
+  join public.oda_uyeleri u on u.oda_id = o.id and u.user_id = (select auth.uid())
+  order by u.katildi;
+$$;
+
+-- ODA TABLOSU: oda verisinin okunduğu TEK yer.
+-- Sadece odanın üyelerine sonuç döndürür. Soru sayısı, doğru/yanlış,
+-- konu, defter, not, takvim ve uyku saati bilgisi DÖNDÜRMEZ.
+-- Süreler sadece odak modunda ÖLÇÜLEN seanslardan (elle eklenenler hariç).
+create or replace function public.oda_tablosu(p_oda uuid)
+returns table (
+  user_id uuid,
+  ad text,
+  ben boolean,
+  bugun_dk integer,
+  hafta_dk integer,
+  calisma_serisi integer,
+  uyku_serisi integer,
+  hedefe_ulasti boolean,
+  calisiyor_ders text,     -- null: çalışmıyor ya da kişi gizledi
+  calisiyor_dk integer,
+  ortak_seans_id uuid,
+  cikis_sayisi integer,    -- null: kişi gizledi
+  son_deneme_net numeric   -- null: kişi açmadı
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_bugun date := public.istanbul_bugun();
+  v_hafta_basi date := date_trunc('week', public.istanbul_bugun())::date; -- pazartesi
+begin
+  if not public.oda_uyesi_mi(p_oda) then
+    raise exception 'Bu odanın üyesi değilsin.' using errcode = '42501';
+  end if;
+  return query
+  with uyeler as (
+    select u.user_id from public.oda_uyeleri u where u.oda_id = p_oda
+  ), sureler as (
+    select s.user_id,
+           coalesce(sum(s.olculen_sn) filter (where s.gun = v_bugun), 0) / 60 as bugun,
+           coalesce(sum(s.olculen_sn), 0) / 60 as hafta
+    from public.odak_seanslari s
+    join uyeler on uyeler.user_id = s.user_id
+    where s.elle = false and s.silindi = false and s.gun between v_hafta_basi and v_bugun
+    group by s.user_id
+  )
+  select
+    m.user_id,
+    coalesce(p.ad, 'Öğrenci'),
+    m.user_id = (select auth.uid()),
+    coalesce(sr.bugun, 0)::int,
+    coalesce(sr.hafta, 0)::int,
+    coalesce(d.calisma_serisi, 0),
+    coalesce(d.uyku_serisi, 0),
+    coalesce(sr.bugun, 0) >= coalesce(a.gunluk_minimum_dk, 180),
+    case when coalesce(a.oda_su_an_calisiyor, true) and d.su_an_ders is not null
+              and d.seans_bitis > now() - interval '10 minutes'
+         then d.su_an_ders end,
+    case when coalesce(a.oda_su_an_calisiyor, true) and d.su_an_ders is not null
+              and d.seans_bitis > now() - interval '10 minutes'
+         then greatest(0, (extract(epoch from (now() - d.seans_baslangic)) / 60)::int) end,
+    case when coalesce(a.oda_su_an_calisiyor, true) and d.seans_bitis > now() - interval '10 minutes'
+         then d.ortak_seans_id end,
+    case when coalesce(a.oda_cikis_sayisi, true)
+         then case when d.cikis_gunu = v_bugun then d.cikis_sayisi_bugun else 0 end end,
+    case when coalesce(a.oda_deneme_neti, false) then d.son_deneme_net end
+  from uyeler m
+  left join public.profiller p on p.id = m.user_id
+  left join public.ayarlar a on a.user_id = m.user_id
+  left join public.durum d on d.user_id = m.user_id
+  left join sureler sr on sr.user_id = m.user_id
+  order by coalesce(sr.hafta, 0) desc, coalesce(sr.bugun, 0) desc, coalesce(p.ad, '');
+end;
+$$;
+
+-- Birlikte seans başlat: odadaki herkes görür ve katılabilir.
+create or replace function public.ortak_seans_baslat(p_oda uuid, p_sure_dk integer, p_ders text default null)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_ben uuid := (select auth.uid());
+  v_id uuid;
+begin
+  if not public.oda_uyesi_mi(p_oda) then
+    raise exception 'Bu odanın üyesi değilsin.' using errcode = '42501';
+  end if;
+  -- Aynı kişinin aynı odada aynı anda tek bir açık ortak seansı olur.
+  update public.ortak_seanslar o set bitis = now()
+    where o.oda_id = p_oda and o.baslatan = v_ben and o.bitis > now();
+  insert into public.ortak_seanslar (oda_id, baslatan, baslatan_ad, ders, sure_dk, bitis)
+  values (
+    p_oda, v_ben,
+    coalesce((select p.ad from public.profiller p where p.id = v_ben), 'Öğrenci'),
+    left(nullif(trim(p_ders), ''), 40), p_sure_dk,
+    now() + make_interval(mins => p_sure_dk)
+  )
+  returning id into v_id;
+  -- Eski seansları temizle (alan kaplamasın).
+  delete from public.ortak_seanslar o where o.bitis < now() - interval '1 day';
+  return v_id;
+end;
+$$;
+
+-- Hesabımı sil: tüm verilerim (bağlı tablolarla birlikte) silinir.
+-- Fotoğraf dosyaları uygulama tarafından ayrıca silinir.
+create or replace function public.hesabimi_sil()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_ben uuid := (select auth.uid());
+  v_odalar uuid[];
+begin
+  if v_ben is null then
+    raise exception 'Giriş yapmalısın.' using errcode = '28000';
+  end if;
+  select array_agg(u.oda_id) into v_odalar from public.oda_uyeleri u where u.user_id = v_ben;
+  delete from auth.users where id = v_ben;
+  -- Boş kalan odaları sil.
+  delete from public.odalar o
+    where o.id = any (coalesce(v_odalar, '{}'))
+      and not exists (select 1 from public.oda_uyeleri u where u.oda_id = o.id);
+end;
+$$;
+
+-- Fonksiyonlar sadece giriş yapmış kullanıcılara açık.
+revoke all on function public.oda_uyesi_mi(uuid) from public, anon;
+revoke all on function public.oda_kur(text) from public, anon;
+revoke all on function public.odaya_katil(text) from public, anon;
+revoke all on function public.odadan_ayril(uuid) from public, anon;
+revoke all on function public.odalarim() from public, anon;
+revoke all on function public.oda_tablosu(uuid) from public, anon;
+revoke all on function public.ortak_seans_baslat(uuid, integer, text) from public, anon;
+revoke all on function public.hesabimi_sil() from public, anon;
+revoke all on function public.yeni_kullanici() from public, anon, authenticated;
+grant execute on function public.oda_uyesi_mi(uuid) to authenticated;
+grant execute on function public.oda_kur(text) to authenticated;
+grant execute on function public.odaya_katil(text) to authenticated;
+grant execute on function public.odadan_ayril(uuid) to authenticated;
+grant execute on function public.odalarim() to authenticated;
+grant execute on function public.oda_tablosu(uuid) to authenticated;
+grant execute on function public.ortak_seans_baslat(uuid, integer, text) to authenticated;
+grant execute on function public.hesabimi_sil() to authenticated;
+
+-- ---------------------------------------------------------------------
+-- 7) CANLI GÜNCELLEME (Realtime): sadece birlikte seanslar
+-- Uygulama bunu sadece oda ekranı açıkken dinler.
+-- ---------------------------------------------------------------------
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'ortak_seanslar'
+     ) then
+    alter publication supabase_realtime add table public.ortak_seanslar;
+  end if;
+end;
+$$;
+
+-- ---------------------------------------------------------------------
+-- 8) FOTOĞRAFLAR: özel depolama alanı, herkes sadece kendi klasörü
+-- Dosya yolu: <kullanıcı kimliği>/<kayıt kimliği>.jpg  (en fazla 1 MB, JPEG)
+-- ---------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('fotograflar', 'fotograflar', false, 1048576, array['image/jpeg'])
+on conflict (id) do update
+  set public = false, file_size_limit = 1048576, allowed_mime_types = array['image/jpeg'];
+
+drop policy if exists "kendi fotograflarim okuma" on storage.objects;
+create policy "kendi fotograflarim okuma" on storage.objects for select to authenticated
+  using (bucket_id = 'fotograflar' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists "kendi fotograflarim ekleme" on storage.objects;
+create policy "kendi fotograflarim ekleme" on storage.objects for insert to authenticated
+  with check (bucket_id = 'fotograflar' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists "kendi fotograflarim guncelleme" on storage.objects;
+create policy "kendi fotograflarim guncelleme" on storage.objects for update to authenticated
+  using (bucket_id = 'fotograflar' and (storage.foldername(name))[1] = (select auth.uid())::text)
+  with check (bucket_id = 'fotograflar' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists "kendi fotograflarim silme" on storage.objects;
+create policy "kendi fotograflarim silme" on storage.objects for delete to authenticated
+  using (bucket_id = 'fotograflar' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- Bitti. "Success. No rows returned" yazısını görüyorsan şema kuruldu.

@@ -1,0 +1,306 @@
+import 'dart:typed_data';
+
+import 'package:drift/drift.dart'
+    show DatabaseConnection, Value, driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kizilelma/veri/saglayicilar.dart';
+import 'package:kizilelma/veri/senkron.dart';
+import 'package:kizilelma/veri/uzak_depo.dart';
+import 'package:kizilelma/veri/veritabani.dart';
+
+/// Bellekte çalışan sahte sunucu (Supabase'in yerine).
+class SahteDepo implements UzakDepo {
+  @override
+  String get kullaniciId => 'u1';
+  final kayitlar = <String, Map<String, dynamic>>{};
+  final seanslar = <String, Map<String, dynamic>>{};
+  final fotolar = <String, Uint8List>{};
+  Map<String, dynamic>? ayarlar;
+  var _saat = DateTime.utc(2026, 12, 19, 10);
+  String _damga() =>
+      (_saat = _saat.add(const Duration(milliseconds: 10))).toIso8601String();
+
+  @override
+  Future<void> kayitlariYaz(List<Map<String, dynamic>> l) async {
+    for (final s in l) {
+      final k = '${s['tablo']}/${s['id']}';
+      // Sunucudaki gibi: eski düzenleme yenisinin üzerine yazamaz.
+      final eski = kayitlar[k];
+      if (eski != null &&
+          DateTime.parse(s['guncellendi'] as String)
+              .isBefore(DateTime.parse(eski['guncellendi'] as String))) {
+        continue;
+      }
+      kayitlar[k] = {...s, 'sunucu_zamani': _damga()};
+    }
+  }
+
+  List<Map<String, dynamic>> _cek(
+    Map<String, Map<String, dynamic>> m,
+    DateTime? sonra,
+  ) =>
+      m.values
+          .where(
+            (r) =>
+                sonra == null ||
+                DateTime.parse(r['sunucu_zamani'] as String).isAfter(sonra),
+          )
+          .toList()
+        ..sort(
+          (a, b) => (a['sunucu_zamani'] as String).compareTo(
+            b['sunucu_zamani'] as String,
+          ),
+        );
+
+  @override
+  Future<List<Map<String, dynamic>>> kayitlariCek(
+    DateTime? sonra, {
+    int adet = 1000,
+  }) async => _cek(kayitlar, sonra);
+  @override
+  Future<void> seanslariYaz(List<Map<String, dynamic>> l) async {
+    for (final s in l) {
+      seanslar[s['id'] as String] = {...s, 'sunucu_zamani': _damga()};
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> seanslariCek(
+    DateTime? sonra, {
+    int adet = 1000,
+  }) async => _cek(seanslar, sonra);
+  @override
+  Future<void> ayarlariYaz(Map<String, dynamic> s) async => ayarlar = s;
+  @override
+  Future<Map<String, dynamic>?> ayarlariCek() async => ayarlar;
+  @override
+  Future<void> durumYaz(Map<String, dynamic> s) async {}
+  @override
+  Future<void> fotoYukle(String id, Uint8List v) async => fotolar[id] = v;
+  @override
+  Future<void> fotoSil(String id) async => fotolar.remove(id);
+  @override
+  Future<Uint8List?> fotoIndir(String id) async => fotolar[id];
+}
+
+Veritabani yeniDb() => Veritabani(
+  DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true),
+);
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  test('Telefon A’daki kayıtlar sunucu üzerinden telefon B’ye geçer', () async {
+    final sunucu = SahteDepo();
+    final a = yeniDb(), b = yeniDb();
+    final t = DateTime.utc(2026, 12, 19, 9);
+    await a
+        .into(a.soruKayitlari)
+        .insert(
+          SoruKayitlariCompanion.insert(
+            id: 's1',
+            guncellendi: t,
+            tarih: t,
+            gun: '2026-12-19',
+            alan: 'TYT',
+            ders: 'Türkçe',
+            dogru: const Value(30),
+          ),
+        );
+    await a
+        .into(a.odakSeanslari)
+        .insert(
+          OdakSeanslariCompanion.insert(
+            id: 'o1',
+            guncellendi: t,
+            baslangic: t,
+            bitis: t.add(const Duration(minutes: 50)),
+            olculenSn: 3000,
+            gun: '2026-12-19',
+          ),
+        );
+    await a
+        .into(a.fotograflar)
+        .insert(
+          FotograflarCompanion.insert(
+            id: 'f1',
+            guncellendi: t,
+            veri: Value(Uint8List.fromList([9, 9])),
+          ),
+        );
+    await a.ayarYaz(AyarAnahtari.gunlukMinimumDk, '240');
+    await a.ayarYaz(AyarAnahtari.sonDers, 'Fizik'); // cihaza özel, gitmemeli
+
+    final (gonderilen, _) = await Senkron(a, sunucu).calistir();
+    expect(gonderilen, 4); // soru + seans + foto + ayarlar
+    expect(sunucu.kayitlar.keys, ['soru_kayitlari/s1']);
+    expect(sunucu.seanslar['o1']!['olculen_sn'], 3000);
+    expect(sunucu.fotolar['f1'], [9, 9]);
+    expect(sunucu.ayarlar!['gunluk_minimum_dk'], 240);
+    expect(
+      (sunucu.ayarlar!['veri'] as Map).containsKey(AyarAnahtari.sonDers),
+      isFalse,
+    );
+    // Gönderilenler artık temiz
+    expect((await a.select(a.soruKayitlari).getSingle()).kirli, isFalse);
+
+    final (_, alinan) = await Senkron(b, sunucu).calistir();
+    expect(alinan, 3); // soru + seans + ayarlar (foto gerektiğinde indirilir)
+    final s = await b.select(b.soruKayitlari).getSingle();
+    expect(s.ders, 'Türkçe');
+    expect(s.dogru, 30);
+    expect(s.kirli, isFalse);
+    expect((await b.select(b.odakSeanslari).getSingle()).olculenSn, 3000);
+    expect(await b.ayarOku(AyarAnahtari.gunlukMinimumDk), '240');
+
+    // İkinci turda yeni bir şey yoksa hiçbir şey gitmez
+    final (g2, a2) = await Senkron(b, sunucu).calistir();
+    expect(g2, 0);
+    expect(a2, 0);
+    await a.close();
+    await b.close();
+  });
+
+  test(
+    'Çakışmada en son düzenlenen kazanır, silme diğer cihaza geçer',
+    () async {
+      final sunucu = SahteDepo();
+      final a = yeniDb(), b = yeniDb();
+      final t = DateTime.utc(2026, 12, 19, 9);
+      await a
+          .into(a.kaynaklar)
+          .insert(
+            KaynaklarCompanion.insert(
+              id: 'k1',
+              guncellendi: t,
+              ad: 'Eski ad',
+              ders: 'Fizik',
+              birim: 'test',
+            ),
+          );
+      await Senkron(a, sunucu).calistir();
+      await Senkron(b, sunucu).calistir();
+
+      // B daha sonra düzenler, A daha önce (eski saatle) düzenlemişti
+      await (a.update(a.kaynaklar)..where((x) => x.id.equals('k1'))).write(
+        KaynaklarCompanion(
+          ad: const Value('A adı'),
+          guncellendi: Value(t.add(const Duration(minutes: 1))),
+          kirli: const Value(true),
+        ),
+      );
+      await (b.update(b.kaynaklar)..where((x) => x.id.equals('k1'))).write(
+        KaynaklarCompanion(
+          ad: const Value('B adı'),
+          guncellendi: Value(t.add(const Duration(minutes: 5))),
+          kirli: const Value(true),
+        ),
+      );
+      await Senkron(b, sunucu).calistir();
+      await Senkron(
+        a,
+        sunucu,
+      ).calistir(); // A gönderir (eski), sonra B'ninkini alır
+      await Senkron(b, sunucu).calistir();
+      await Senkron(a, sunucu).calistir();
+      expect((await b.select(b.kaynaklar).getSingle()).ad, 'B adı');
+      expect((await a.select(a.kaynaklar).getSingle()).ad, 'B adı');
+
+      // A siler → B'de de silinmiş görünür
+      await (a.update(a.kaynaklar)..where((x) => x.id.equals('k1'))).write(
+        KaynaklarCompanion(
+          silindi: const Value(true),
+          guncellendi: Value(t.add(const Duration(minutes: 9))),
+          kirli: const Value(true),
+        ),
+      );
+      await Senkron(a, sunucu).calistir();
+      await Senkron(b, sunucu).calistir();
+      expect((await b.select(b.kaynaklar).getSingle()).silindi, isTrue);
+      await a.close();
+      await b.close();
+    },
+  );
+
+  test('Gönderim sırasında yeniden düzenlenen kayıt kirli kalır', () async {
+    final sunucu = SahteDepo();
+    final a = yeniDb();
+    final t = DateTime.utc(2026, 12, 19, 9);
+    await a
+        .into(a.gorevler)
+        .insert(
+          GorevlerCompanion.insert(
+            id: 'g1',
+            guncellendi: t,
+            baslik: 'Paragraf',
+            tarih: '2026-12-19',
+          ),
+        );
+    final s = Senkron(a, sunucu);
+    final satirlar = await a.select(a.gorevler).get();
+    // Gönderildikten hemen sonra düzenlendi
+    await (a.update(a.gorevler)..where((x) => x.id.equals('g1'))).write(
+      GorevlerCompanion(
+        yapildi: const Value(true),
+        guncellendi: Value(t.add(const Duration(seconds: 3))),
+      ),
+    );
+    await s.gonder();
+    // İlk gönderimde son hâl gitti ve temizlendi; eski satır bilgisiyle temizleme yeni hâli temizlemez
+    expect(satirlar.single.kirli, isTrue);
+    expect((await a.select(a.gorevler).getSingle()).kirli, isFalse);
+    expect((sunucu.kayitlar['gorevler/g1']!['veri'] as Map)['yapildi'], isTrue);
+    await a.close();
+  });
+
+  test('Yeni telefon ilk girişte hesabın ayarlarını ezmez', () async {
+    final sunucu = SahteDepo();
+    final a = yeniDb();
+    await a.ayarYaz(AyarAnahtari.gunlukMinimumDk, '240');
+    await a.ayarYaz(AyarAnahtari.baslangicGunu, '2026-11-01');
+    await Senkron(a, sunucu).calistir();
+
+    // B yeni kuruldu: sadece kendi başlangıç günü ve bir yerel ayar var
+    final b = yeniDb();
+    await b.ayarYaz(AyarAnahtari.baslangicGunu, '2026-12-19');
+    await b.ayarYaz(AyarAnahtari.koyuMod, '1');
+    final sb = Senkron(b, sunucu);
+    await sb.ilkBaglanti();
+    await sb.calistir();
+    expect(await b.ayarOku(AyarAnahtari.gunlukMinimumDk), '240');
+    expect(await b.ayarOku(AyarAnahtari.baslangicGunu), '2026-11-01');
+    expect(await b.ayarOku(AyarAnahtari.koyuMod), '1');
+
+    // A geri aldığında kendi ayarlarını kaybetmez
+    await Senkron(a, sunucu).calistir();
+    expect(await a.ayarOku(AyarAnahtari.gunlukMinimumDk), '240');
+    expect(await a.ayarOku(AyarAnahtari.baslangicGunu), '2026-11-01');
+    await a.close();
+    await b.close();
+  });
+
+  test(
+    'Başka hesaptan kalan veriler birleştirilince yeniden gönderilir',
+    () async {
+      final sunucu = SahteDepo();
+      final a = yeniDb();
+      await a
+          .into(a.gorevler)
+          .insert(
+            GorevlerCompanion.insert(
+              id: 'g1',
+              guncellendi: DateTime.utc(2026, 12, 19, 9),
+              baslik: 'Paragraf',
+              tarih: '2026-12-19',
+              kirli: const Value(false),
+            ),
+          );
+      await Senkron.hepsiniKirlet(a);
+      expect((await a.select(a.gorevler).getSingle()).kirli, isTrue);
+      await Senkron(a, sunucu).calistir();
+      expect(sunucu.kayitlar.containsKey('gorevler/g1'), isTrue);
+      await a.close();
+    },
+  );
+}

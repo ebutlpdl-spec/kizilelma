@@ -1,0 +1,124 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/tema.dart';
+import '../core/zaman.dart';
+import 'ortak.dart';
+import 'veritabani.dart';
+
+/// Veritabanı: main.dart içinde gerçek nesneyle değiştirilir.
+final veritabaniProvider = Provider<Veritabani>(
+  (ref) => throw UnimplementedError('Veritabanı main.dart içinde verilir'),
+);
+
+/// Her 20 saniyede bir güncellenen saat (gün değişimini yakalamak için).
+final saatProvider = StreamProvider<DateTime>((ref) async* {
+  yield DateTime.now();
+  yield* Stream.periodic(const Duration(seconds: 20), (_) => DateTime.now());
+});
+
+/// Bugünün gün anahtarı (İstanbul). Sadece gün değişince yeniden hesaplanır.
+final bugunProvider = Provider<String>((ref) {
+  return ref.watch(
+    saatProvider.select((s) => gunAnahtari(s.value ?? DateTime.now())),
+  );
+});
+
+/// Ayar anahtarları.
+abstract final class AyarAnahtari {
+  static const gunlukMinimumDk = 'gunluk_minimum_dk';
+  static const odakDk = 'odak_dk';
+  static const molaDk = 'mola_dk';
+  static const aktarma = 'aktarma';
+  static const koyuMod = 'koyu_mod';
+  static const temaRengi = 'tema_rengi';
+  static const odaSuAnCalisiyor = 'oda_su_an_calisiyor';
+  static const odaCikisSayisi = 'oda_cikis_sayisi';
+  static const odaDenemeNeti = 'oda_deneme_neti';
+  static const uykuYatisDk = 'uyku_yatis_dk';
+  static const uykuKalkisDk = 'uyku_kalkis_dk';
+  static const uykuToleransDk = 'uyku_tolerans_dk';
+  static const baslangicGunu = 'baslangic_gunu';
+
+  // Sadece bu cihazda kalanlar ("_" ile başlar)
+  static const ekranSuresiGoster = '_ekran_suresi_goster';
+  static const sabahAlarmi = '_sabah_alarmi';
+  static const sonAlan = '_son_alan';
+  static const sonDers = '_son_ders';
+  static const sonKonu = '_son_konu';
+  static const sonKaynak = '_son_kaynak';
+  static const aktifOdak = '_aktif_odak';
+  static const sonCekme = '_son_cekme';
+  static const kullaniciId = '_kullanici_id';
+  static const sonOda = '_son_oda';
+}
+
+/// Tüm ayarların tipli hâli.
+class AyarDegerleri {
+  const AyarDegerleri(this.ham);
+  final Map<String, String> ham;
+
+  String? metin(String k) => ham[k];
+  int sayi(String k, int v) => int.tryParse(ham[k] ?? '') ?? v;
+  bool bayrak(String k, bool v) => ham[k] == null ? v : ham[k] == '1';
+
+  int get gunlukMinimumDk => sayi(AyarAnahtari.gunlukMinimumDk, 180);
+  int get odakDk => sayi(AyarAnahtari.odakDk, 50);
+  int get molaDk => sayi(AyarAnahtari.molaDk, 10);
+  bool get aktarma => bayrak(AyarAnahtari.aktarma, true);
+  bool get koyuMod => bayrak(AyarAnahtari.koyuMod, false);
+  TemaRengi get temaRengi =>
+      ham[AyarAnahtari.temaRengi] == 'mavi' ? TemaRengi.mavi : TemaRengi.kizil;
+  bool get odaSuAnCalisiyor => bayrak(AyarAnahtari.odaSuAnCalisiyor, true);
+  bool get odaCikisSayisi => bayrak(AyarAnahtari.odaCikisSayisi, true);
+  bool get odaDenemeNeti => bayrak(AyarAnahtari.odaDenemeNeti, false);
+  int get uykuYatisDk => sayi(AyarAnahtari.uykuYatisDk, 23 * 60 + 30);
+  int get uykuKalkisDk => sayi(AyarAnahtari.uykuKalkisDk, 6 * 60 + 30);
+  int get uykuToleransDk => sayi(AyarAnahtari.uykuToleransDk, 30);
+  String? get baslangicGunu => ham[AyarAnahtari.baslangicGunu];
+  bool get ekranSuresiGoster => bayrak(AyarAnahtari.ekranSuresiGoster, false);
+  bool get sabahAlarmi => bayrak(AyarAnahtari.sabahAlarmi, false);
+}
+
+final ayarlarProvider = StreamProvider<AyarDegerleri>((ref) {
+  final db = ref.watch(veritabaniProvider);
+  return db
+      .select(db.ayarlar)
+      .watch()
+      .map(
+        (satirlar) =>
+            AyarDegerleri({for (final s in satirlar) s.anahtar: s.deger}),
+      );
+});
+
+/// Ayarlar yüklenene kadar varsayılanlar kullanılır.
+final ayarProvider = Provider<AyarDegerleri>(
+  (ref) => ref.watch(ayarlarProvider).value ?? const AyarDegerleri({}),
+);
+
+extension AyarYazma on Veritabani {
+  Future<void> ayarYaz(String anahtar, String deger) =>
+      into(ayarlar).insertOnConflictUpdate(
+        AyarlarCompanion.insert(
+          anahtar: anahtar,
+          deger: deger,
+          guncellendi: simdi(),
+          kirli: const Value(true),
+        ),
+      );
+
+  Future<void> ayarBayrak(String anahtar, bool deger) =>
+      ayarYaz(anahtar, deger ? '1' : '0');
+
+  Future<String?> ayarOku(String anahtar) async {
+    final s = await (select(
+      ayarlar,
+    )..where((t) => t.anahtar.equals(anahtar))).getSingleOrNull();
+    return s?.deger;
+  }
+
+  Future<void> ayarSil(String anahtar) =>
+      (delete(ayarlar)..where((t) => t.anahtar.equals(anahtar))).go();
+}
