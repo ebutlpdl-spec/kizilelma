@@ -128,6 +128,11 @@ def main():
         f.write(veri)
     parmak = sertifika.fingerprint(hashes.SHA256()).hex(":").upper()
     print("Imza sertifikasi SHA-256:", parmak)
+    # Derleme özetine de yaz (Android geliştirici doğrulaması gerekirse lazım olur).
+    ozet = os.environ.get("GITHUB_STEP_SUMMARY")
+    if ozet:
+        with open(ozet, "a") as f:
+            f.write(f"İmza sertifikası SHA-256 parmak izi: `{parmak}`\n")
     # GitHub Actions'ta sonraki adımlara depo parolasını gizli olarak aktar.
     gh_env = os.environ.get("GITHUB_ENV")
     if gh_env:

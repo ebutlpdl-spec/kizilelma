@@ -6,7 +6,7 @@ Her oturumun başında bu dosyadan devam edilir.
 - Logo: **2 — Optik form** seçildi (19 Aralık 2026). Kaynak dosyalar `assets/logo/`, öneriler `logo_onerileri/`.
 - Kullanıcının telefonu: **iPhone** (web sürümünü kullanacak). Android'li arkadaşlar APK kullanacak.
 - Depo: Kızılelma için **ayrı yeni depo** açılacak; `dil-hanem` deposuna dokunulmayacak.
-  Bu klasör (`kizilelma/`) ayrı bir git deposu (dal: `main`). Henüz GitHub'a gönderilmedi.
+  Bu klasör (`kizilelma/`) ayrı bir git deposu (dal: `main`). Henüz GitHub'a gönderilmedi (Claude GitHub uygulaması kurulu değil, gönderim 403 veriyor).
 
 ## Aşamalar
 - [x] Aşama 1 — Proje iskeleti
@@ -14,7 +14,7 @@ Her oturumun başında bu dosyadan devam edilir.
 - [x] Aşama 3 — Takip araçları
 - [x] Aşama 4 — Hesap ve senkronizasyon
 - [x] Aşama 5 — Oda
-- [ ] Aşama 6 — Kurulum rehberi PDF
+- [x] Aşama 6 — Kurulum rehberi PDF
 
 ## Aşama 1 — bitenler
 - Flutter 3.50.3 projesi (`com.kizilelma.kizilelma`), tema (açık/koyu, kızıl/mavi vurgu), Inter + Space Grotesk yazı tipleri (dosya olarak gömülü).
@@ -62,6 +62,15 @@ Her oturumun başında bu dosyadan devam edilir.
 - Giriş yoksa "Odaya katılmak için giriş yap", sunucu yoksa "Oda henüz bağlı değil".
 - Testler: `test/oda_test.dart` (sıralama, kod düzeltme, kalan süre, ekran: tablo, katılma, sekme değişince dinlemenin kapanması, oda kurma).
 
+## Aşama 6 — bitenler
+- `docs/Kizilelma_Kurulum_Rehberi.pdf` (15 sayfa, Inter gömülü). Kaynak `araclar/rehber/icerik.py`; HTML'i `olustur.py`, PDF'i `pdf.js` (Chromium) üretir. Sayfalar görüntüye çevrilip kontrol edildi.
+- README.md.
+- APK derlemesinde imza sertifikasının SHA-256 parmak izi Actions özetine yazılıyor (Android geliştirici doğrulaması gerekirse).
+
+## Sıradaki iş (kullanıcıda)
+- GitHub'da herkese açık `kizilelma` deposu + Claude GitHub uygulaması + GitHub bağlantısı (rehber Bölüm 4). Sonra Claude bu klasördeki `main` dalını depoya gönderecek.
+- Kod henüz hiçbir depoda değil. Yedek: kullanıcıya sohbette `Kizilelma_yedek.bundle` (git bundle) gönderildi.
+
 ## Kontrol edilecek
 - Konu listeleri (`lib/core/dersler.dart`) güncel YKS müfredatına göre benim hazırladığım listeler; ÖSYM'nin resmî konu listesi yok. Özellikle AYT Tarih, Coğrafya, Felsefe Grubu ve Din Kültürü listeleri kontrol edilmeli.
 - AYT deneme bölümleri ve soru sayıları (Edebiyat-Sosyal 1: 24+10+6, Sosyal 2: 11+11+12+6, Matematik 40, Fen 14+13+13) 2025 YKS kılavuzuna göre; ÖSYM değiştirirse `lib/core/dersler.dart` güncellenmeli.
@@ -93,4 +102,6 @@ Her oturumun başında bu dosyadan devam edilir.
 - Birlikte seansa katılan kişinin dersi boş başlar (odada "Çalışıyor · N dk" görünür); başlatanın dersi zorla verilmez.
 - Odada "şu an çalışıyor" bilgisi seans bitişinden sonra en fazla 10 dakika görünebilir (bitiş, odaktan çıkışlarla ileri kayabildiği için sunucu bu payı bırakıyor). Uygulama seans bitince durumu hemen temizler.
 - Oda sekmesinin üzerine başka bir sayfa (örn. Odak) açıldığında canlı dinleme kapanmaz; sadece başka sekmeye geçince ya da uygulama arka plana gidince kapanır.
+- Rehberde yaş şartları: GitHub 13+ (resmî şartlar); Supabase için kesin yaş bulunamadı (rehberde "emin değilim" yazıyor); Claude bireysel şartlarda 18+; Google hesabı Türkiye'de genelde 13+. Hepsi resmî bağlantılarla, "kontrol et" notuyla.
+- Android geliştirici doğrulaması: Aralık 2026'da zorunluluk Brezilya, Endonezya, Singapur, Tayland'da; Türkiye tarihi belli değil. Sınırlı dağıtım hesabının cihaz sınırı resmî sayfada 20, bazı kaynaklarda 50.
 - Dışa aktarma sadece yedek alır; geri yükleme hesap/senkron üzerinden yapılır (dosyadan geri yükleme yok).
