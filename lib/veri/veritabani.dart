@@ -164,48 +164,49 @@ class Ayarlar extends Table {
   Set<Column> get primaryKey => {anahtar};
 }
 
-@DriftDatabase(tables: [
-  SoruKayitlari,
-  OdakSeanslari,
-  Gorevler,
-  Sablonlar,
-  AylikHedefler,
-  DefterKayitlari,
-  Fotograflar,
-  Kaynaklar,
-  Denemeler,
-  KonuDurumlari,
-  UykuKayitlari,
-  Ayarlar,
-])
+@DriftDatabase(
+  tables: [
+    SoruKayitlari,
+    OdakSeanslari,
+    Gorevler,
+    Sablonlar,
+    AylikHedefler,
+    DefterKayitlari,
+    Fotograflar,
+    Kaynaklar,
+    Denemeler,
+    KonuDurumlari,
+    UykuKayitlari,
+    Ayarlar,
+  ],
+)
 class Veritabani extends _$Veritabani {
   Veritabani(super.e);
 
   /// Telefonda dosya, web'de tarayıcı deposu (OPFS / IndexedDB).
   factory Veritabani.ac() => Veritabani(
-        driftDatabase(
-          name: 'kizilelma',
-          web: DriftWebOptions(
-            sqlite3Wasm: Uri.parse('sqlite3.wasm'),
-            driftWorker: Uri.parse('drift_worker.js'),
-          ),
-        ),
-      );
+    driftDatabase(
+      name: 'kizilelma',
+      web: DriftWebOptions(
+        sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+        driftWorker: Uri.parse('drift_worker.js'),
+      ),
+    ),
+  );
 
   @override
   int get schemaVersion => 1;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
-          await m.createAll();
-          await customStatement(
-              'CREATE INDEX soru_gun ON soru_kayitlari (gun)');
-          await customStatement(
-              'CREATE INDEX odak_gun ON odak_seanslari (gun)');
-          await customStatement('CREATE INDEX gorev_tarih ON gorevler (tarih)');
-          await customStatement(
-              'CREATE INDEX defter_tur ON defter_kayitlari (defter)');
-        },
+    onCreate: (m) async {
+      await m.createAll();
+      await customStatement('CREATE INDEX soru_gun ON soru_kayitlari (gun)');
+      await customStatement('CREATE INDEX odak_gun ON odak_seanslari (gun)');
+      await customStatement('CREATE INDEX gorev_tarih ON gorevler (tarih)');
+      await customStatement(
+        'CREATE INDEX defter_tur ON defter_kayitlari (defter)',
       );
+    },
+  );
 }

@@ -58,8 +58,10 @@ class _LogoBoyaci extends CustomPainter {
       ..color = bosRenk;
     for (var i = 0; i < 4; i++) {
       for (var j = 0; j < 4; j++) {
-        final m = Offset((256 + (xs[i] - 256) * olcek) * k,
-            (256 + (ys[j] - 256) * olcek) * k);
+        final m = Offset(
+          (256 + (xs[i] - 256) * olcek) * k,
+          (256 + (ys[j] - 256) * olcek) * k,
+        );
         if (j <= i) {
           dolu.color = (i == 3 && j == 3) ? Renkler.kizilKoyu : Renkler.kizil;
           canvas.drawCircle(m, 29 * k * olcek, dolu);
@@ -89,9 +91,12 @@ class LogoBasligi extends StatelessWidget {
         const SizedBox(height: 14),
         Text('Kızılelma', style: t.headlineLarge),
         const SizedBox(height: 4),
-        Text('Her gün biraz daha ileri',
-            style: t.bodyLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        Text(
+          'Her gün biraz daha ileri',
+          style: t.bodyLarge?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
       ],
     );
   }

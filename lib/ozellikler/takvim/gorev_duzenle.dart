@@ -17,13 +17,16 @@ import '../ortak/secici.dart';
 import 'gorev_islemleri.dart';
 
 /// Görev ekleme / düzenleme sayfası (alttan açılır).
-Future<void> gorevDuzenle(BuildContext context, {Gorev? gorev, required String gun}) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => _GorevFormu(gorev: gorev, gun: gun),
-    );
+Future<void> gorevDuzenle(
+  BuildContext context, {
+  Gorev? gorev,
+  required String gun,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (_) => _GorevFormu(gorev: gorev, gun: gun),
+);
 
 class _GorevFormu extends ConsumerStatefulWidget {
   const _GorevFormu({this.gorev, required this.gun});
@@ -61,20 +64,22 @@ class _GorevFormuState extends ConsumerState<_GorevFormu> {
     }
     final db = ref.read(veritabaniProvider);
     final g = widget.gorev;
-    await db.gorevKaydet(GorevlerCompanion(
-      id: Value(g?.id ?? yeniId()),
-      guncellendi: Value(simdi()),
-      baslik: Value(baslik),
-      ders: Value(_ders),
-      tarih: Value(_tarih),
-      saatDk: Value(_saatDk),
-      sureDk: Value(_sureDk == 0 ? null : _sureDk),
-      hatirlatici: Value(_hatirlatici),
-      alarm: Value(_alarm),
-      yapildi: Value(g?.yapildi ?? false),
-      ilkTarih: Value(g?.ilkTarih),
-      sablonId: Value(g?.sablonId),
-    ));
+    await db.gorevKaydet(
+      GorevlerCompanion(
+        id: Value(g?.id ?? yeniId()),
+        guncellendi: Value(simdi()),
+        baslik: Value(baslik),
+        ders: Value(_ders),
+        tarih: Value(_tarih),
+        saatDk: Value(_saatDk),
+        sureDk: Value(_sureDk == 0 ? null : _sureDk),
+        hatirlatici: Value(_hatirlatici),
+        alarm: Value(_alarm),
+        yapildi: Value(g?.yapildi ?? false),
+        ilkTarih: Value(g?.ilkTarih),
+        sablonId: Value(g?.sablonId),
+      ),
+    );
     if (_hatirlatici || _alarm) {
       await BildirimServisi.ornek.izinIste(kesinAlarm: true);
     }
@@ -91,23 +96,34 @@ class _GorevFormuState extends ConsumerState<_GorevFormu> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(widget.gorev == null ? 'Yeni görev' : 'Görevi düzenle',
-                style: context.yazi.titleLarge),
+            Text(
+              widget.gorev == null ? 'Yeni görev' : 'Görevi düzenle',
+              style: context.yazi.titleLarge,
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: _baslik,
               autofocus: widget.gorev == null,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Başlık', hintText: 'Örn. 40 paragraf sorusu'),
+              decoration: const InputDecoration(
+                labelText: 'Başlık',
+                hintText: 'Örn. 40 paragraf sorusu',
+              ),
             ),
             SecimSatiri(
               etiket: 'Ders',
               deger: _ders,
               ikon: Symbols.school,
               onTap: () async {
-                final d = await listedenSec(context,
-                    baslik: 'Ders', secenekler: ['Ders yok', ...tumDersler()], secili: _ders);
-                if (d != null) setState(() => _ders = d == 'Ders yok' ? null : d);
+                final d = await listedenSec(
+                  context,
+                  baslik: 'Ders',
+                  secenekler: ['Ders yok', ...tumDersler()],
+                  secili: _ders,
+                );
+                if (d != null) {
+                  setState(() => _ders = d == 'Ders yok' ? null : d);
+                }
               },
             ),
             SecimSatiri(
@@ -123,8 +139,10 @@ class _GorevFormuState extends ConsumerState<_GorevFormu> {
                   lastDate: DateTime(2030),
                 );
                 if (s != null) {
-                  setState(() => _tarih =
-                      '${s.year}-${s.month.toString().padLeft(2, '0')}-${s.day.toString().padLeft(2, '0')}');
+                  setState(
+                    () => _tarih =
+                        '${s.year}-${s.month.toString().padLeft(2, '0')}-${s.day.toString().padLeft(2, '0')}',
+                  );
                 }
               },
             ),
@@ -139,7 +157,8 @@ class _GorevFormuState extends ConsumerState<_GorevFormu> {
                       ? const TimeOfDay(hour: 17, minute: 0)
                       : TimeOfDay(hour: _saatDk! ~/ 60, minute: _saatDk! % 60),
                   builder: (c, w) => MediaQuery(
-                    data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true),
+                    data: MediaQuery.of(c)
+                        .copyWith(alwaysUse24HourFormat: true),
                     child: w!,
                   ),
                 );
@@ -169,7 +188,9 @@ class _GorevFormuState extends ConsumerState<_GorevFormu> {
             SwitchListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 4),
               title: const Text('Hatırlatıcı (bildirim)'),
-              subtitle: kIsWeb ? const Text('Web\'de sadece sayfa açıkken çalışır.') : null,
+              subtitle: kIsWeb
+                  ? const Text('Web\'de sadece sayfa açıkken çalışır.')
+                  : null,
               value: _hatirlatici,
               onChanged: (v) => setState(() => _hatirlatici = v),
             ),
@@ -189,7 +210,11 @@ class _GorevFormuState extends ConsumerState<_GorevFormu> {
                 icon: const Icon(Symbols.delete),
                 label: const Text('Görevi sil'),
                 onPressed: () async {
-                  final ok = await onayIste(context, 'Görevi sil', '"${widget.gorev!.baslik}" silinsin mi?');
+                  final ok = await onayIste(
+                    context,
+                    'Görevi sil',
+                    '"${widget.gorev!.baslik}" silinsin mi?',
+                  );
                   if (!ok) return;
                   await ref.read(veritabaniProvider).gorevSil(widget.gorev!);
                   if (context.mounted) Navigator.pop(context);

@@ -10,9 +10,7 @@ class YksSinavi {
 }
 
 /// ÖSYM takvimi. 2027: TYT 19 Haziran 2027 Cumartesi, AYT/YDT 20 Haziran 2027 Pazar.
-const yksTarihleri = <YksSinavi>[
-  YksSinavi(2027, '2027-06-19', '2027-06-20'),
-];
+const yksTarihleri = <YksSinavi>[YksSinavi(2027, '2027-06-19', '2027-06-20')];
 
 class YksDurumu {
   const YksDurumu({required this.yil, this.sinav, this.kalanGun});

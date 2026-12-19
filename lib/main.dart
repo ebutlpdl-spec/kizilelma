@@ -32,8 +32,10 @@ Future<void> main() async {
     await db.ayarYaz(AyarAnahtari.baslangicGunu, gunAnahtari(DateTime.now()));
   }
 
-  runApp(ProviderScope(
-    overrides: [veritabaniProvider.overrideWithValue(db)],
-    child: const KizilelmaUygulamasi(),
-  ));
+  runApp(
+    ProviderScope(
+      overrides: [veritabaniProvider.overrideWithValue(db)],
+      child: const KizilelmaUygulamasi(),
+    ),
+  );
 }

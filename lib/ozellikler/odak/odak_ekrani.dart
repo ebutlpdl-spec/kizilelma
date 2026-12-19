@@ -102,8 +102,12 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
             deger: _ders,
             ikon: Symbols.school,
             onTap: () async {
-              final d = await listedenSec(context,
-                  baslik: 'Ders', secenekler: tumDersler(), secili: _ders);
+              final d = await listedenSec(
+                context,
+                baslik: 'Ders',
+                secenekler: tumDersler(),
+                secili: _ders,
+              );
               if (d != null) setState(() => _ders = d);
             },
           ),
@@ -126,7 +130,12 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
                   onPressed: () async {
                     final ok = await BildirimServisi.ornek.izinIste();
                     if (context.mounted) {
-                      bilgiVer(context, ok ? 'Bildirim izni verildi.' : 'Bildirim izni verilmedi.');
+                      bilgiVer(
+                        context,
+                        ok
+                            ? 'Bildirim izni verildi.'
+                            : 'Bildirim izni verilmedi.',
+                      );
                     }
                   },
                   child: const Text('Bildirimlere izin ver'),
@@ -139,14 +148,15 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
         SizedBox(
           height: 60,
           child: FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: Renkler.mavi, foregroundColor: Colors.white),
+            style: FilledButton.styleFrom(
+              backgroundColor: Renkler.mavi,
+              foregroundColor: Colors.white,
+            ),
             icon: const Icon(Symbols.play_arrow, fill: 1),
             label: const Text('Odak seansı başlat'),
-            onPressed: () => ref.read(odakProvider.notifier).baslat(
-                  odakDk: odakDk,
-                  molaDk: molaDk,
-                  ders: _ders,
-                ),
+            onPressed: () => ref
+                .read(odakProvider.notifier)
+                .baslat(odakDk: odakDk, molaDk: molaDk, ders: _ders),
           ),
         ),
         const SizedBox(height: 8),
@@ -162,7 +172,9 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
             'geçmek çıkış sayılır ve dışarıda geçen süre eklenmez. Elle eklenen süre '
             'kişisel istatistiğe girer, oda sıralamasına girmez.',
             textAlign: TextAlign.center,
-            style: context.yazi.bodySmall?.copyWith(color: context.renk.onSurfaceVariant),
+            style: context.yazi.bodySmall?.copyWith(
+              color: context.renk.onSurfaceVariant,
+            ),
           ),
         ),
       ],
@@ -181,35 +193,64 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
             mainAxisSize: MainAxisSize.min,
             children: [
               SayiGirici(
-                  etiket: 'Süre', birim: 'dk', deger: dk, adim: 5, enAz: 5, enCok: 600,
-                  degisti: (v) => ss(() => dk = v)),
+                etiket: 'Süre',
+                birim: 'dk',
+                deger: dk,
+                adim: 5,
+                enAz: 5,
+                enCok: 600,
+                degisti: (v) => ss(() => dk = v),
+              ),
               SecimSatiri(
                 etiket: 'Ders',
                 deger: ders,
                 onTap: () async {
-                  final d = await listedenSec(c, baslik: 'Ders', secenekler: tumDersler(), secili: ders);
+                  final d = await listedenSec(
+                    c,
+                    baslik: 'Ders',
+                    secenekler: tumDersler(),
+                    secili: ders,
+                  );
                   if (d != null) ss(() => ders = d);
                 },
               ),
-              Text('Bugüne eklenir. Oda sıralamasına girmez.', style: c.yazi.bodySmall),
+              Text(
+                'Bugüne eklenir. Oda sıralamasına girmez.',
+                style: c.yazi.bodySmall,
+              ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Ekle')),
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Vazgeç'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Ekle'),
+            ),
           ],
         ),
       ),
     );
     if (ok == true) {
-      await elleSureEkle(ref.read(veritabaniProvider),
-          gun: ref.read(bugunProvider), dakika: dk, ders: ders);
+      await elleSureEkle(
+        ref.read(veritabaniProvider),
+        gun: ref.read(bugunProvider),
+        dakika: dk,
+        ders: ders,
+      );
       if (context.mounted) bilgiVer(context, '${sureYaz(dk)} eklendi.');
     }
   }
 
-  Widget _halka(BuildContext context,
-      {required double oran, required String ust, required String sayi, required Color renk}) {
+  Widget _halka(
+    BuildContext context, {
+    required double oran,
+    required String ust,
+    required String sayi,
+    required Color renk,
+  }) {
     final boyut = (MediaQuery.sizeOf(context).width - 64).clamp(200.0, 320.0);
     return Halka(
       oran: oran,
@@ -219,8 +260,16 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(ust, style: context.yazi.titleSmall?.copyWith(color: context.renk.onSurfaceVariant)),
-          Text(sayi, style: context.yazi.displayLarge?.copyWith(fontSize: boyut / 4.6)),
+          Text(
+            ust,
+            style: context.yazi.titleSmall?.copyWith(
+              color: context.renk.onSurfaceVariant,
+            ),
+          ),
+          Text(
+            sayi,
+            style: context.yazi.displayLarge?.copyWith(fontSize: boyut / 4.6),
+          ),
         ],
       ),
     );
@@ -234,18 +283,22 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
       children: [
         const SizedBox(height: 8),
         Center(
-          child: _halka(context,
-              oran: h.olculenSn(simdi) / h.planSn,
-              ust: h.duraklatilmis ? 'Duraklatıldı' : (d.ders ?? 'Odak'),
-              sayi: geriSayimYaz(kalan),
-              renk: context.renk.secondary),
+          child: _halka(
+            context,
+            oran: h.olculenSn(simdi) / h.planSn,
+            ust: h.duraklatilmis ? 'Duraklatıldı' : (d.ders ?? 'Odak'),
+            sayi: geriSayimYaz(kalan),
+            renk: context.renk.secondary,
+          ),
         ),
         const SizedBox(height: 16),
         Center(
           child: Text(
             'Bitiş ${saatYaz(h.bitis())}'
             '${h.cikisSayisi > 0 ? ' · ${h.cikisSayisi} çıkış' : ''}',
-            style: context.yazi.bodyMedium?.copyWith(color: context.renk.onSurfaceVariant),
+            style: context.yazi.bodyMedium?.copyWith(
+              color: context.renk.onSurfaceVariant,
+            ),
           ),
         ),
         const SizedBox(height: 24),
@@ -255,7 +308,9 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
               child: SizedBox(
                 height: 56,
                 child: OutlinedButton.icon(
-                  icon: Icon(h.duraklatilmis ? Symbols.play_arrow : Symbols.pause),
+                  icon: Icon(
+                    h.duraklatilmis ? Symbols.play_arrow : Symbols.pause,
+                  ),
                   label: Text(h.duraklatilmis ? 'Devam et' : 'Duraklat'),
                   onPressed: () => h.duraklatilmis
                       ? ref.read(odakProvider.notifier).devamEt()
@@ -300,16 +355,22 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
       children: [
         const SizedBox(height: 8),
         Center(
-          child: _halka(context,
-              oran: toplam == 0 ? 1 : 1 - kalan / toplam,
-              ust: 'Mola',
-              sayi: geriSayimYaz(kalan),
-              renk: Renkler.yesil),
+          child: _halka(
+            context,
+            oran: toplam == 0 ? 1 : 1 - kalan / toplam,
+            ust: 'Mola',
+            sayi: geriSayimYaz(kalan),
+            renk: Renkler.yesil,
+          ),
         ),
         const SizedBox(height: 16),
         Center(
-          child: Text('Odak seansı kaydedildi.',
-              style: context.yazi.bodyMedium?.copyWith(color: context.renk.onSurfaceVariant)),
+          child: Text(
+            'Odak seansı kaydedildi.',
+            style: context.yazi.bodyMedium?.copyWith(
+              color: context.renk.onSurfaceVariant,
+            ),
+          ),
         ),
         const SizedBox(height: 24),
         SizedBox(

@@ -33,14 +33,16 @@ final gunlukSurelerProvider = StreamProvider<Map<String, GunSuresi>>((ref) {
         readsFrom: {db.odakSeanslari},
       )
       .watch()
-      .map((satirlar) => {
-            for (final s in satirlar)
-              s.read<String>('gun'): GunSuresi(
-                (s.read<int?>('olculen') ?? 0) ~/ 60,
-                (s.read<int?>('toplam') ?? 0) ~/ 60,
-                s.read<int?>('cikis') ?? 0,
-              ),
-          });
+      .map(
+        (satirlar) => {
+          for (final s in satirlar)
+            s.read<String>('gun'): GunSuresi(
+              (s.read<int?>('olculen') ?? 0) ~/ 60,
+              (s.read<int?>('toplam') ?? 0) ~/ 60,
+              s.read<int?>('cikis') ?? 0,
+            ),
+        },
+      );
 });
 
 /// Bugünün süreleri.

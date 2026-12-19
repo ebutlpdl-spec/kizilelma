@@ -6,7 +6,8 @@ import 'renkler.dart';
 enum TemaRengi { kizil, mavi }
 
 /// Vurgu rengi: halkalar, seriler, ortadaki "+" butonu, seçili sekme.
-Color vurguRengi(TemaRengi r) => r == TemaRengi.kizil ? Renkler.kizil : Renkler.mavi;
+Color vurguRengi(TemaRengi r) =>
+    r == TemaRengi.kizil ? Renkler.kizil : Renkler.mavi;
 
 /// Beyaz zeminde yazı için yeterli kontrastlı vurgu tonu (4.5:1).
 Color vurguYaziRengi(TemaRengi r) =>
@@ -36,31 +37,88 @@ ThemeData temaOlustur({required bool koyu, required TemaRengi renk}) {
     onSurfaceVariant: ikincil,
     outline: kenar,
     outlineVariant: kenar,
-    surfaceContainerHighest: koyu ? const Color(0xFF22273B) : const Color(0xFFEEF0F5),
-    surfaceContainerHigh: koyu ? const Color(0xFF1E2234) : const Color(0xFFF1F2F7),
+    surfaceContainerHighest: koyu
+        ? const Color(0xFF22273B)
+        : const Color(0xFFEEF0F5),
+    surfaceContainerHigh: koyu
+        ? const Color(0xFF1E2234)
+        : const Color(0xFFF1F2F7),
     surfaceContainer: koyu ? const Color(0xFF1B1F31) : const Color(0xFFF4F5F9),
-    surfaceContainerLow: koyu ? const Color(0xFF151929) : const Color(0xFFF8F9FB),
+    surfaceContainerLow: koyu
+        ? const Color(0xFF151929)
+        : const Color(0xFFF8F9FB),
     surfaceContainerLowest: kart,
   );
 
   const govde = 'Inter';
   const baslik = 'SpaceGrotesk';
   final yazi = TextTheme(
-    displayLarge: const TextStyle(fontFamily: baslik, fontWeight: FontWeight.w700, fontSize: 48, height: 1.05),
-    displayMedium: const TextStyle(fontFamily: baslik, fontWeight: FontWeight.w700, fontSize: 40, height: 1.05),
-    displaySmall: const TextStyle(fontFamily: baslik, fontWeight: FontWeight.w700, fontSize: 32, height: 1.1),
-    headlineLarge: const TextStyle(fontFamily: baslik, fontWeight: FontWeight.w700, fontSize: 28),
-    headlineMedium: const TextStyle(fontFamily: baslik, fontWeight: FontWeight.w700, fontSize: 24),
-    headlineSmall: const TextStyle(fontFamily: baslik, fontWeight: FontWeight.w700, fontSize: 20),
-    titleLarge: const TextStyle(fontFamily: baslik, fontWeight: FontWeight.w700, fontSize: 20),
-    titleMedium: const TextStyle(fontFamily: govde, fontWeight: FontWeight.w600, fontSize: 16),
-    titleSmall: const TextStyle(fontFamily: govde, fontWeight: FontWeight.w600, fontSize: 14),
+    displayLarge: const TextStyle(
+      fontFamily: baslik,
+      fontWeight: FontWeight.w700,
+      fontSize: 48,
+      height: 1.05,
+    ),
+    displayMedium: const TextStyle(
+      fontFamily: baslik,
+      fontWeight: FontWeight.w700,
+      fontSize: 40,
+      height: 1.05,
+    ),
+    displaySmall: const TextStyle(
+      fontFamily: baslik,
+      fontWeight: FontWeight.w700,
+      fontSize: 32,
+      height: 1.1,
+    ),
+    headlineLarge: const TextStyle(
+      fontFamily: baslik,
+      fontWeight: FontWeight.w700,
+      fontSize: 28,
+    ),
+    headlineMedium: const TextStyle(
+      fontFamily: baslik,
+      fontWeight: FontWeight.w700,
+      fontSize: 24,
+    ),
+    headlineSmall: const TextStyle(
+      fontFamily: baslik,
+      fontWeight: FontWeight.w700,
+      fontSize: 20,
+    ),
+    titleLarge: const TextStyle(
+      fontFamily: baslik,
+      fontWeight: FontWeight.w700,
+      fontSize: 20,
+    ),
+    titleMedium: const TextStyle(
+      fontFamily: govde,
+      fontWeight: FontWeight.w600,
+      fontSize: 16,
+    ),
+    titleSmall: const TextStyle(
+      fontFamily: govde,
+      fontWeight: FontWeight.w600,
+      fontSize: 14,
+    ),
     bodyLarge: const TextStyle(fontFamily: govde, fontSize: 16),
     bodyMedium: const TextStyle(fontFamily: govde, fontSize: 14),
     bodySmall: const TextStyle(fontFamily: govde, fontSize: 12.5),
-    labelLarge: const TextStyle(fontFamily: govde, fontWeight: FontWeight.w600, fontSize: 15),
-    labelMedium: const TextStyle(fontFamily: govde, fontWeight: FontWeight.w500, fontSize: 13),
-    labelSmall: const TextStyle(fontFamily: govde, fontWeight: FontWeight.w500, fontSize: 11.5),
+    labelLarge: const TextStyle(
+      fontFamily: govde,
+      fontWeight: FontWeight.w600,
+      fontSize: 15,
+    ),
+    labelMedium: const TextStyle(
+      fontFamily: govde,
+      fontWeight: FontWeight.w500,
+      fontSize: 13,
+    ),
+    labelSmall: const TextStyle(
+      fontFamily: govde,
+      fontWeight: FontWeight.w500,
+      fontSize: 11.5,
+    ),
   ).apply(bodyColor: ana, displayColor: ana);
 
   final kose = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
@@ -124,15 +182,26 @@ ThemeData temaOlustur({required bool koyu, required TemaRengi renk}) {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: kart,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: kenar)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: kenar)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: etkilesim, width: 2)),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: kenar),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: kenar),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: etkilesim, width: 2),
+      ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
         minimumSize: const Size(44, 44),
-        selectedBackgroundColor: etkilesim.withValues(alpha: koyu ? 0.35 : 0.14),
+        selectedBackgroundColor: etkilesim.withValues(
+          alpha: koyu ? 0.35 : 0.14,
+        ),
         selectedForegroundColor: koyu ? Colors.white : const Color(0xFF2B44B0),
         foregroundColor: ana,
         side: BorderSide(color: kenar),
@@ -141,7 +210,9 @@ ThemeData temaOlustur({required bool koyu, required TemaRengi renk}) {
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: kart,
       showDragHandle: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
     ),
     dialogTheme: DialogThemeData(backgroundColor: kart, shape: kose),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
@@ -152,9 +223,11 @@ ThemeData temaOlustur({required bool koyu, required TemaRengi renk}) {
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? Colors.white : null),
+        (s) => s.contains(WidgetState.selected) ? Colors.white : null,
+      ),
       trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? etkilesim : null),
+        (s) => s.contains(WidgetState.selected) ? etkilesim : null,
+      ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: vurgu,

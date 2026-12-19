@@ -73,7 +73,9 @@ class _ListeSeciciState extends State<_ListeSecici> {
           ),
           Expanded(
             child: ListView.builder(
-              itemCount: liste.length + (widget.serbestYazi && _arama.trim().isNotEmpty ? 1 : 0),
+              itemCount:
+                  liste.length +
+                  (widget.serbestYazi && _arama.trim().isNotEmpty ? 1 : 0),
               itemBuilder: (_, i) {
                 if (i == liste.length) {
                   return ListTile(
@@ -85,7 +87,9 @@ class _ListeSeciciState extends State<_ListeSecici> {
                 final s = liste[i];
                 return ListTile(
                   title: Text(s),
-                  trailing: s == widget.secili ? const Icon(Symbols.check) : null,
+                  trailing: s == widget.secili
+                      ? const Icon(Symbols.check)
+                      : null,
                   onTap: () => Navigator.pop(context, s),
                 );
               },
@@ -98,7 +102,11 @@ class _ListeSeciciState extends State<_ListeSecici> {
 }
 
 /// Kaynak seçici: kitap listesinden seçim. "" = kaynak yok.
-Future<String?> kaynakSec(BuildContext context, WidgetRef ref, {String? secili}) {
+Future<String?> kaynakSec(
+  BuildContext context,
+  WidgetRef ref, {
+  String? secili,
+}) {
   final kaynaklar = ref.read(kaynaklarProvider).value ?? const [];
   return showModalBottomSheet<String>(
     context: context,
@@ -126,7 +134,9 @@ Future<String?> kaynakSec(BuildContext context, WidgetRef ref, {String? secili})
         if (kaynaklar.isEmpty)
           const Padding(
             padding: EdgeInsets.all(16),
-            child: Text('Henüz kaynak yok. Ana sayfadaki Kaynaklar kısayolundan kitap ekleyebilirsin.'),
+            child: Text(
+              'Henüz kaynak yok. Ana sayfadaki Kaynaklar kısayolundan kitap ekleyebilirsin.',
+            ),
           ),
       ],
     ),
@@ -149,13 +159,23 @@ class SecimSatiri extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-        leading: ikon == null ? null : Icon(ikon),
-        title: Text(etiket, style: context.yazi.labelMedium?.copyWith(color: context.renk.onSurfaceVariant)),
-        subtitle: Text(deger ?? 'Seçilmedi',
-            style: context.yazi.bodyLarge?.copyWith(
-                color: deger == null ? context.renk.onSurfaceVariant : context.renk.onSurface)),
-        trailing: const Icon(Symbols.chevron_right),
-        onTap: onTap,
-      );
+    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+    leading: ikon == null ? null : Icon(ikon),
+    title: Text(
+      etiket,
+      style: context.yazi.labelMedium?.copyWith(
+        color: context.renk.onSurfaceVariant,
+      ),
+    ),
+    subtitle: Text(
+      deger ?? 'Seçilmedi',
+      style: context.yazi.bodyLarge?.copyWith(
+        color: deger == null
+            ? context.renk.onSurfaceVariant
+            : context.renk.onSurface,
+      ),
+    ),
+    trailing: const Icon(Symbols.chevron_right),
+    onTap: onTap,
+  );
 }

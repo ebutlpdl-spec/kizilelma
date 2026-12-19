@@ -65,20 +65,23 @@ class _TakvimEkraniState extends ConsumerState<TakvimEkrani> {
           Expanded(
             child: switch (_gorunum) {
               Gorunum.gun => _GunGorunumu(
-                  secili: secili,
-                  bugun: bugun,
-                  secildi: (g) => setState(() => _secili = g)),
+                secili: secili,
+                bugun: bugun,
+                secildi: (g) => setState(() => _secili = g),
+              ),
               Gorunum.hafta => _HaftaGorunumu(
-                  secili: secili,
-                  bugun: bugun,
-                  secildi: (g) => setState(() => _secili = g)),
+                secili: secili,
+                bugun: bugun,
+                secildi: (g) => setState(() => _secili = g),
+              ),
               Gorunum.ay => _AyGorunumu(
-                  secili: secili,
-                  bugun: bugun,
-                  secildi: (g) => setState(() {
-                        _secili = g;
-                        _gorunum = Gorunum.gun;
-                      })),
+                secili: secili,
+                bugun: bugun,
+                secildi: (g) => setState(() {
+                  _secili = g;
+                  _gorunum = Gorunum.gun;
+                }),
+              ),
             },
           ),
         ],
@@ -119,38 +122,47 @@ class HaftaSeridi extends ConsumerWidget {
         ),
         for (var i = 0; i < 7; i++)
           Expanded(
-            child: Builder(builder: (context) {
-              final g = gunEkle(bas, i);
-              final sec = g == secili;
-              final nokta = durumRengi(durum[g]);
-              return InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => secildi(g),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  decoration: BoxDecoration(
-                    color: sec ? context.renk.primary.withValues(alpha: 0.12) : null,
-                    borderRadius: BorderRadius.circular(12),
-                    border: g == bugun ? Border.all(color: context.renk.primary) : null,
-                  ),
-                  child: Column(
-                    children: [
-                      Text(kisaGunler[i], style: context.yazi.labelSmall),
-                      Text('${gunTarihi(g).day}', style: context.yazi.titleMedium),
-                      const SizedBox(height: 2),
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: nokta ?? Colors.transparent,
-                          shape: BoxShape.circle,
+            child: Builder(
+              builder: (context) {
+                final g = gunEkle(bas, i);
+                final sec = g == secili;
+                final nokta = durumRengi(durum[g]);
+                return InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => secildi(g),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    decoration: BoxDecoration(
+                      color: sec
+                          ? context.renk.primary.withValues(alpha: 0.12)
+                          : null,
+                      borderRadius: BorderRadius.circular(12),
+                      border: g == bugun
+                          ? Border.all(color: context.renk.primary)
+                          : null,
+                    ),
+                    child: Column(
+                      children: [
+                        Text(kisaGunler[i], style: context.yazi.labelSmall),
+                        Text(
+                          '${gunTarihi(g).day}',
+                          style: context.yazi.titleMedium,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: nokta ?? Colors.transparent,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            }),
+                );
+              },
+            ),
           ),
         IconButton(
           tooltip: 'Sonraki hafta',
@@ -163,7 +175,11 @@ class HaftaSeridi extends ConsumerWidget {
 }
 
 class _GunGorunumu extends ConsumerWidget {
-  const _GunGorunumu({required this.secili, required this.bugun, required this.secildi});
+  const _GunGorunumu({
+    required this.secili,
+    required this.bugun,
+    required this.secildi,
+  });
   final String secili;
   final String bugun;
   final ValueChanged<String> secildi;
@@ -177,7 +193,10 @@ class _GunGorunumu extends ConsumerWidget {
         HaftaSeridi(secili: secili, bugun: bugun, secildi: secildi),
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
-          child: Text(tarihYaz(secili, gunAdi: true), style: context.yazi.titleMedium),
+          child: Text(
+            tarihYaz(secili, gunAdi: true),
+            style: context.yazi.titleMedium,
+          ),
         ),
         if (gorevler != null && gorevler.isEmpty)
           const BosDurum(
@@ -191,7 +210,10 @@ class _GunGorunumu extends ConsumerWidget {
             child: Column(
               children: [
                 for (final g in gorevler)
-                  GorevSatiri(gorev: g, onTap: () => gorevDuzenle(context, gorev: g, gun: secili)),
+                  GorevSatiri(
+                    gorev: g,
+                    onTap: () => gorevDuzenle(context, gorev: g, gun: secili),
+                  ),
               ],
             ),
           ),
@@ -201,7 +223,11 @@ class _GunGorunumu extends ConsumerWidget {
 }
 
 class _HaftaGorunumu extends ConsumerWidget {
-  const _HaftaGorunumu({required this.secili, required this.bugun, required this.secildi});
+  const _HaftaGorunumu({
+    required this.secili,
+    required this.bugun,
+    required this.secildi,
+  });
   final String secili;
   final String bugun;
   final ValueChanged<String> secildi;
@@ -213,7 +239,9 @@ class _HaftaGorunumu extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(8, 0, 8, 96),
       itemCount: 8,
       itemBuilder: (context, i) {
-        if (i == 0) return HaftaSeridi(secili: secili, bugun: bugun, secildi: secildi);
+        if (i == 0) {
+          return HaftaSeridi(secili: secili, bugun: bugun, secildi: secildi);
+        }
         final g = gunEkle(bas, i - 1);
         final gorevler = ref.watch(gunGorevleriProvider(g)).value ?? const [];
         return Column(
@@ -222,22 +250,33 @@ class _HaftaGorunumu extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 14, 8, 6),
               child: Text(
-                tarihYaz(g, gunAdi: true, yil: false) + (g == bugun ? ' · Bugün' : ''),
+                tarihYaz(g, gunAdi: true, yil: false) +
+                    (g == bugun ? ' · Bugün' : ''),
                 style: context.yazi.titleSmall,
               ),
             ),
             if (gorevler.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text('Görev yok', style: context.yazi.bodySmall?.copyWith(color: context.renk.onSurfaceVariant)),
+                child: Text(
+                  'Görev yok',
+                  style: context.yazi.bodySmall?.copyWith(
+                    color: context.renk.onSurfaceVariant,
+                  ),
+                ),
               )
             else
               Kutu(
                 padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Column(children: [
-                  for (final gr in gorevler)
-                    GorevSatiri(gorev: gr, onTap: () => gorevDuzenle(context, gorev: gr, gun: g)),
-                ]),
+                child: Column(
+                  children: [
+                    for (final gr in gorevler)
+                      GorevSatiri(
+                        gorev: gr,
+                        onTap: () => gorevDuzenle(context, gorev: gr, gun: g),
+                      ),
+                  ],
+                ),
               ),
           ],
         );
@@ -247,7 +286,11 @@ class _HaftaGorunumu extends ConsumerWidget {
 }
 
 class _AyGorunumu extends ConsumerStatefulWidget {
-  const _AyGorunumu({required this.secili, required this.bugun, required this.secildi});
+  const _AyGorunumu({
+    required this.secili,
+    required this.bugun,
+    required this.secildi,
+  });
   final String secili;
   final String bugun;
   final ValueChanged<String> secildi;
@@ -263,8 +306,14 @@ class _AyGorunumuState extends ConsumerState<_AyGorunumu> {
     final p = _ay.split('-');
     var y = int.parse(p[0]);
     var m = int.parse(p[1]) + n;
-    while (m > 12) { m -= 12; y++; }
-    while (m < 1) { m += 12; y--; }
+    while (m > 12) {
+      m -= 12;
+      y++;
+    }
+    while (m < 1) {
+      m += 12;
+      y--;
+    }
     return '$y-${m.toString().padLeft(2, '0')}';
   }
 
@@ -280,20 +329,46 @@ class _AyGorunumuState extends ConsumerState<_AyGorunumu> {
       children: [
         Row(
           children: [
-            IconButton(tooltip: 'Önceki ay', onPressed: () => setState(() => _ay = _ayKaydir(-1)), icon: const Icon(Symbols.chevron_left)),
-            Expanded(child: Text(ayYaz(_ay), textAlign: TextAlign.center, style: context.yazi.titleMedium)),
-            IconButton(tooltip: 'Sonraki ay', onPressed: () => setState(() => _ay = _ayKaydir(1)), icon: const Icon(Symbols.chevron_right)),
+            IconButton(
+              tooltip: 'Önceki ay',
+              onPressed: () => setState(() => _ay = _ayKaydir(-1)),
+              icon: const Icon(Symbols.chevron_left),
+            ),
+            Expanded(
+              child: Text(
+                ayYaz(_ay),
+                textAlign: TextAlign.center,
+                style: context.yazi.titleMedium,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Sonraki ay',
+              onPressed: () => setState(() => _ay = _ayKaydir(1)),
+              icon: const Icon(Symbols.chevron_right),
+            ),
           ],
         ),
-        Row(children: [
-          for (final g in kisaGunler)
-            Expanded(child: Text(g, textAlign: TextAlign.center, style: context.yazi.labelSmall)),
-        ]),
+        Row(
+          children: [
+            for (final g in kisaGunler)
+              Expanded(
+                child: Text(
+                  g,
+                  textAlign: TextAlign.center,
+                  style: context.yazi.labelSmall,
+                ),
+              ),
+          ],
+        ),
         const SizedBox(height: 6),
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 7, mainAxisSpacing: 4, crossAxisSpacing: 4),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 7,
+            mainAxisSpacing: 4,
+            crossAxisSpacing: 4,
+          ),
           itemCount: bosluk + gunSayisi,
           itemBuilder: (context, i) {
             if (i < bosluk) return const SizedBox();
@@ -306,14 +381,25 @@ class _AyGorunumuState extends ConsumerState<_AyGorunumu> {
                 decoration: BoxDecoration(
                   color: context.renk.surface,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: g == widget.bugun ? context.renk.primary : context.renk.outline),
+                  border: Border.all(
+                    color: g == widget.bugun
+                        ? context.renk.primary
+                        : context.renk.outline,
+                  ),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text('${i - bosluk + 1}', style: context.yazi.bodyMedium),
                     const SizedBox(height: 2),
-                    Container(width: 6, height: 6, decoration: BoxDecoration(color: nokta ?? Colors.transparent, shape: BoxShape.circle)),
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: nokta ?? Colors.transparent,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -338,9 +424,15 @@ class _Aciklama extends StatelessWidget {
   final Color renk;
   final String metin;
   @override
-  Widget build(BuildContext context) => Row(children: [
-        Container(width: 8, height: 8, decoration: BoxDecoration(color: renk, shape: BoxShape.circle)),
-        const SizedBox(width: 6),
-        Text(metin, style: context.yazi.bodySmall),
-      ]);
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        width: 8,
+        height: 8,
+        decoration: BoxDecoration(color: renk, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 6),
+      Text(metin, style: context.yazi.bodySmall),
+    ],
+  );
 }

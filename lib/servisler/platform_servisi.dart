@@ -11,7 +11,8 @@ class PlatformServisi {
   static const _kanal = MethodChannel('kizilelma/platform');
 
   bool get yerel => !kIsWeb;
-  bool get android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  bool get android =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   /// Kilit ile uygulama değiştirme ayırt edilebiliyor mu? (Web'de hayır.)
   bool get kilitAyirtEdilebilir =>
@@ -54,8 +55,9 @@ class PlatformServisi {
   Future<int?> bugunEkranSuresiDk(DateTime gunBasi) async {
     if (!android) return null;
     try {
-      return await _kanal.invokeMethod<int>(
-          'bugunEkranSuresiDk', {'baslangic': gunBasi.millisecondsSinceEpoch});
+      return await _kanal.invokeMethod<int>('bugunEkranSuresiDk', {
+        'baslangic': gunBasi.millisecondsSinceEpoch,
+      });
     } catch (_) {
       return null;
     }

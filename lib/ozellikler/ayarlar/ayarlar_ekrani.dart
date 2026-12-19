@@ -1,7 +1,288 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
-class AyarlarEkrani extends StatelessWidget {
+import '../../core/bicim.dart';
+import '../../core/ortam.dart';
+import '../../core/tema.dart';
+import '../../servisler/bildirim_servisi.dart';
+import '../../servisler/platform_servisi.dart';
+import '../../veri/disa_aktar.dart';
+import '../../veri/saglayicilar.dart';
+import '../../veri/sorgular.dart';
+import '../ortak/bilesenler.dart';
+
+/// Ayarlar.
+class AyarlarEkrani extends ConsumerWidget {
   const AyarlarEkrani({super.key});
+
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(), body: const Center(child: Text('Hazırlanıyor')));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = ref.watch(ayarProvider);
+    final seri = ref.watch(serilerProvider);
+    final db = ref.read(veritabaniProvider);
+    final ikincil = context.yazi.bodySmall?.copyWith(
+      color: context.renk.onSurfaceVariant,
+    );
+    Widget kilitli(String ad) => ListTile(
+      leading: const Icon(Symbols.lock),
+      title: Text(ad),
+      trailing: Text('Her zaman açık', style: ikincil),
+    );
+    return Scaffold(
+      appBar: AppBar(title: const Text('Ayarlar')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+        children: [
+          const Baslik('Çalışma'),
+          Kutu(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Column(
+              children: [
+                SayiGirici(
+                  etiket: 'Günlük minimum',
+                  birim: 'dk',
+                  deger: a.gunlukMinimumDk,
+                  adim: 15,
+                  enAz: 15,
+                  enCok: 720,
+                  degisti: (v) =>
+                      db.ayarYaz(AyarAnahtari.gunlukMinimumDk, '$v'),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${sureYaz(a.gunlukMinimumDk)} · odak modunda ölçülen süre bu kadar olunca çalışma serisi artar.',
+                    style: ikincil,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SayiGirici(
+                  etiket: 'Odak süresi',
+                  birim: 'dk',
+                  deger: a.odakDk,
+                  adim: 5,
+                  enAz: 5,
+                  enCok: 180,
+                  degisti: (v) => db.ayarYaz(AyarAnahtari.odakDk, '$v'),
+                ),
+                SayiGirici(
+                  etiket: 'Mola süresi',
+                  birim: 'dk',
+                  deger: a.molaDk,
+                  adim: 5,
+                  enAz: 0,
+                  enCok: 60,
+                  degisti: (v) => db.ayarYaz(AyarAnahtari.molaDk, '$v'),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Symbols.ac_unit),
+                  title: const Text('Seri dondurma hakkı'),
+                  subtitle: const Text(
+                    'Ayda 3 hak, her ayın 1\'inde yenilenir. Hedefi tutturamadığın gün otomatik kullanılır.',
+                  ),
+                  trailing: Text(
+                    '${seri.kalanHak} / 3',
+                    style: context.yazi.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Baslik('Takvim'),
+          Kutu(
+            padding: EdgeInsets.zero,
+            child: SwitchListTile(
+              secondary: const Icon(Symbols.event_repeat),
+              title: const Text('Yapılmayan görevleri ertesi güne aktar'),
+              value: a.aktarma,
+              onChanged: (v) => db.ayarBayrak(AyarAnahtari.aktarma, v),
+            ),
+          ),
+          const Baslik('Odada görünenler'),
+          Kutu(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                kilitli('Bugünkü ve haftalık ölçülen süre'),
+                kilitli('Çalışma ve uyku serisi'),
+                kilitli('Günlük hedefe ulaşma durumu'),
+                const Divider(height: 1),
+                SwitchListTile(
+                  secondary: const Icon(Symbols.radio_button_checked),
+                  title: const Text('"Şu an çalışıyor" durumu'),
+                  subtitle: const Text('Örn. "Kimya çalışıyor · 38 dk"'),
+                  value: a.odaSuAnCalisiyor,
+                  onChanged: (v) =>
+                      db.ayarBayrak(AyarAnahtari.odaSuAnCalisiyor, v),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Symbols.logout),
+                  title: const Text('Bugünkü odaktan çıkış sayısı'),
+                  value: a.odaCikisSayisi,
+                  onChanged: (v) =>
+                      db.ayarBayrak(AyarAnahtari.odaCikisSayisi, v),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Symbols.assignment),
+                  title: const Text('Son genel deneme neti'),
+                  value: a.odaDenemeNeti,
+                  onChanged: (v) =>
+                      db.ayarBayrak(AyarAnahtari.odaDenemeNeti, v),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: Text(
+                    'Soru sayıların, doğru/yanlışların, defterlerin, notların, takvim ayrıntıların ve uyku saatlerin hiçbir zaman odada görünmez.',
+                    style: ikincil,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Baslik('Görünüm'),
+          Kutu(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                SwitchListTile(
+                  secondary: const Icon(Symbols.dark_mode),
+                  title: const Text('Karanlık mod'),
+                  value: a.koyuMod,
+                  onChanged: (v) => db.ayarBayrak(AyarAnahtari.koyuMod, v),
+                ),
+                ListTile(
+                  leading: const Icon(Symbols.palette),
+                  title: const Text('Tema rengi'),
+                  trailing: SegmentedButton<TemaRengi>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                        value: TemaRengi.kizil,
+                        label: Text('Kızıl'),
+                      ),
+                      ButtonSegment(value: TemaRengi.mavi, label: Text('Mavi')),
+                    ],
+                    selected: {a.temaRengi},
+                    onSelectionChanged: (s) => db.ayarYaz(
+                      AyarAnahtari.temaRengi,
+                      s.first == TemaRengi.mavi ? 'mavi' : 'kizil',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Baslik('Bildirimler'),
+          Kutu(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: ListTile(
+              leading: const Icon(Symbols.notifications),
+              title: const Text('Bildirimlere izin ver'),
+              subtitle: Text(
+                kIsWeb
+                    ? 'Web sürümünde bildirim ve ses sadece sayfa açıkken çalışır.'
+                    : 'Odak bitişi, görev hatırlatıcıları ve alarmlar için.',
+              ),
+              onTap: () async {
+                final ok = await BildirimServisi.ornek.izinIste(
+                  kesinAlarm: true,
+                );
+                if (context.mounted) {
+                  bilgiVer(
+                    context,
+                    ok
+                        ? 'Bildirim izni var.'
+                        : 'İzin verilmedi. Telefon ayarlarından açabilirsin.',
+                  );
+                }
+              },
+            ),
+          ),
+          if (PlatformServisi.ornek.android) ...[
+            const Baslik('Ekran süresi'),
+            Kutu(
+              padding: EdgeInsets.zero,
+              child: SwitchListTile(
+                secondary: const Icon(Symbols.smartphone),
+                title: const Text('Kendi ekran süremi göster'),
+                subtitle: const Text(
+                  'İstatistik ekranında görünür. Sadece sana görünür, sunucuya ve odaya gönderilmez.',
+                ),
+                value: a.ekranSuresiGoster,
+                onChanged: (v) async {
+                  await db.ayarBayrak(AyarAnahtari.ekranSuresiGoster, v);
+                  if (v && !await PlatformServisi.ornek.ekranSuresiIzniVar()) {
+                    await PlatformServisi.ornek.ekranSuresiAyariniAc();
+                  }
+                },
+              ),
+            ),
+          ],
+          const Baslik('Hesap ve veriler'),
+          Kutu(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Symbols.account_circle),
+                  title: const Text('Hesap'),
+                  subtitle: Text(
+                    Ortam.hesapBagli ? 'Giriş, senkronizasyon ve çıkış' : 'Henüz bağlı değil. Uygulama bu cihazda tam çalışır; hesap ve oda sunucu kurulunca açılır.',
+                  ),
+                  trailing: const Icon(Symbols.chevron_right),
+                  onTap: () => context.push('/hesap'),
+                ),
+                ListTile(
+                  leading: const Icon(Symbols.download),
+                  title: const Text('Verilerimi dışa aktar'),
+                  subtitle: const Text(
+                    'Tüm kayıtların tek bir JSON dosyası olarak. Yedek olarak sakla.',
+                  ),
+                  onTap: () => _disaAktar(context, ref),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          Center(
+            child: Text('Kızılelma · Her gün biraz daha ileri', style: ikincil),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _disaAktar(BuildContext context, WidgetRef ref) async {
+    final secim = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Verilerimi dışa aktar'),
+        content: const Text(
+          'Defterlerdeki fotoğraflar da eklensin mi? Fotoğraflar dosyayı büyütür.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Fotoğrafsız'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Fotoğraflarla'),
+          ),
+        ],
+      ),
+    );
+    if (secim == null) return;
+    try {
+      await verileriDisaAktar(ref.read(veritabaniProvider), fotograflar: secim);
+    } catch (_) {
+      if (context.mounted) {
+        bilgiVer(context, 'Dosya oluşturulamadı. Tekrar dene.');
+      }
+    }
+  }
 }

@@ -49,20 +49,20 @@ class OdakDurumu {
   DateTime? get molaBitis => hesap?.bitis().add(Duration(minutes: molaDk));
 
   OdakDurumu kopya({OdakHesap? hesap, bool? kaydedildi}) => OdakDurumu(
-        hesap: hesap ?? this.hesap,
-        ders: ders,
-        molaDk: molaDk,
-        ortakSeansId: ortakSeansId,
-        kaydedildi: kaydedildi ?? this.kaydedildi,
-      );
+    hesap: hesap ?? this.hesap,
+    ders: ders,
+    molaDk: molaDk,
+    ortakSeansId: ortakSeansId,
+    kaydedildi: kaydedildi ?? this.kaydedildi,
+  );
 
   String toJson() => jsonEncode({
-        'hesap': hesap?.toJson(),
-        'ders': ders,
-        'molaDk': molaDk,
-        'ortakSeansId': ortakSeansId,
-        'kaydedildi': kaydedildi,
-      });
+    'hesap': hesap?.toJson(),
+    'ders': ders,
+    'molaDk': molaDk,
+    'ortakSeansId': ortakSeansId,
+    'kaydedildi': kaydedildi,
+  });
 
   static OdakDurumu fromJson(String s) {
     final j = jsonDecode(s) as Map<String, dynamic>;
@@ -173,8 +173,11 @@ class OdakServisi extends Notifier<OdakDurumu> {
     if (h == null) return;
     final simdi = DateTime.now();
     if (!state.kaydedildi) {
-      await _seansiKaydet(h, simdi.isBefore(h.bitis()) ? simdi : h.bitis(),
-          h.olculenSn(simdi));
+      await _seansiKaydet(
+        h,
+        simdi.isBefore(h.bitis()) ? simdi : h.bitis(),
+        h.olculenSn(simdi),
+      );
     }
     await _temizle();
   }
@@ -194,16 +197,20 @@ class OdakServisi extends Notifier<OdakDurumu> {
   /// Ölçülen seansı yerel veritabanına yazar (1 dakikadan kısaysa yazmaz).
   Future<void> _seansiKaydet(OdakHesap h, DateTime bitis, int olculenSn) async {
     if (olculenSn < 60) return;
-    await _db.into(_db.odakSeanslari).insert(OdakSeanslariCompanion.insert(
-          id: yeniId(),
-          guncellendi: simdi(),
-          baslangic: h.baslangic.toUtc(),
-          bitis: bitis.toUtc(),
-          olculenSn: olculenSn,
-          ders: Value(state.ders),
-          gun: gunAnahtari(h.baslangic),
-          cikisSayisi: Value(h.cikisSayisi),
-        ));
+    await _db
+        .into(_db.odakSeanslari)
+        .insert(
+          OdakSeanslariCompanion.insert(
+            id: yeniId(),
+            guncellendi: simdi(),
+            baslangic: h.baslangic.toUtc(),
+            bitis: bitis.toUtc(),
+            olculenSn: olculenSn,
+            ders: Value(state.ders),
+            gun: gunAnahtari(h.baslangic),
+            cikisSayisi: Value(h.cikisSayisi),
+          ),
+        );
   }
 
   /// Odağın bitip bitmediğini, molanın sürüp sürmediğini kontrol eder.
@@ -287,7 +294,8 @@ class OdakServisi extends Notifier<OdakDurumu> {
           await _bildirim.goster(
             no: BildirimNo.odaktanCikis,
             baslik: 'Odaktan çıktın',
-            govde: 'Süre durdu. Kızılelma\'ya dönünce kaldığı yerden devam eder.',
+            govde:
+                'Süre durdu. Kızılelma\'ya dönünce kaldığı yerden devam eder.',
           );
         }
       });
@@ -319,17 +327,25 @@ class OdakServisi extends Notifier<OdakDurumu> {
 }
 
 /// Elle süre ekleme: kişisel istatistiğe girer, oda sıralamasına girmez.
-Future<void> elleSureEkle(Veritabani db,
-    {required String gun, required int dakika, String? ders}) async {
+Future<void> elleSureEkle(
+  Veritabani db, {
+  required String gun,
+  required int dakika,
+  String? ders,
+}) async {
   final bas = gunVeDakika(gun, 12 * 60);
-  await db.into(db.odakSeanslari).insert(OdakSeanslariCompanion.insert(
-        id: yeniId(),
-        guncellendi: simdi(),
-        baslangic: bas,
-        bitis: bas.add(Duration(minutes: dakika)),
-        olculenSn: dakika * 60,
-        elle: const Value(true),
-        ders: Value(ders),
-        gun: gun,
-      ));
+  await db
+      .into(db.odakSeanslari)
+      .insert(
+        OdakSeanslariCompanion.insert(
+          id: yeniId(),
+          guncellendi: simdi(),
+          baslangic: bas,
+          bitis: bas.add(Duration(minutes: dakika)),
+          olculenSn: dakika * 60,
+          elle: const Value(true),
+          ders: Value(ders),
+          gun: gun,
+        ),
+      );
 }

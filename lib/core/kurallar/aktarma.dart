@@ -23,10 +23,10 @@ class Aktarim {
 }
 
 List<Aktarim> aktarilacaklar(List<AktarmaGirdisi> gorevler, String bugun) => [
-      for (final g in gorevler)
-        if (!g.yapildi && g.tarih.compareTo(bugun) < 0)
-          Aktarim(g.id, bugun, g.ilkTarih ?? g.tarih),
-    ];
+  for (final g in gorevler)
+    if (!g.yapildi && g.tarih.compareTo(bugun) < 0)
+      Aktarim(g.id, bugun, g.ilkTarih ?? g.tarih),
+];
 
 /// Görev kartındaki etiket: "dünden aktarıldı" ya da "3 gün önceden aktarıldı".
 String? aktarmaEtiketi(String tarih, String? ilkTarih) {

@@ -11,7 +11,7 @@ Her oturumun başında bu dosyadan devam edilir.
 ## Aşamalar
 - [x] Aşama 1 — Proje iskeleti
 - [x] Aşama 2 — Çekirdek
-- [ ] Aşama 3 — Takip araçları
+- [x] Aşama 3 — Takip araçları
 - [ ] Aşama 4 — Hesap ve senkronizasyon
 - [ ] Aşama 5 — Oda
 - [ ] Aşama 6 — Kurulum rehberi PDF
@@ -34,6 +34,22 @@ Her oturumun başında bu dosyadan devam edilir.
 - Programlarım: günlük şablon (seçilen günler), haftalık program, aylık hedef (odak saati, soru sayısı) ve ilerlemesi.
 - Testler: `test/veri_test.dart` (aktarma ve şablon veritabanında).
 
+## Aşama 3 — bitenler
+- Defterler: Yanlışlar, İyi sorular, Notlar, Önemli bilgiler; arama; yanlışlarda kaynağa göre filtre; iyi sorularda Öğretici/Zorlayıcı filtresi ve tarih/zorluk sıralaması.
+- Defter kaydı: fotoğraf (kamera/galeri, uzun kenar 1280 px, JPEG kalite 70, 250 KB üstündeyse kalite düşürülür), ders, konu, kaynak, kaynaktaki yer, not, hata türü; "Kaydet ve yenisini ekle".
+- Aralıklı tekrar ekranı (1 → 7 → 30 gün): soru tek tek gösterilir, "Doğru çözdüm" / "Yine yanlış".
+- Kaynaklar: kitap listesi, ilerleme, yanlış sayısı; kitap ayrıntısında hata türü ve konu dağılımı, defterdeki yanlışlar.
+- Denemeler: genel/branş, TYT/AYT, net gelişim grafiği, son deneme dökümü, çözüm sırası + bölüm süreleri, kombinasyon karşılaştırması ("En iyi"), branşta strateji karşılaştırması.
+- Konu takibi: 4 durum, ders ilerleme çubuğu ve "11 / 32 konu tamam", duruma göre filtre.
+- Uyku: Yatıyorum/Kalktım, hedef saatler ve tolerans, Android sabah alarmı, haftalık çubuk grafik, geceyi elle ekleme.
+- İstatistik: aylık ısı haritası (5 ton), son 7 gün raporu, Android'de kendi ekran süresi.
+- Ayarlar: tüm ayarlar, oda gizliliği, karanlık mod, tema rengi, "Verilerimi dışa aktar" (JSON, isteğe bağlı fotoğraflarla).
+- Testler: `test/deneme_test.dart`, `test/rapor_test.dart`, `test/disa_aktar_test.dart`, `test/ekranlar_test.dart` (17 ekran örnek veriyle, 360 px genişlikte taşma kontrolü).
+
+## Kontrol edilecek
+- Konu listeleri (`lib/core/dersler.dart`) güncel YKS müfredatına göre benim hazırladığım listeler; ÖSYM'nin resmî konu listesi yok. Özellikle AYT Tarih, Coğrafya, Felsefe Grubu ve Din Kültürü listeleri kontrol edilmeli.
+- AYT deneme bölümleri ve soru sayıları (Edebiyat-Sosyal 1: 24+10+6, Sosyal 2: 11+11+12+6, Matematik 40, Fen 14+13+13) 2025 YKS kılavuzuna göre; ÖSYM değiştirirse `lib/core/dersler.dart` güncellenmeli.
+
 ## Kararlar
 - Saat dilimi: Türkiye 2016'dan beri sabit UTC+3; hesaplar sabit +3 ile yapılıyor (`lib/core/zaman.dart`). Bildirim zamanlaması `timezone` paketiyle Europe/Istanbul.
 - Bu Flutter sürümünde Material kütüphanesi `material_ui` paketinde (`package:material_ui/material_ui.dart`).
@@ -45,3 +61,9 @@ Her oturumun başında bu dosyadan devam edilir.
 - 60 saniyeden kısa odak seansları kaydedilmez (yanlışlıkla başlatılanlar için).
 - Seri dondurma hakları çalışma ve uyku serisi için ortak havuz (ayda 3). Önce çalışma serisine kullanılır. Seri 0 iken hak harcanmaz.
 - Şablon uygulanırken tarih aralığı seçilir (varsayılan: bugünden haftanın sonuna).
+- Haftalık rapor "son 7 gün"e göre (bugün dahil) ve önceki 7 günle karşılaştırılır; hafta ortasında da adil olsun diye takvim haftası kullanılmadı.
+- En zayıf konu: son 7 günde en az 10 soru çözülen konular arasında doğru oranı en düşük olan.
+- Isı haritası tonları günlük minimuma göre: 0, yarısından az, minimuma kadar, 1,5 katına kadar, üstü. Elle eklenen süre de sayılır (kişisel istatistik).
+- Kaynak yanlış dökümü soru kayıtlarından hesaplanır; o kaynaktan hiç soru kaydı yoksa defterdeki yanlışlardan.
+- Tahmini puan kartı konmadı: ÖSYM'nin puan hesabındaki standart sapma ve ortalamalar sınavdan sonra belli oluyor, kesin katsayı yok.
+- Dışa aktarma sadece yedek alır; geri yükleme hesap/senkron üzerinden yapılır (dosyadan geri yükleme yok).

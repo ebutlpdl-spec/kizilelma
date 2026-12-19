@@ -34,9 +34,12 @@ class AnaSayfa extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(tarihYaz(bugun, gunAdi: true),
-                          style: context.yazi.bodyMedium
-                              ?.copyWith(color: context.renk.onSurfaceVariant)),
+                      Text(
+                        tarihYaz(bugun, gunAdi: true),
+                        style: context.yazi.bodyMedium?.copyWith(
+                          color: context.renk.onSurfaceVariant,
+                        ),
+                      ),
                       Text('Bugün', style: context.yazi.headlineLarge),
                     ],
                   ),
@@ -89,11 +92,17 @@ class YksKarti extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text("${d.yil} YKS'ye kalan",
-                          style: context.yazi.bodyMedium?.copyWith(color: soluk)),
+                      Text(
+                        "${d.yil} YKS'ye kalan",
+                        style: context.yazi.bodyMedium?.copyWith(color: soluk),
+                      ),
                       const SizedBox(height: 2),
-                      Text(d.kalanGun == 0 ? 'Bugün' : '${d.kalanGun} gün',
-                          style: context.yazi.displaySmall?.copyWith(color: beyaz)),
+                      Text(
+                        d.kalanGun == 0 ? 'Bugün' : '${d.kalanGun} gün',
+                        style: context.yazi.displaySmall?.copyWith(
+                          color: beyaz,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -101,7 +110,10 @@ class YksKarti extends StatelessWidget {
                   child: Text(
                     'TYT · ${tarihYaz(d.sinav!.tyt)}\n${d.kalanHafta} hafta',
                     textAlign: TextAlign.right,
-                    style: context.yazi.bodyMedium?.copyWith(color: soluk, height: 1.4),
+                    style: context.yazi.bodyMedium?.copyWith(
+                      color: soluk,
+                      height: 1.4,
+                    ),
                   ),
                 ),
               ],
@@ -110,8 +122,10 @@ class YksKarti extends StatelessWidget {
               children: [
                 const Icon(Symbols.event, color: beyaz),
                 const SizedBox(width: 12),
-                Text('${d.yil} YKS · Tarih bekleniyor',
-                    style: context.yazi.titleMedium?.copyWith(color: beyaz)),
+                Text(
+                  '${d.yil} YKS · Tarih bekleniyor',
+                  style: context.yazi.titleMedium?.copyWith(color: beyaz),
+                ),
               ],
             ),
     );
@@ -169,14 +183,19 @@ class _MinimumVeSerilerState extends ConsumerState<_MinimumVeSeriler> {
                   Halka(
                     oran: oran,
                     boyut: 92,
-                    child: Text(yuzdeYaz(oran > 9.99 ? 9.99 : oran),
-                        style: context.yazi.titleLarge),
+                    child: Text(
+                      yuzdeYaz(oran > 9.99 ? 9.99 : oran),
+                      style: context.yazi.titleLarge,
+                    ),
                   ),
                   const SizedBox(height: 10),
-                  Text('${sureYaz(olculen)} / ${sureYaz(minimum)}',
-                      textAlign: TextAlign.center,
-                      style: context.yazi.bodySmall
-                          ?.copyWith(color: context.renk.onSurfaceVariant)),
+                  Text(
+                    '${sureYaz(olculen)} / ${sureYaz(minimum)}',
+                    textAlign: TextAlign.center,
+                    style: context.yazi.bodySmall?.copyWith(
+                      color: context.renk.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -196,7 +215,9 @@ class _MinimumVeSerilerState extends ConsumerState<_MinimumVeSeriler> {
                   ),
                   _SeriSatiri(
                     ikon: Symbols.bedtime,
-                    renk: context.koyuMu ? const Color(0xFF91A7FF) : Renkler.lacivert,
+                    renk: context.koyuMu
+                        ? const Color(0xFF91A7FF)
+                        : Renkler.lacivert,
                     deger: '${seri.uyku} gün',
                     ad: 'Uyku serisi',
                     onTap: () => context.push('/uyku'),
@@ -233,35 +254,44 @@ class _SeriSatiri extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Row(
-            children: [
-              Icon(ikon, color: renk, fill: 1, size: 22),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(deger,
-                        style: context.yazi.titleMedium
-                            ?.copyWith(fontFamily: 'SpaceGrotesk')),
-                    Text(ad,
-                        style: context.yazi.labelSmall
-                            ?.copyWith(color: context.renk.onSurfaceVariant)),
-                  ],
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(10),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Row(
+        children: [
+          Icon(ikon, color: renk, fill: 1, size: 22),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  deger,
+                  style: context.yazi.titleMedium?.copyWith(
+                    fontFamily: 'SpaceGrotesk',
+                  ),
                 ),
-              ),
-              if (onTap != null)
-                Icon(Symbols.chevron_right,
-                    size: 18, color: context.renk.onSurfaceVariant),
-            ],
+                Text(
+                  ad,
+                  style: context.yazi.labelSmall?.copyWith(
+                    color: context.renk.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      );
+          if (onTap != null)
+            Icon(
+              Symbols.chevron_right,
+              size: 18,
+              color: context.renk.onSurfaceVariant,
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _BugununGorevleri extends ConsumerWidget {
@@ -288,9 +318,7 @@ class _BugununGorevleri extends ConsumerWidget {
     return Kutu(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
-        children: [
-          for (final g in gorevler) GorevSatiri(gorev: g),
-        ],
+        children: [for (final g in gorevler) GorevSatiri(gorev: g)],
       ),
     );
   }
@@ -337,10 +365,10 @@ class GorevSatiri extends ConsumerWidget {
             ),
       secondary: onTap == null
           ? (g.alarm
-              ? const Icon(Symbols.alarm, size: 20)
-              : g.hatirlatici
-                  ? const Icon(Symbols.notifications, size: 20)
-                  : null)
+                ? const Icon(Symbols.alarm, size: 20)
+                : g.hatirlatici
+                ? const Icon(Symbols.notifications, size: 20)
+                : null)
           : IconButton(
               tooltip: 'Düzenle',
               onPressed: onTap,
@@ -362,33 +390,35 @@ class _Kisayollar extends StatelessWidget {
       (Symbols.bar_chart, 'İstatistik', '/istatistik'),
       (Symbols.bedtime, 'Uyku', '/uyku'),
     ];
-    return LayoutBuilder(builder: (context, k) {
-      final genislik = (k.maxWidth - 8 * 4) / 5;
-      return Row(
-        children: [
-          for (final (i, e) in liste.indexed) ...[
-            if (i > 0) const SizedBox(width: 8),
-            SizedBox(
-              width: genislik,
-              child: Kutu(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                onTap: () => context.push(e.$3),
-                child: Column(
-                  children: [
-                    Icon(e.$1, color: context.renk.secondary),
-                    const SizedBox(height: 6),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(e.$2, style: context.yazi.labelMedium),
-                    ),
-                  ],
+    return LayoutBuilder(
+      builder: (context, k) {
+        final genislik = (k.maxWidth - 8 * 4) / 5;
+        return Row(
+          children: [
+            for (final (i, e) in liste.indexed) ...[
+              if (i > 0) const SizedBox(width: 8),
+              SizedBox(
+                width: genislik,
+                child: Kutu(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  onTap: () => context.push(e.$3),
+                  child: Column(
+                    children: [
+                      Icon(e.$1, color: context.renk.secondary),
+                      const SizedBox(height: 6),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(e.$2, style: context.yazi.labelMedium),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
-        ],
-      );
-    });
+        );
+      },
+    );
   }
 }
 
@@ -404,9 +434,11 @@ class _OdakButonu extends ConsumerWidget {
       child: FilledButton.icon(
         onPressed: () => context.push('/odak'),
         icon: Icon(aktif ? Symbols.timer : Symbols.play_arrow, fill: 1),
-        label: Text(aktif
-            ? (odak.kaydedildi ? 'Mola sürüyor' : 'Odak sürüyor · devam et')
-            : 'Odak seansı başlat'),
+        label: Text(
+          aktif
+              ? (odak.kaydedildi ? 'Mola sürüyor' : 'Odak sürüyor · devam et')
+              : 'Odak seansı başlat',
+        ),
         style: FilledButton.styleFrom(
           backgroundColor: Renkler.mavi,
           foregroundColor: Colors.white,

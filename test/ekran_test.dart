@@ -9,13 +9,19 @@ import 'package:kizilelma/veri/veritabani.dart';
 
 /// Uygulamayı bellek içi veritabanıyla açar.
 Future<Veritabani> uygulamayiAc(WidgetTester t) async {
-  final db = Veritabani(DatabaseConnection(NativeDatabase.memory(),
-      closeStreamsSynchronously: true));
+  final db = Veritabani(
+    DatabaseConnection(
+      NativeDatabase.memory(),
+      closeStreamsSynchronously: true,
+    ),
+  );
   await t.binding.setSurfaceSize(const Size(390, 844));
-  await t.pumpWidget(ProviderScope(
-    overrides: [veritabaniProvider.overrideWithValue(db)],
-    child: const KizilelmaUygulamasi(),
-  ));
+  await t.pumpWidget(
+    ProviderScope(
+      overrides: [veritabaniProvider.overrideWithValue(db)],
+      child: const KizilelmaUygulamasi(),
+    ),
+  );
   await t.pump(const Duration(milliseconds: 800));
   await t.pump(const Duration(milliseconds: 800));
   return db;
@@ -32,8 +38,11 @@ void main() {
     final db = await uygulamayiAc(t);
     expect(find.text('Bugün'), findsOneWidget);
     expect(find.textContaining("YKS'ye kalan"), findsOneWidget);
-    await t.scrollUntilVisible(find.text('Odak seansı başlat'), 300,
-        scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(
+      find.text('Odak seansı başlat'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Odak seansı başlat'), findsOneWidget);
     await kapat(t, db);
   });

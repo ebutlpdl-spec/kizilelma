@@ -39,25 +39,38 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (_, _, kabuk) => AnaKabuk(kabuk: kabuk),
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/ana', builder: (_, _) => const AnaSayfa()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/takvim', builder: (_, _) => const TakvimEkrani()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/defterler', builder: (_, _) => const DefterlerEkrani()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/oda', builder: (_, _) => const OdaEkrani()),
-          ]),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/ana', builder: (_, _) => const AnaSayfa()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/takvim', builder: (_, _) => const TakvimEkrani()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/defterler',
+                builder: (_, _) => const DefterlerEkrani(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/oda', builder: (_, _) => const OdaEkrani()),
+            ],
+          ),
         ],
       ),
       GoRoute(
         path: '/soru',
         parentNavigatorKey: _kokAnahtar,
         pageBuilder: (_, _) => const MaterialPage(
-            fullscreenDialog: true, child: SoruKaydiEkrani()),
+          fullscreenDialog: true,
+          child: SoruKaydiEkrani(),
+        ),
       ),
       GoRoute(path: '/odak', builder: (_, _) => const OdakEkrani()),
       GoRoute(path: '/programlar', builder: (_, _) => const ProgramlarEkrani()),
@@ -66,6 +79,10 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
         builder: (_, d) => DefterKaydiEkrani(
           defter: d.uri.queryParameters['defter'] ?? 'yanlislar',
           id: d.uri.queryParameters['id'],
+          alan: d.uri.queryParameters['alan'],
+          ders: d.uri.queryParameters['ders'],
+          konu: d.uri.queryParameters['konu'],
+          kaynakId: d.uri.queryParameters['kaynak'],
         ),
       ),
       GoRoute(path: '/tekrar', builder: (_, _) => const TekrarEkrani()),
@@ -80,6 +97,8 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
         builder: (_, d) => DenemeEkleEkrani(
           tur: d.uri.queryParameters['tur'] ?? 'genel',
           alan: d.uri.queryParameters['alan'] ?? 'TYT',
+          id: d.uri.queryParameters['id'],
+          ders: d.uri.queryParameters['ders'],
         ),
       ),
       GoRoute(path: '/konular', builder: (_, _) => const KonularEkrani()),

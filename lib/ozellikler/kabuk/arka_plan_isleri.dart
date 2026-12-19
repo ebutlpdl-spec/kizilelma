@@ -34,18 +34,24 @@ class _ArkaPlanIsleriState extends ConsumerState<ArkaPlanIsleri> {
   void initState() {
     super.initState();
     final b = BildirimServisi.ornek;
-    _abonelikler.add(b.eylemler.stream.listen((y) {
-      if (y.actionId == 'kalktim' || y.payload == 'sabah_alarmi') {
-        kalktimKaydet(ref.read(veritabaniProvider));
-      }
-    }));
-    _abonelikler.add(b.webUyari.stream.listen((u) {
-      final c = mesajAnahtari.currentState;
-      c?.showSnackBar(SnackBar(
-        content: Text('${u.$1}: ${u.$2}'),
-        duration: const Duration(seconds: 8),
-      ));
-    }));
+    _abonelikler.add(
+      b.eylemler.stream.listen((y) {
+        if (y.actionId == 'kalktim' || y.payload == 'sabah_alarmi') {
+          kalktimKaydet(ref.read(veritabaniProvider));
+        }
+      }),
+    );
+    _abonelikler.add(
+      b.webUyari.stream.listen((u) {
+        final c = mesajAnahtari.currentState;
+        c?.showSnackBar(
+          SnackBar(
+            content: Text('${u.$1}: ${u.$2}'),
+            duration: const Duration(seconds: 8),
+          ),
+        );
+      }),
+    );
     _dinleyici = AppLifecycleListener(onResume: _aktar);
     WidgetsBinding.instance.addPostFrameCallback((_) => _aktar());
   }

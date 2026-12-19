@@ -11,8 +11,10 @@ import '../../veri/saglayicilar.dart';
 import '../../veri/veritabani.dart';
 
 /// Bir günün görevleri (saate göre).
-final gunGorevleriProvider =
-    StreamProvider.family<List<Gorev>, String>((ref, gun) {
+final gunGorevleriProvider = StreamProvider.family<List<Gorev>, String>((
+  ref,
+  gun,
+) {
   final db = ref.watch(veritabaniProvider);
   return (db.select(db.gorevler)
         ..where((t) => t.tarih.equals(gun) & t.silindi.equals(false))
@@ -24,24 +26,31 @@ final gunGorevleriProvider =
 });
 
 /// Bir tarih aralığındaki görevlerin gün gün durumu: (toplam, yapılan).
-final aralikDurumuProvider = StreamProvider.family<
-    Map<String, (int, int)>, (String, String)>((ref, aralik) {
-  final db = ref.watch(veritabaniProvider);
-  return db
-      .customSelect(
-        'SELECT tarih, COUNT(*) AS toplam, SUM(yapildi) AS yapilan '
-        'FROM gorevler WHERE silindi = 0 AND tarih >= ? AND tarih <= ? '
-        'GROUP BY tarih',
-        variables: [Variable(aralik.$1), Variable(aralik.$2)],
-        readsFrom: {db.gorevler},
-      )
-      .watch()
-      .map((s) => {
-            for (final r in s)
-              r.read<String>('tarih'):
-                  (r.read<int>('toplam'), r.read<int?>('yapilan') ?? 0),
-          });
-});
+final aralikDurumuProvider =
+    StreamProvider.family<Map<String, (int, int)>, (String, String)>((
+      ref,
+      aralik,
+    ) {
+      final db = ref.watch(veritabaniProvider);
+      return db
+          .customSelect(
+            'SELECT tarih, COUNT(*) AS toplam, SUM(yapildi) AS yapilan '
+            'FROM gorevler WHERE silindi = 0 AND tarih >= ? AND tarih <= ? '
+            'GROUP BY tarih',
+            variables: [Variable(aralik.$1), Variable(aralik.$2)],
+            readsFrom: {db.gorevler},
+          )
+          .watch()
+          .map(
+            (s) => {
+              for (final r in s)
+                r.read<String>('tarih'): (
+                  r.read<int>('toplam'),
+                  r.read<int?>('yapilan') ?? 0,
+                ),
+            },
+          );
+    });
 
 extension GorevIslemleri on Veritabani {
   Future<void> gorevKaydet(GorevlerCompanion g) async {
@@ -52,8 +61,9 @@ extension GorevIslemleri on Veritabani {
       kirli: const Value(true),
     );
     await into(gorevler).insertOnConflictUpdate(satir);
-    final kayit =
-        await (select(gorevler)..where((t) => t.id.equals(id))).getSingle();
+    final kayit = await (select(
+      gorevler,
+    )..where((t) => t.id.equals(id))).getSingle();
     await gorevBildirimiKur(kayit);
   }
 
@@ -81,20 +91,23 @@ extension GorevIslemleri on Veritabani {
 
   /// Otomatik aktarma: geçmiş günlerde yapılmamış görevleri bugüne taşır.
   Future<int> gorevleriAktar(String bugun) async {
-    final eski = await (select(gorevler)
-          ..where((t) =>
-              t.silindi.equals(false) &
-              t.yapildi.equals(false) &
-              t.tarih.isSmallerThanValue(bugun)))
-        .get();
-    final liste = aktarilacaklar(
-      [
-        for (final g in eski)
-          AktarmaGirdisi(
-              id: g.id, tarih: g.tarih, yapildi: g.yapildi, ilkTarih: g.ilkTarih),
-      ],
-      bugun,
-    );
+    final eski =
+        await (select(gorevler)..where(
+              (t) =>
+                  t.silindi.equals(false) &
+                  t.yapildi.equals(false) &
+                  t.tarih.isSmallerThanValue(bugun),
+            ))
+            .get();
+    final liste = aktarilacaklar([
+      for (final g in eski)
+        AktarmaGirdisi(
+          id: g.id,
+          tarih: g.tarih,
+          yapildi: g.yapildi,
+          ilkTarih: g.ilkTarih,
+        ),
+    ], bugun);
     await transaction(() async {
       for (final a in liste) {
         await (update(gorevler)..where((t) => t.id.equals(a.id))).write(
@@ -108,8 +121,9 @@ extension GorevIslemleri on Veritabani {
       }
     });
     for (final a in liste) {
-      final g = await (select(gorevler)..where((t) => t.id.equals(a.id)))
-          .getSingle();
+      final g = await (select(
+        gorevler,
+      )..where((t) => t.id.equals(a.id))).getSingle();
       await gorevBildirimiKur(g);
     }
     return liste.length;
@@ -124,24 +138,28 @@ extension GorevIslemleri on Veritabani {
         .map(int.parse)
         .toSet();
     var sayi = 0;
-    for (var gun = baslangic;
-        gun.compareTo(bitis) <= 0;
-        gun = gunEkle(gun, 1)) {
+    for (
+      var gun = baslangic;
+      gun.compareTo(bitis) <= 0;
+      gun = gunEkle(gun, 1)
+    ) {
       final hg = haftaGunu(gun);
       for (final m in gorevlerListesi) {
         final ozelGun = m['gun'] as int?;
         final uygun = s.tur == 'haftalik' ? ozelGun == hg : gunler.contains(hg);
         if (!uygun) continue;
-        await gorevKaydet(GorevlerCompanion.insert(
-          id: yeniId(),
-          guncellendi: simdi(),
-          baslik: m['baslik'] as String,
-          ders: Value(m['ders'] as String?),
-          tarih: gun,
-          saatDk: Value(m['saatDk'] as int?),
-          sureDk: Value(m['sureDk'] as int?),
-          sablonId: Value(s.id),
-        ));
+        await gorevKaydet(
+          GorevlerCompanion.insert(
+            id: yeniId(),
+            guncellendi: simdi(),
+            baslik: m['baslik'] as String,
+            ders: Value(m['ders'] as String?),
+            tarih: gun,
+            saatDk: Value(m['saatDk'] as int?),
+            sureDk: Value(m['sureDk'] as int?),
+            sablonId: Value(s.id),
+          ),
+        );
         sayi++;
       }
     }

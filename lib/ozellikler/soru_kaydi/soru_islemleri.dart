@@ -6,8 +6,10 @@ import '../../veri/saglayicilar.dart';
 import '../../veri/veritabani.dart';
 
 /// Bir günün soru kayıtları (yeniden eskiye).
-final gunSorulariProvider =
-    StreamProvider.family<List<SoruKaydi>, String>((ref, gun) {
+final gunSorulariProvider = StreamProvider.family<List<SoruKaydi>, String>((
+  ref,
+  gun,
+) {
   final db = ref.watch(veritabaniProvider);
   return (db.select(db.soruKayitlari)
         ..where((t) => t.gun.equals(gun) & t.silindi.equals(false))
@@ -18,8 +20,9 @@ final gunSorulariProvider =
 /// Tüm soru kayıtları (istatistik ve kaynak dökümü için).
 final tumSorularProvider = StreamProvider<List<SoruKaydi>>((ref) {
   final db = ref.watch(veritabaniProvider);
-  return (db.select(db.soruKayitlari)..where((t) => t.silindi.equals(false)))
-      .watch();
+  return (db.select(
+    db.soruKayitlari,
+  )..where((t) => t.silindi.equals(false))).watch();
 });
 
 extension SoruIslemleri on Veritabani {

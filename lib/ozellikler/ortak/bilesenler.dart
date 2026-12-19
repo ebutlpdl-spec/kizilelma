@@ -38,14 +38,14 @@ class Baslik extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-        child: Row(
-          children: [
-            Expanded(child: Text(metin, style: context.yazi.titleMedium)),
-            ?sag,
-          ],
-        ),
-      );
+    padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+    child: Row(
+      children: [
+        Expanded(child: Text(metin, style: context.yazi.titleMedium)),
+        ?sag,
+      ],
+    ),
+  );
 }
 
 /// Boş ekran: "Henüz kayıt yok" ve ne yapılacağı.
@@ -64,22 +64,29 @@ class BosDurum extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(ikon, size: 40, color: context.renk.onSurfaceVariant),
-            const SizedBox(height: 12),
-            Text(baslik, style: context.yazi.titleMedium, textAlign: TextAlign.center),
-            const SizedBox(height: 6),
-            Text(aciklama,
-                textAlign: TextAlign.center,
-                style: context.yazi.bodyMedium
-                    ?.copyWith(color: context.renk.onSurfaceVariant)),
-            if (buton != null) ...[const SizedBox(height: 16), buton!],
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(ikon, size: 40, color: context.renk.onSurfaceVariant),
+        const SizedBox(height: 12),
+        Text(
+          baslik,
+          style: context.yazi.titleMedium,
+          textAlign: TextAlign.center,
         ),
-      );
+        const SizedBox(height: 6),
+        Text(
+          aciklama,
+          textAlign: TextAlign.center,
+          style: context.yazi.bodyMedium?.copyWith(
+            color: context.renk.onSurfaceVariant,
+          ),
+        ),
+        if (buton != null) ...[const SizedBox(height: 16), buton!],
+      ],
+    ),
+  );
 }
 
 /// Eksi / artı ile sayı girme.
@@ -112,9 +119,11 @@ class SayiGirici extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Text(etiket,
-              style: (buyuk ? context.yazi.titleMedium : context.yazi.bodyLarge)
-                  ?.copyWith(color: renk != null ? r : null)),
+          child: Text(
+            etiket,
+            style: (buyuk ? context.yazi.titleMedium : context.yazi.bodyLarge)
+                ?.copyWith(color: renk != null ? r : null),
+          ),
         ),
         IconButton.outlined(
           tooltip: '$etiket azalt',
@@ -128,8 +137,9 @@ class SayiGirici extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 1,
             softWrap: false,
-            style: (buyuk ? context.yazi.headlineMedium : context.yazi.titleMedium)
-                ?.copyWith(fontFamily: 'SpaceGrotesk'),
+            style:
+                (buyuk ? context.yazi.headlineMedium : context.yazi.titleMedium)
+                    ?.copyWith(fontFamily: 'SpaceGrotesk'),
           ),
         ),
         IconButton.outlined(
@@ -160,17 +170,17 @@ class Halka extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-        dimension: boyut,
-        child: CustomPaint(
-          painter: _HalkaBoyaci(
-            oran: oran.clamp(0, 1).toDouble(),
-            kalinlik: kalinlik,
-            renk: renk ?? context.renk.secondary,
-            iz: context.renk.outline,
-          ),
-          child: Center(child: child),
-        ),
-      );
+    dimension: boyut,
+    child: CustomPaint(
+      painter: _HalkaBoyaci(
+        oran: oran.clamp(0, 1).toDouble(),
+        kalinlik: kalinlik,
+        renk: renk ?? context.renk.secondary,
+        iz: context.renk.outline,
+      ),
+      child: Center(child: child),
+    ),
+  );
 }
 
 class _HalkaBoyaci extends CustomPainter {
@@ -187,15 +197,25 @@ class _HalkaBoyaci extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final r = Rect.fromLTWH(kalinlik / 2, kalinlik / 2,
-        size.width - kalinlik, size.height - kalinlik);
+    final r = Rect.fromLTWH(
+      kalinlik / 2,
+      kalinlik / 2,
+      size.width - kalinlik,
+      size.height - kalinlik,
+    );
     final p = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = kalinlik
       ..strokeCap = StrokeCap.round;
     canvas.drawArc(r, 0, math.pi * 2, false, p..color = iz);
     if (oran > 0) {
-      canvas.drawArc(r, -math.pi / 2, math.pi * 2 * oran, false, p..color = renk);
+      canvas.drawArc(
+        r,
+        -math.pi / 2,
+        math.pi * 2 * oran,
+        false,
+        p..color = renk,
+      );
     }
   }
 
@@ -212,15 +232,21 @@ class Etiket extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: renk.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(metin,
-            style: context.yazi.labelSmall?.copyWith(
-                color: context.koyuMu ? Color.lerp(renk, Colors.white, 0.35) : renk)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: renk.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Text(
+      metin,
+      style: context.yazi.labelSmall?.copyWith(
+        color: context.koyuMu
+            ? Color.lerp(renk, Colors.white, 0.35)
+            // Açık zeminde 4.5:1 kontrast için koyulaştır.
+            : Color.lerp(renk, Colors.black, 0.3),
+      ),
+    ),
+  );
 }
 
 /// Yatay kaydırılan seçim çipleri.
@@ -239,21 +265,21 @@ class SecimCipleri<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 48,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: secenekler.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (_, i) {
-            final s = secenekler[i];
-            return ChoiceChip(
-              label: Text(yazi(s)),
-              selected: s == secili,
-              onSelected: (_) => secildi(s),
-            );
-          },
-        ),
-      );
+    height: 48,
+    child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      itemCount: secenekler.length,
+      separatorBuilder: (_, _) => const SizedBox(width: 8),
+      itemBuilder: (_, i) {
+        final s = secenekler[i];
+        return ChoiceChip(
+          label: Text(yazi(s)),
+          selected: s == secili,
+          onSelected: (_) => secildi(s),
+        );
+      },
+    ),
+  );
 }
 
 /// Kısa bilgi mesajı.
@@ -264,16 +290,26 @@ void bilgiVer(BuildContext context, String mesaj) {
 }
 
 /// Onay penceresi.
-Future<bool> onayIste(BuildContext context, String baslik, String metin,
-    {String evet = 'Sil'}) async {
+Future<bool> onayIste(
+  BuildContext context,
+  String baslik,
+  String metin, {
+  String evet = 'Sil',
+}) async {
   final s = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       title: Text(baslik),
       content: Text(metin),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(evet)),
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: const Text('Vazgeç'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(evet),
+        ),
       ],
     ),
   );

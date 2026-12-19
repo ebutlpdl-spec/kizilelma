@@ -37,17 +37,16 @@ class OdakHesap {
     bool disariTemizle = false,
     DateTime? duraklatildi,
     bool duraklatmaTemizle = false,
-  }) =>
-      OdakHesap(
-        baslangic: baslangic,
-        planSn: planSn,
-        haricSn: haricSn ?? this.haricSn,
-        cikisSayisi: cikisSayisi ?? this.cikisSayisi,
-        disaridanBeri:
-            disariTemizle ? null : (disaridanBeri ?? this.disaridanBeri),
-        duraklatildi:
-            duraklatmaTemizle ? null : (duraklatildi ?? this.duraklatildi),
-      );
+  }) => OdakHesap(
+    baslangic: baslangic,
+    planSn: planSn,
+    haricSn: haricSn ?? this.haricSn,
+    cikisSayisi: cikisSayisi ?? this.cikisSayisi,
+    disaridanBeri: disariTemizle ? null : (disaridanBeri ?? this.disaridanBeri),
+    duraklatildi: duraklatmaTemizle
+        ? null
+        : (duraklatildi ?? this.duraklatildi),
+  );
 
   /// Şu ana kadar ölçülen süre (saniye). Dışarıdaki ve duraklatılmış süre
   /// sayılmaz; plan süresini aşmaz.
@@ -76,7 +75,10 @@ class OdakHesap {
   OdakHesap devamEt(DateTime simdi) {
     if (!duraklatilmis) return this;
     final ek = simdi.difference(duraklatildi!).inSeconds;
-    return _kopya(haricSn: haricSn + (ek < 0 ? 0 : ek), duraklatmaTemizle: true);
+    return _kopya(
+      haricSn: haricSn + (ek < 0 ? 0 : ek),
+      duraklatmaTemizle: true,
+    );
   }
 
   /// Uygulama arka plana geçti. Kilit mi uygulama değişimi mi, dönüşte belli olur.
@@ -111,26 +113,26 @@ class OdakHesap {
   }
 
   Map<String, Object?> toJson() => {
-        'baslangic': baslangic.toUtc().toIso8601String(),
-        'planSn': planSn,
-        'haricSn': haricSn,
-        'cikisSayisi': cikisSayisi,
-        'disaridanBeri': disaridanBeri?.toUtc().toIso8601String(),
-        'duraklatildi': duraklatildi?.toUtc().toIso8601String(),
-      };
+    'baslangic': baslangic.toUtc().toIso8601String(),
+    'planSn': planSn,
+    'haricSn': haricSn,
+    'cikisSayisi': cikisSayisi,
+    'disaridanBeri': disaridanBeri?.toUtc().toIso8601String(),
+    'duraklatildi': duraklatildi?.toUtc().toIso8601String(),
+  };
 
   factory OdakHesap.fromJson(Map<String, Object?> j) => OdakHesap(
-        baslangic: DateTime.parse(j['baslangic']! as String),
-        planSn: j['planSn']! as int,
-        haricSn: (j['haricSn'] as int?) ?? 0,
-        cikisSayisi: (j['cikisSayisi'] as int?) ?? 0,
-        disaridanBeri: j['disaridanBeri'] == null
-            ? null
-            : DateTime.parse(j['disaridanBeri']! as String),
-        duraklatildi: j['duraklatildi'] == null
-            ? null
-            : DateTime.parse(j['duraklatildi']! as String),
-      );
+    baslangic: DateTime.parse(j['baslangic']! as String),
+    planSn: j['planSn']! as int,
+    haricSn: (j['haricSn'] as int?) ?? 0,
+    cikisSayisi: (j['cikisSayisi'] as int?) ?? 0,
+    disaridanBeri: j['disaridanBeri'] == null
+        ? null
+        : DateTime.parse(j['disaridanBeri']! as String),
+    duraklatildi: j['duraklatildi'] == null
+        ? null
+        : DateTime.parse(j['duraklatildi']! as String),
+  );
 }
 
 /// Arka plana geçiş ekran kilidinden mi? Ekranın kapandığı an, uygulamanın

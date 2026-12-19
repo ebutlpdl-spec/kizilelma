@@ -119,7 +119,10 @@ void main() {
         bugun: '2027-01-03',
         calismaBaslangici: '2026-12-25',
         calismaTamamGunler: {
-          '2026-12-25', '2026-12-26', '2026-12-30', '2027-01-02',
+          '2026-12-25',
+          '2026-12-26',
+          '2026-12-30',
+          '2027-01-02',
         },
         uykuBaslangici: null,
         uykuTamamGunler: {},
@@ -192,7 +195,11 @@ void main() {
         AktarmaGirdisi(id: 'b', tarih: '2026-12-18', yapildi: true),
         AktarmaGirdisi(id: 'c', tarih: '2026-12-19', yapildi: false),
         AktarmaGirdisi(
-            id: 'd', tarih: '2026-12-17', yapildi: false, ilkTarih: '2026-12-15'),
+          id: 'd',
+          tarih: '2026-12-17',
+          yapildi: false,
+          ilkTarih: '2026-12-15',
+        ),
       ], '2026-12-19');
       expect(a.map((e) => e.id), ['a', 'd']);
       expect(a[0].yeniTarih, '2026-12-19');
@@ -207,7 +214,10 @@ void main() {
     });
     test('Etiket', () {
       expect(aktarmaEtiketi('2026-12-19', '2026-12-18'), 'dünden aktarıldı');
-      expect(aktarmaEtiketi('2026-12-19', '2026-12-16'), '3 gün önceden aktarıldı');
+      expect(
+        aktarmaEtiketi('2026-12-19', '2026-12-16'),
+        '3 gün önceden aktarıldı',
+      );
       expect(aktarmaEtiketi('2026-12-19', null), isNull);
     });
   });
@@ -271,8 +281,11 @@ void main() {
     test('Web: sayfa görünmezken süre sayılmaz ama çıkış yazılmaz', () {
       var h = yeni();
       h = h.arkaPlanaGecti(t0.add(const Duration(minutes: 5)));
-      h = h.onPlanaDondu(t0.add(const Duration(minutes: 9)),
-          kilitti: false, cikisSayilir: false);
+      h = h.onPlanaDondu(
+        t0.add(const Duration(minutes: 9)),
+        kilitti: false,
+        cikisSayilir: false,
+      );
       expect(h.cikisSayisi, 0);
       expect(h.olculenSn(t0.add(const Duration(minutes: 9))), 5 * 60);
     });

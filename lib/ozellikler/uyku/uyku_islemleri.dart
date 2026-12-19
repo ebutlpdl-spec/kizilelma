@@ -12,11 +12,12 @@ import '../../veri/veritabani.dart';
 
 /// Açık (kalkış girilmemiş) son uyku kaydı; 18 saatten eskiyse yok sayılır.
 Future<UykuKaydi?> acikUykuKaydi(Veritabani db) async {
-  final s = await (db.select(db.uykuKayitlari)
-        ..where((t) => t.silindi.equals(false) & t.kalkis.isNull())
-        ..orderBy([(t) => OrderingTerm.desc(t.yatis)])
-        ..limit(1))
-      .getSingleOrNull();
+  final s =
+      await (db.select(db.uykuKayitlari)
+            ..where((t) => t.silindi.equals(false) & t.kalkis.isNull())
+            ..orderBy([(t) => OrderingTerm.desc(t.yatis)])
+            ..limit(1))
+          .getSingleOrNull();
   if (s == null) return null;
   if (DateTime.now().difference(s.yatis).inHours > 18) return null;
   return s;
@@ -27,18 +28,25 @@ Future<void> yatiyorum(Veritabani db) async {
   final simdiAn = simdi();
   final acik = await acikUykuKaydi(db);
   if (acik != null) {
-    await (db.update(db.uykuKayitlari)..where((t) => t.id.equals(acik.id)))
-        .write(UykuKayitlariCompanion(
-      yatis: Value(simdiAn),
-      guncellendi: Value(simdiAn),
-      kirli: const Value(true),
-    ));
+    await (db.update(
+      db.uykuKayitlari,
+    )..where((t) => t.id.equals(acik.id))).write(
+      UykuKayitlariCompanion(
+        yatis: Value(simdiAn),
+        guncellendi: Value(simdiAn),
+        kirli: const Value(true),
+      ),
+    );
   } else {
-    await db.into(db.uykuKayitlari).insert(UykuKayitlariCompanion.insert(
-          id: yeniId(),
-          guncellendi: simdiAn,
-          yatis: simdiAn,
-        ));
+    await db
+        .into(db.uykuKayitlari)
+        .insert(
+          UykuKayitlariCompanion.insert(
+            id: yeniId(),
+            guncellendi: simdiAn,
+            yatis: simdiAn,
+          ),
+        );
   }
   final alarm = await db.ayarOku(AyarAnahtari.sabahAlarmi) == '1';
   if (alarm && !kIsWeb) await sabahAlarmiKur(db);
@@ -50,13 +58,14 @@ Future<bool> kalktimKaydet(Veritabani db) async {
   final acik = await acikUykuKaydi(db);
   if (acik == null) return false;
   final an = simdi();
-  await (db.update(db.uykuKayitlari)..where((t) => t.id.equals(acik.id)))
-      .write(UykuKayitlariCompanion(
-    kalkis: Value(an),
-    gece: Value(geceAnahtari(an)),
-    guncellendi: Value(an),
-    kirli: const Value(true),
-  ));
+  await (db.update(db.uykuKayitlari)..where((t) => t.id.equals(acik.id))).write(
+    UykuKayitlariCompanion(
+      kalkis: Value(an),
+      gece: Value(geceAnahtari(an)),
+      guncellendi: Value(an),
+      kirli: const Value(true),
+    ),
+  );
   return true;
 }
 
@@ -75,13 +84,18 @@ Future<void> sabahAlarmiKur(Veritabani db) async {
   await BildirimServisi.ornek.zamanla(
     no: BildirimNo.sabahAlarmi,
     baslik: 'Günaydın',
-    govde: 'Saat ${dakikaSaatYaz(kalkisDk)}. "Kalktım"a dokununca kalkış saatin kaydedilir.',
+    govde:
+        'Saat ${dakikaSaatYaz(kalkisDk)}. "Kalktım"a dokununca kalkış saatin kaydedilir.',
     an: an,
     kanal: BildirimKanali.alarm,
     yuk: 'sabah_alarmi',
     eylem: const [
-      AndroidNotificationAction('kalktim', 'Kalktım',
-          showsUserInterface: true, cancelNotification: true),
+      AndroidNotificationAction(
+        'kalktim',
+        'Kalktım',
+        showsUserInterface: true,
+        cancelNotification: true,
+      ),
     ],
   );
 }

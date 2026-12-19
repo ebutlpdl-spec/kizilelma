@@ -83,8 +83,12 @@ class AyarDegerleri {
 
 final ayarlarProvider = StreamProvider<AyarDegerleri>((ref) {
   final db = ref.watch(veritabaniProvider);
-  return db.select(db.ayarlar).watch().map(
-        (satirlar) => AyarDegerleri({for (final s in satirlar) s.anahtar: s.deger}),
+  return db
+      .select(db.ayarlar)
+      .watch()
+      .map(
+        (satirlar) =>
+            AyarDegerleri({for (final s in satirlar) s.anahtar: s.deger}),
       );
 });
 
@@ -95,19 +99,22 @@ final ayarProvider = Provider<AyarDegerleri>(
 
 extension AyarYazma on Veritabani {
   Future<void> ayarYaz(String anahtar, String deger) =>
-      into(ayarlar).insertOnConflictUpdate(AyarlarCompanion.insert(
-        anahtar: anahtar,
-        deger: deger,
-        guncellendi: simdi(),
-        kirli: const Value(true),
-      ));
+      into(ayarlar).insertOnConflictUpdate(
+        AyarlarCompanion.insert(
+          anahtar: anahtar,
+          deger: deger,
+          guncellendi: simdi(),
+          kirli: const Value(true),
+        ),
+      );
 
   Future<void> ayarBayrak(String anahtar, bool deger) =>
       ayarYaz(anahtar, deger ? '1' : '0');
 
   Future<String?> ayarOku(String anahtar) async {
-    final s = await (select(ayarlar)..where((t) => t.anahtar.equals(anahtar)))
-        .getSingleOrNull();
+    final s = await (select(
+      ayarlar,
+    )..where((t) => t.anahtar.equals(anahtar))).getSingleOrNull();
     return s?.deger;
   }
 

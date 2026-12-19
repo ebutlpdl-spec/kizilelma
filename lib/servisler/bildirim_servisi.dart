@@ -59,7 +59,10 @@ class BildirimServisi {
       final yanit = acilis?.notificationResponse;
       if (acilis?.didNotificationLaunchApp == true && yanit != null) {
         // Uygulama bildirimle açıldıysa dinleyiciler kurulduktan sonra ilet.
-        Future<void>.delayed(const Duration(seconds: 1), () => eylemler.add(yanit));
+        Future<void>.delayed(
+          const Duration(seconds: 1),
+          () => eylemler.add(yanit),
+        );
       }
       _hazir = true;
     } catch (e) {
@@ -67,31 +70,41 @@ class BildirimServisi {
     }
   }
 
-  bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  bool get _android =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   bool get _ios => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   /// İzin ister. Web'de sadece bir butona basıldıktan sonra çağrılmalı.
   Future<bool> izinIste({bool kesinAlarm = false}) async {
     try {
       if (_android) {
-        final a = _eklenti.resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+        final a = _eklenti
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
         final izin = await a?.requestNotificationsPermission() ?? false;
-        if (kesinAlarm && (await a?.canScheduleExactNotifications() ?? true) == false) {
+        if (kesinAlarm &&
+            (await a?.canScheduleExactNotifications() ?? true) == false) {
           await a?.requestExactAlarmsPermission();
         }
         return izin;
       }
       if (_ios) {
-        final i = _eklenti.resolvePlatformSpecificImplementation<
-            IOSFlutterLocalNotificationsPlugin>();
+        final i = _eklenti
+            .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin
+            >();
         return await i?.requestPermissions(alert: true, sound: true) ?? false;
       }
       if (kIsWeb) {
-        final w = _eklenti.resolvePlatformSpecificImplementation<
-            WebFlutterLocalNotificationsPlugin>();
+        final w = _eklenti
+            .resolvePlatformSpecificImplementation<
+              WebFlutterLocalNotificationsPlugin
+            >();
         if (w == null) return false;
-        if (w.permissionStatus == WebNotificationPermission.granted) return true;
+        if (w.permissionStatus == WebNotificationPermission.granted) {
+          return true;
+        }
         return await w.requestNotificationsPermission() ?? false;
       }
     } catch (e) {
@@ -100,12 +113,16 @@ class BildirimServisi {
     return false;
   }
 
-  NotificationDetails _ayrinti(BildirimKanali kanal, {List<AndroidNotificationAction>? eylem}) {
+  NotificationDetails _ayrinti(
+    BildirimKanali kanal, {
+    List<AndroidNotificationAction>? eylem,
+  }) {
     switch (kanal) {
       case BildirimKanali.odak:
         return NotificationDetails(
           android: AndroidNotificationDetails(
-            'odak', 'Odak modu',
+            'odak',
+            'Odak modu',
             channelDescription: 'Odak ve mola bittiğinde',
             importance: Importance.high,
             priority: Priority.high,
@@ -114,12 +131,14 @@ class BildirimServisi {
             color: const Color(0xFFE5383B),
           ),
           iOS: const DarwinNotificationDetails(
-              interruptionLevel: InterruptionLevel.timeSensitive),
+            interruptionLevel: InterruptionLevel.timeSensitive,
+          ),
         );
       case BildirimKanali.hatirlatici:
         return const NotificationDetails(
           android: AndroidNotificationDetails(
-            'hatirlatici', 'Görev hatırlatıcıları',
+            'hatirlatici',
+            'Görev hatırlatıcıları',
             channelDescription: 'Takvimdeki görevler',
             importance: Importance.high,
             priority: Priority.high,
@@ -131,20 +150,24 @@ class BildirimServisi {
       case BildirimKanali.alarm:
         return NotificationDetails(
           android: AndroidNotificationDetails(
-            'alarm', 'Alarmlar',
+            'alarm',
+            'Alarmlar',
             channelDescription: 'Görev alarmları ve sabah alarmı',
             importance: Importance.max,
             priority: Priority.max,
             category: AndroidNotificationCategory.alarm,
             fullScreenIntent: true,
             audioAttributesUsage: AudioAttributesUsage.alarm,
-            additionalFlags: Int32List.fromList([4]), // FLAG_INSISTENT: kapatılana kadar çalar
+            additionalFlags: Int32List.fromList([
+              4,
+            ]), // FLAG_INSISTENT: kapatılana kadar çalar
             vibrationPattern: Int64List.fromList([0, 800, 400, 800, 400, 800]),
             actions: eylem,
             color: const Color(0xFFE5383B),
           ),
           iOS: const DarwinNotificationDetails(
-              interruptionLevel: InterruptionLevel.timeSensitive),
+            interruptionLevel: InterruptionLevel.timeSensitive,
+          ),
         );
     }
   }
@@ -173,8 +196,10 @@ class BildirimServisi {
     try {
       AndroidScheduleMode kip = AndroidScheduleMode.exactAllowWhileIdle;
       if (_android) {
-        final a = _eklenti.resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+        final a = _eklenti
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
         final kesin = await a?.canScheduleExactNotifications() ?? false;
         if (kanal == BildirimKanali.alarm && kesin) {
           kip = AndroidScheduleMode.alarmClock;

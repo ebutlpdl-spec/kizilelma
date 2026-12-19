@@ -25,11 +25,13 @@ const birimler = {'sayfa': 'Sayfa', 'test': 'Test', 'unite': 'Ünite'};
 extension KaynakIslemleri on Veritabani {
   Future<String> kaynakKaydet(KaynaklarCompanion k) async {
     final id = k.id.present ? k.id.value : yeniId();
-    await into(kaynaklar).insertOnConflictUpdate(k.copyWith(
-      id: Value(id),
-      guncellendi: Value(simdi()),
-      kirli: const Value(true),
-    ));
+    await into(kaynaklar).insertOnConflictUpdate(
+      k.copyWith(
+        id: Value(id),
+        guncellendi: Value(simdi()),
+        kirli: const Value(true),
+      ),
+    );
     return id;
   }
 

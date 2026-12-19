@@ -94,19 +94,20 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
     await db.ayarYaz(AyarAnahtari.sonDers, _ders!);
     await db.ayarYaz(AyarAnahtari.sonKonu, _konu ?? '');
     await db.ayarYaz(AyarAnahtari.sonKaynak, _kaynakId ?? '');
-    return (db.select(db.soruKayitlari)..where((t) => t.id.equals(kayit.id.value)))
-        .getSingle();
+    return (db.select(
+      db.soruKayitlari,
+    )..where((t) => t.id.equals(kayit.id.value))).getSingle();
   }
 
   void _sifirla() => setState(() {
-        _dogru = 0;
-        _yanlis = 0;
-        _bos = 0;
-        _sure = 0;
-        for (final k in _sebep.keys) {
-          _sebep[k] = 0;
-        }
-      });
+    _dogru = 0;
+    _yanlis = 0;
+    _bos = 0;
+    _sure = 0;
+    for (final k in _sebep.keys) {
+      _sebep[k] = 0;
+    }
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -160,11 +161,13 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
                       bilgiVer(context, 'Önce ders seç.');
                       return;
                     }
-                    final k = await listedenSec(context,
-                        baslik: '$_ders konuları',
-                        secenekler: konular(_alan, _ders!),
-                        secili: _konu,
-                        serbestYazi: true);
+                    final k = await listedenSec(
+                      context,
+                      baslik: '$_ders konuları',
+                      secenekler: konular(_alan, _ders!),
+                      secili: _konu,
+                      serbestYazi: true,
+                    );
                     if (k != null) setState(() => _konu = k);
                   },
                 ),
@@ -174,7 +177,9 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
                   ikon: Symbols.book_2,
                   onTap: () async {
                     final k = await kaynakSec(context, ref, secili: _kaynakId);
-                    if (k != null) setState(() => _kaynakId = k.isEmpty ? null : k);
+                    if (k != null) {
+                      setState(() => _kaynakId = k.isEmpty ? null : k);
+                    }
                   },
                 ),
                 const SizedBox(height: 8),
@@ -182,32 +187,37 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
                   child: Column(
                     children: [
                       SayiGirici(
-                          etiket: 'Doğru',
-                          deger: _dogru,
-                          renk: Renkler.yesil,
-                          buyuk: true,
-                          degisti: (v) => setState(() => _dogru = v)),
+                        etiket: 'Doğru',
+                        deger: _dogru,
+                        renk: Renkler.yesil,
+                        buyuk: true,
+                        degisti: (v) => setState(() => _dogru = v),
+                      ),
                       const SizedBox(height: 8),
                       SayiGirici(
-                          etiket: 'Yanlış',
-                          deger: _yanlis,
-                          renk: Renkler.kizilKoyu,
-                          buyuk: true,
-                          degisti: (v) => setState(() => _yanlis = v)),
+                        etiket: 'Yanlış',
+                        deger: _yanlis,
+                        renk: Renkler.kizilKoyu,
+                        buyuk: true,
+                        degisti: (v) => setState(() => _yanlis = v),
+                      ),
                       const SizedBox(height: 8),
                       SayiGirici(
-                          etiket: 'Boş',
-                          deger: _bos,
-                          buyuk: true,
-                          degisti: (v) => setState(() => _bos = v)),
+                        etiket: 'Boş',
+                        deger: _bos,
+                        buyuk: true,
+                        degisti: (v) => setState(() => _bos = v),
+                      ),
                       const Divider(height: 28),
                       Row(
                         children: [
                           Text('Net', style: context.yazi.titleMedium),
                           const Spacer(),
-                          Text(netYaz(_net),
-                              style: context.yazi.headlineMedium,
-                              semanticsLabel: netYaz(_net)),
+                          Text(
+                            netYaz(_net),
+                            style: context.yazi.headlineMedium,
+                            semanticsLabel: netYaz(_net),
+                          ),
                         ],
                       ),
                     ],
@@ -224,12 +234,17 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
                   ),
                 ),
                 if (_yanlis > 0) ...[
-                  Baslik('Yanlışların sebebi',
-                      sag: Text('$sebepToplam / $_yanlis',
-                          style: context.yazi.labelMedium?.copyWith(
-                              color: sebepToplam > _yanlis
-                                  ? Renkler.turuncu
-                                  : context.renk.onSurfaceVariant))),
+                  Baslik(
+                    'Yanlışların sebebi',
+                    sag: Text(
+                      '$sebepToplam / $_yanlis',
+                      style: context.yazi.labelMedium?.copyWith(
+                        color: sebepToplam > _yanlis
+                            ? Renkler.turuncu
+                            : context.renk.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
                   Kutu(
                     child: Column(
                       children: [
@@ -249,12 +264,15 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
                     onPressed: () async {
                       final k = await _kaydet();
                       if (k == null || !context.mounted) return;
-                      final q = Uri(queryParameters: {
-                        'defter': 'yanlislar',
-                        'ders': k.ders,
-                        if (k.konu != null) 'konu': k.konu!,
-                        if (k.kaynakId != null) 'kaynak': k.kaynakId!,
-                      }).query;
+                      final q = Uri(
+                        queryParameters: {
+                          'defter': 'yanlislar',
+                          'alan': k.alan,
+                          'ders': k.ders,
+                          if (k.konu != null) 'konu': k.konu!,
+                          if (k.kaynakId != null) 'kaynak': k.kaynakId!,
+                        },
+                      ).query;
                       context.pushReplacement('/defter-kaydi?$q');
                     },
                   ),
@@ -266,8 +284,10 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
                   onPressed: () async {
                     final k = await _kaydet();
                     if (k == null || !context.mounted) return;
-                    bilgiVer(context,
-                        '${k.ders}: ${netYaz(netHesapla(k.dogru, k.yanlis))} kaydedildi.');
+                    bilgiVer(
+                      context,
+                      '${k.ders}: ${netYaz(netHesapla(k.dogru, k.yanlis))} kaydedildi.',
+                    );
                     _sifirla();
                   },
                 ),
@@ -282,27 +302,39 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
 class _BugunkuKayitlar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final liste = ref.watch(gunSorulariProvider(ref.watch(bugunProvider))).value ?? const [];
+    final liste =
+        ref.watch(gunSorulariProvider(ref.watch(bugunProvider))).value ??
+        const [];
     if (liste.isEmpty) return const SizedBox();
     final toplam = liste.fold<int>(0, (a, k) => a + k.dogru + k.yanlis + k.bos);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Baslik('Bugünkü kayıtlar', sag: Text('$toplam soru', style: context.yazi.labelMedium)),
+        Baslik(
+          'Bugünkü kayıtlar',
+          sag: Text('$toplam soru', style: context.yazi.labelMedium),
+        ),
         Kutu(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             children: [
               for (final k in liste)
                 ListTile(
-                  title: Text('${k.alan} ${k.ders}${k.konu == null || k.konu!.isEmpty ? '' : ' · ${k.konu}'}'),
+                  title: Text(
+                    '${k.alan} ${k.ders}${k.konu == null || k.konu!.isEmpty ? '' : ' · ${k.konu}'}',
+                  ),
                   subtitle: Text(
-                      '${k.dogru}D ${k.yanlis}Y ${k.bos}B · ${netYaz(netHesapla(k.dogru, k.yanlis))} · ${saatYaz(k.tarih)}'),
+                    '${k.dogru}D ${k.yanlis}Y ${k.bos}B · ${netYaz(netHesapla(k.dogru, k.yanlis))} · ${saatYaz(k.tarih)}',
+                  ),
                   trailing: IconButton(
                     tooltip: 'Sil',
                     icon: const Icon(Symbols.delete),
                     onPressed: () async {
-                      if (await onayIste(context, 'Kaydı sil', 'Bu soru kaydı silinsin mi?')) {
+                      if (await onayIste(
+                        context,
+                        'Kaydı sil',
+                        'Bu soru kaydı silinsin mi?',
+                      )) {
                         await ref.read(veritabaniProvider).soruSil(k.id);
                       }
                     },
