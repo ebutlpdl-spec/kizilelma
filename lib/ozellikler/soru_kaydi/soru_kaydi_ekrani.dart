@@ -312,21 +312,27 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
   }
 }
 
-/// Bugünkü kayıtlar (hatalı kaydı silmek için).
+/// Son 7 günün kayıtları (hatalı kaydı silmek için).
 class _BugunkuKayitlar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final liste =
-        ref.watch(gunSorulariProvider(ref.watch(bugunProvider))).value ??
-        const [];
+    final liste = ref.watch(sonSorularProvider).value ?? const [];
     if (liste.isEmpty) return const SizedBox();
-    final toplam = liste.fold<int>(0, (a, k) => a + k.dogru + k.yanlis + k.bos);
+    final bugun = ref.watch(bugunProvider);
+    final toplam = liste
+        .where((k) => k.gun == bugun)
+        .fold<int>(0, (a, k) => a + k.dogru + k.yanlis + k.bos);
+    String gunYaz(String g) => g == bugun
+        ? 'Bugün'
+        : g == gunEkle(bugun, -1)
+        ? 'Dün'
+        : tarihYaz(g, yil: false);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Baslik(
-          'Bugünkü kayıtlar',
-          sag: Text('$toplam soru', style: context.yazi.labelMedium),
+          'Son kayıtlar',
+          sag: Text('Bugün $toplam soru', style: context.yazi.labelMedium),
         ),
         Kutu(
           padding: const EdgeInsets.symmetric(vertical: 4),
@@ -338,7 +344,7 @@ class _BugunkuKayitlar extends ConsumerWidget {
                     '${k.alan} ${k.ders}${k.konu == null || k.konu!.isEmpty ? '' : ' · ${k.konu}'}',
                   ),
                   subtitle: Text(
-                    '${k.dogru}D ${k.yanlis}Y ${k.bos}B · ${netYaz(netHesapla(k.dogru, k.yanlis))} · ${saatYaz(k.tarih)}',
+                    '${k.dogru}D ${k.yanlis}Y ${k.bos}B · ${netYaz(netHesapla(k.dogru, k.yanlis))} · ${gunYaz(k.gun)} ${saatYaz(k.tarih)}',
                   ),
                   trailing: IconButton(
                     tooltip: 'Sil',

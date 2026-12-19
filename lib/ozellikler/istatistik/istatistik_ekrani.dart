@@ -196,7 +196,7 @@ class _IstatistikEkraniState extends ConsumerState<IstatistikEkrani> {
 
   String _gunMetni(GunSuresi? s) {
     if (s == null || s.toplamDk == 0) return 'çalışma yok';
-    final elle = s.toplamDk - s.olculenDk;
+    final elle = s.elleDk;
     return elle > 0
         ? '${sureYaz(s.toplamDk)} (${sureYaz(elle)} elle)'
         : sureYaz(s.toplamDk);

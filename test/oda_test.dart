@@ -201,13 +201,13 @@ void main() {
     expect(depo.dinleyenSayisi, 1);
 
     await t.scrollUntilVisible(
-      find.textContaining('Sıralamada sadece odak modunda'),
+      find.textContaining('Sıralamada odak modunda'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     expect(
       find.text(
-        'Sıralamada sadece odak modunda ölçülen süre sayılır. Soru sayıları ve netler gizli.',
+        'Sıralamada odak modunda ölçülen ve elle eklenen süre sayılır. Soru sayıları ve netler gizli.',
       ),
       findsOneWidget,
     );

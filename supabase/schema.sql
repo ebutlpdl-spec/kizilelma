@@ -60,7 +60,7 @@ create table if not exists public.durum (
 -- ---------------------------------------------------------------------
 
 -- Odak seansları ayrı tabloda: oda sıralaması bunlardan hesaplanır.
--- "elle = true" olanlar (elle eklenen süre) sıralamaya GİRMEZ.
+-- "elle = true" olanlar elle eklenen süredir; onlar da odada sayılır.
 create table if not exists public.odak_seanslari (
   id text primary key check (char_length(id) <= 64),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
@@ -421,7 +421,8 @@ begin
            coalesce(sum(s.olculen_sn), 0) / 60 as hafta
     from public.odak_seanslari s
     join uyeler on uyeler.user_id = s.user_id
-    where s.elle = false and s.silindi = false and s.gun between v_hafta_basi and v_bugun
+    -- Odak modunda ölçülen ve elle eklenen süre birlikte sayılır.
+    where s.silindi = false and s.gun between v_hafta_basi and v_bugun
     group by s.user_id
   )
   select

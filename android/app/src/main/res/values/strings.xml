@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_adi">Kızılelma odak</string>
-    <string name="widget_aciklama">Odak geri sayımı, bugünkü çalışma süresi, seri ve YKS'ye kalan gün</string>
+    <string name="widget_aciklama">Odak geri sayımı, bugünkü çalışma süresi, seri ve YKS\'ye kalan gün</string>
 </resources>

@@ -9,6 +9,7 @@ import '../../core/bicim.dart';
 import '../../core/kurallar/deneme.dart';
 import '../../core/renkler.dart';
 import '../../core/tema.dart';
+import '../../veri/saglayicilar.dart';
 import '../../veri/veritabani.dart';
 import '../ortak/bilesenler.dart';
 import '../ortak/grafikler.dart';
@@ -133,9 +134,11 @@ class _DenemelerEkraniState extends ConsumerState<DenemelerEkrani> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Kutu(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
+                  padding: const EdgeInsets.only(
+                    left: 16,
+                    right: 4,
+                    top: 4,
+                    bottom: 4,
                   ),
                   onTap: () => context.push(
                     '/deneme-ekle?id=${d.id}&tur=${d.tur}&alan=${d.alan}',
@@ -169,6 +172,23 @@ class _DenemelerEkraniState extends ConsumerState<DenemelerEkrani> {
                         style: context.yazi.titleMedium?.copyWith(
                           fontFamily: 'SpaceGrotesk',
                         ),
+                      ),
+                      IconButton(
+                        tooltip: 'Sil',
+                        icon: const Icon(Symbols.delete),
+                        onPressed: () async {
+                          if (!await onayIste(
+                            context,
+                            'Denemeyi sil',
+                            '"${d.ad ?? tarihYaz(d.gun)}" silinsin mi?',
+                          )) {
+                            return;
+                          }
+                          await ref.read(veritabaniProvider).denemeSil(d.id);
+                          if (context.mounted) {
+                            bilgiVer(context, 'Deneme silindi.');
+                          }
+                        },
                       ),
                     ],
                   ),

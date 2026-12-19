@@ -180,7 +180,7 @@ class _MinimumVeSerilerState extends ConsumerState<_MinimumVeSeriler> {
     final canli = (odak.hesap != null && !odak.kaydedildi)
         ? odak.hesap!.olculenSn(DateTime.now()) ~/ 60
         : 0;
-    final olculen = sure.olculenDk + canli;
+    final olculen = sure.toplamDk + canli;
     final minimum = ayar.gunlukMinimumDk;
     final oran = minimum == 0 ? 0.0 : olculen / minimum;
 

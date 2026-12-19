@@ -120,10 +120,10 @@ end $$;
 create temp table t1 as select * from public.oda_tablosu((select id from oda));
 select pg_temp.esit((select count(*) from t1), 2::bigint, 'oda tablosunda 2 kişi');
 select pg_temp.esit((select ad from t1 limit 1), 'Elif', 'sıralamada en çok çalışan üstte');
-select pg_temp.esit((select bugun_dk from t1 where ad = 'Elif'), 50, 'bugün: sadece ölçülen süre (elle eklenen 30 dk sayılmaz)');
+select pg_temp.esit((select bugun_dk from t1 where ad = 'Elif'), 80, 'bugün: ölçülen 50 dk + elle eklenen 30 dk');
 select pg_temp.esit((select hafta_dk from t1 where ad = 'Elif'),
-  case when date_trunc('week', public.istanbul_bugun()) <= public.istanbul_bugun() - 1 then 90 else 50 end,
-  'hafta: bu haftanın ölçülen süresi');
+  case when date_trunc('week', public.istanbul_bugun()) <= public.istanbul_bugun() - 1 then 120 else 80 end,
+  'hafta: bu haftanın toplam süresi (elle eklenen dahil)');
 select pg_temp.esit((select hedefe_ulasti from t1 where ad = 'Elif'), true, 'günlük hedefe ulaştı');
 select pg_temp.esit((select calisma_serisi from t1 where ad = 'Elif'), 12, 'çalışma serisi görünür');
 select pg_temp.esit((select calisiyor_ders from t1 where ad = 'Elif'), 'Fizik', '"Fizik çalışıyor" görünür');
@@ -145,7 +145,7 @@ create temp table t2 as select * from public.oda_tablosu((select id from oda));
 select pg_temp.esit((select calisiyor_ders from t2 where ad = 'Elif'), null::text, '"şu an çalışıyor" kapatılınca gizlenir');
 select pg_temp.esit((select cikis_sayisi from t2 where ad = 'Elif'), null::int, 'çıkış sayısı kapatılınca gizlenir');
 select pg_temp.esit((select son_deneme_net from t2 where ad = 'Elif'), 71.25::numeric, 'deneme neti açılınca görünür');
-select pg_temp.esit((select bugun_dk from t2 where ad = 'Elif'), 50, 'süre her zaman görünür');
+select pg_temp.esit((select bugun_dk from t2 where ad = 'Elif'), 80, 'süre her zaman görünür');
 
 -- ---- Odaya üye olmayan C, oda tablosunu okuyamaz ----
 select pg_temp.giris('00000000-0000-0000-0000-00000000000c');

@@ -18,7 +18,7 @@ import '../../veri/saglayicilar.dart';
 import '../ortak/bilesenler.dart';
 import 'oda_islemleri.dart';
 
-/// Arkadaş odası: haftalık ölçülen süreye göre sıralama, seriler,
+/// Arkadaş odası: haftalık çalışma süresine göre sıralama, seriler,
 /// şu an çalışanlar ve birlikte seans.
 class OdaEkrani extends ConsumerWidget {
   const OdaEkrani({super.key});
@@ -41,7 +41,7 @@ class OdaEkrani extends ConsumerWidget {
         ikon: Symbols.groups,
         baslik: 'Odaya katılmak için giriş yap',
         aciklama:
-            'Odada arkadaşların sadece ölçülen çalışma süreni, serilerini ve şu an çalışıp çalışmadığını görür. '
+            'Odada arkadaşların sadece çalışma süreni, serilerini ve şu an çalışıp çalışmadığını görür. '
             'Soru sayıların, netlerin ve notların gizli kalır.',
         buton: FilledButton.icon(
           onPressed: () => context.push('/hesap'),
@@ -283,7 +283,7 @@ class _Gizlilik extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            'Sıralamada sadece odak modunda ölçülen süre sayılır. Soru sayıları ve netler gizli.',
+            'Sıralamada odak modunda ölçülen ve elle eklenen süre sayılır. Soru sayıları ve netler gizli.',
             style: context.yazi.bodySmall?.copyWith(
               color: context.renk.onSurfaceVariant,
             ),
@@ -345,7 +345,15 @@ class _OdaGorunumuState extends ConsumerState<_OdaGorunumu> {
   }
 
   void _sekmeDegisti() {
-    if (_sekmeAcik?.value.enabled ?? false) _yenile();
+    if (_sekmeAcik?.value.enabled ?? false) {
+      // Kendi son seansın sunucuya gitmemişse önce gönderilsin;
+      // senkron bitince tablo yeniden yüklenir. (Sekme değişimi ekran
+      // kurulurken bildirilebilir; istek bir sonraki karede yapılır.)
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(senkronIstegiProvider.notifier).iste();
+      });
+      _yenile();
+    }
     _dinlemeyiAyarla();
   }
 
@@ -477,6 +485,14 @@ class _OdaGorunumuState extends ConsumerState<_OdaGorunumu> {
       (_, _) => _dinlemeyiAyarla(),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) => _dinlemeyiAyarla());
+    // Her başarılı senkrondan sonra (oda ekranı açıksa) tablo yenilenir:
+    // biten seansın süresi beklemeden görünür.
+    ref.listen(senkronDurumuProvider.select((d) => d.sonBasari), (_, _) {
+      if (_dinlenenOda != null) _yenile();
+    });
+    final senkronHatasi = ref.watch(
+      senkronDurumuProvider.select((d) => d.hata),
+    );
 
     ref.watch(ayarProvider.select((a) => a.metin(AyarAnahtari.sonOda)));
     final oda = _seciliOda();
@@ -492,6 +508,7 @@ class _OdaGorunumuState extends ConsumerState<_OdaGorunumu> {
 
     return RefreshIndicator(
       onRefresh: () async {
+        ref.read(senkronIstegiProvider.notifier).iste();
         ref.invalidate(odalarimProvider);
         _yenile();
         await ref
@@ -519,6 +536,12 @@ class _OdaGorunumuState extends ConsumerState<_OdaGorunumu> {
                   const SizedBox(height: 8),
                 ],
                 _OdaBasligi(oda: oda, ayril: () => _ayril(oda)),
+                if (senkronHatasi != null)
+                  _SenkronUyarisi(
+                    hata: senkronHatasi,
+                    tekrar: () =>
+                        ref.read(senkronIstegiProvider.notifier).iste(),
+                  ),
                 for (final s in suren)
                   _OrtakSeansKarti(
                     seans: s,
@@ -908,4 +931,35 @@ class _OrtakSeansFormuState extends State<_OrtakSeansFormu> {
       ],
     ),
   );
+}
+
+/// Senkron hata verdiyse: kendi süren odaya gitmemiş olabilir.
+class _SenkronUyarisi extends StatelessWidget {
+  const _SenkronUyarisi({required this.hata, required this.tekrar});
+  final String hata;
+  final VoidCallback tekrar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Kutu(
+        renk: Renkler.turuncu.withValues(alpha: 0.08),
+        child: Row(
+          children: [
+            const Icon(Symbols.sync_problem, color: Renkler.turuncu),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Kayıtların sunucuya gönderilemedi, süren odada eksik '
+                'görünebilir. Sebep: $hata',
+                style: context.yazi.bodySmall,
+              ),
+            ),
+            TextButton(onPressed: tekrar, child: const Text('Tekrar dene')),
+          ],
+        ),
+      ),
+    );
+  }
 }

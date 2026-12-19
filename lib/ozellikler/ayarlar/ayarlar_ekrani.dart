@@ -55,7 +55,7 @@ class AyarlarEkrani extends ConsumerWidget {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '${sureYaz(a.gunlukMinimumDk)} · odak modunda ölçülen süre bu kadar olunca çalışma serisi artar.',
+                    '${sureYaz(a.gunlukMinimumDk)} · o günkü çalışma süren (odak + elle eklenen) bu kadar olunca çalışma serisi artar.',
                     style: ikincil,
                   ),
                 ),
@@ -152,7 +152,7 @@ class AyarlarEkrani extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               children: [
-                kilitli('Bugünkü ve haftalık ölçülen süre'),
+                kilitli('Bugünkü ve haftalık çalışma süresi'),
                 kilitli('Çalışma ve uyku serisi'),
                 kilitli('Günlük hedefe ulaşma durumu'),
                 const Divider(height: 1),
