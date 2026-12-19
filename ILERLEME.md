@@ -5,8 +5,8 @@ Her oturumun başında bu dosyadan devam edilir.
 ## Durum özeti
 - Logo: **2 — Optik form** seçildi (19 Aralık 2026). Kaynak dosyalar `assets/logo/`, öneriler `logo_onerileri/`.
 - Kullanıcının telefonu: **iPhone** (web sürümünü kullanacak). Android'li arkadaşlar APK kullanacak.
-- Depo: Kızılelma için **ayrı yeni depo** açılacak; `dil-hanem` deposuna dokunulmayacak.
-  Bu klasör (`kizilelma/`) ayrı bir git deposu (dal: `main`). Henüz GitHub'a gönderilmedi (Claude GitHub uygulaması kurulu değil, gönderim 403 veriyor).
+- Depo: `ebutlpdl-spec/kizilelma` (19 Aralık 2026'da kod `main` dalına gönderildi). `dil-hanem` deposuna dokunulmadı.
+  Depo şu an **özel (private)**: GitHub Pages ve herkese açık APK bağlantısı için herkese açık (public) yapılması gerekiyor (rehber 4.2).
 
 ## Aşamalar
 - [x] Aşama 1 — Proje iskeleti
@@ -68,8 +68,7 @@ Her oturumun başında bu dosyadan devam edilir.
 - APK derlemesinde imza sertifikasının SHA-256 parmak izi Actions özetine yazılıyor (Android geliştirici doğrulaması gerekirse).
 
 ## Sıradaki iş (kullanıcıda)
-- GitHub'da herkese açık `kizilelma` deposu + Claude GitHub uygulaması + GitHub bağlantısı (rehber Bölüm 4). Sonra Claude bu klasördeki `main` dalını depoya gönderecek.
-- Kod henüz hiçbir depoda değil. Yedek: kullanıcıya sohbette `Kizilelma_yedek.bundle` (git bundle) gönderildi.
+- Depoyu herkese açık yapmak (karar kullanıcıda), sonra rehber Bölüm 5'ten devam: Supabase, Secrets, Pages, derleme.
 
 ## Kontrol edilecek
 - Konu listeleri (`lib/core/dersler.dart`) güncel YKS müfredatına göre benim hazırladığım listeler; ÖSYM'nin resmî konu listesi yok. Özellikle AYT Tarih, Coğrafya, Felsefe Grubu ve Din Kültürü listeleri kontrol edilmeli.
