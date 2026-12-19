@@ -1,6 +1,6 @@
 # Kızılelma kurulum rehberinin içeriği.
 # Bu dosyadan HTML üretilir (olustur.py), HTML'den PDF (pdf.js).
-# Her adım: (başlık, ne yapacaksın, adres, dokun, görmen gereken, hata olursa)
+# Her adım: (başlık, ne yapacaksın, adres, tıkla, görmen gereken, hata olursa)
 # Boş bırakılan alanlar gösterilmez.
 
 K = '<span class="yer">KULLANICIADI</span>'  # GitHub kullanıcı adın (küçük harflerle)
@@ -19,8 +19,9 @@ def adim(baslik, ne="", adres="", dokun="", gor="", hata=""):
 # ------------------------------------------------------------------ 1
 bolum(1, "Bu rehber ne işe yarar?", f"""
 <p>Kızılelma'nın kodu hazır. Bu rehber, kodu internete koyup uygulamayı senin ve arkadaşlarının
-telefonunda çalışır hâle getirmek için yapman gereken her şeyi sırayla anlatır. Her adım sadece
-telefonla yapılır; bilgisayar gerekmez.</p>
+telefonunda çalışır hâle getirmek için yapman gereken her şeyi sırayla anlatır. Adımlar bilgisayarda
+bir tarayıcıyla (Chrome, Edge, Firefox ya da Safari) yapılır; bir şey kurman gerekmez. Telefon sadece
+uygulamayı kurup denemek için lazım (Bölüm 9–10).</p>
 <p><b>Toplam süre:</b> yaklaşık 1,5–2 saat. Bunun yarısı bekleme (GitHub'ın uygulamayı derlemesi
 15–20 dakika sürer). İstersen bölümler arasında ara verebilirsin; yaptıkların kaybolmaz.</p>
 <p><b>Sıra:</b></p>
@@ -52,7 +53,7 @@ istemez.</td></tr>
 <a href="https://supabase.com/pricing">supabase.com/pricing</a>):</p>
 <ul>
 <li>500 MB veritabanı, 1 GB dosya (fotoğraf) alanı, aylık 5 GB trafik, en fazla 2 aktif proje.</li>
-<li>Projeye <b>bir hafta</b> hiç kullanım gelmezse proje <b>duraklatılır</b>. Panelden tek dokunuşla tekrar
+<li>Projeye <b>bir hafta</b> hiç kullanım gelmezse proje <b>duraklatılır</b>. Panelden tek tıkla tekrar
 başlatılır (Bölüm 12). Bu sırada uygulama telefonda çalışmaya devam eder, sadece senkron ve oda bekler.</li>
 <li>Otomatik yedek yok. Bu yüzden uygulamada <b>Ayarlar &gt; Verilerimi dışa aktar</b> var.</li>
 <li>Uygulama fotoğrafları yüklemeden önce küçültür (yaklaşık 200 KB), yani 1 GB yaklaşık 5.000 fotoğraf eder.</li>
@@ -98,8 +99,10 @@ bolum(3, "Küçük sözlük", """
 
 # ------------------------------------------------------------------ 4
 bolum(4, "GitHub: hesap, depo ve kodu depoya aktarma", f"""
-<p>Kod şu an Claude'un bulut bilgisayarında, <b>sadece orada</b> duruyor. Bu bölüm kodu senin GitHub depona
-aktarır. Bunu ilk iş olarak yap: bulut bilgisayarı uzun süre kullanılmazsa silinebilir.</p>
+<p>Bu bölüm kodu senin GitHub depona aktarır. <b>Durum (19 Aralık 2026):</b> depo açıldı ve kod gönderildi; depo henüz
+<b>özel (private)</b>. Özel depoda GitHub Pages ücretli plan ister, Actions ayda 2.000 dakikayla sınırlıdır ve APK bağlantısını
+arkadaşların açamaz. Her şeyin ücretsiz çalışması için depoyu herkese açık yap (4.2'deki "Hata olursa" satırı). Depoda gizli
+bir bilgi yok; gizli değerler Bölüm 6'daki Secrets'ta durur.</p>
 """, [
     adim("4.1 GitHub hesabı aç (hesabın varsa bu adımı geç)",
          ne="Ücretsiz GitHub hesabı aç.",
@@ -112,20 +115,20 @@ aktarır. Bunu ilk iş olarak yap: bulut bilgisayarı uzun süre kullanılmazsa 
          adres="https://github.com/new",
          dokun="<b>Repository name</b> kutusuna <code>kizilelma</code> yaz. <b>Public</b> seçili olsun. "
                "<b>Add a README file</b> ve diğer kutuları işaretleme (depo boş kalmalı). En alttaki "
-               "<b>Create repository</b> butonuna dokun.",
+               "<b>Create repository</b> butonuna tıkla.",
          gor=f"Adres çubuğunda <code>github.com/{K}/kizilelma</code> yazar; sayfada \"Quick setup\" ya da boş depo talimatları görünür.",
          hata="\"Private\" seçtiysen: deponun <b>Settings</b> sekmesi &gt; en alttaki <b>Danger Zone</b> &gt; <b>Change visibility</b> &gt; <b>Make public</b>."),
     adim("4.3 Claude GitHub uygulamasını depoya kur",
          ne="Claude'un depona kod gönderebilmesi için izin ver.",
          adres="https://github.com/apps/claude/installations/select_target",
          dokun="Kendi hesabını seç. <b>Only select repositories</b> seç, listeden <b>kizilelma</b>'yı işaretle. "
-               "<b>Install</b> (ya da daha önce kurduysan <b>Save</b>) butonuna dokun.",
+               "<b>Install</b> (ya da daha önce kurduysan <b>Save</b>) butonuna tıkla.",
          gor="\"Installed\" ya da Claude sayfasına yönlendirme görürsün.",
          hata="Hesabın listede yoksa önce GitHub'a giriş yaptığından emin ol, sayfayı yenile."),
     adim("4.4 Claude uygulamasında GitHub'ı bağla",
          ne="Claude hesabınla GitHub hesabını birbirine bağla.",
          adres="https://claude.ai/connect-github",
-         dokun="Açılan sayfada <b>Connect</b> / <b>Authorize</b> butonuna dokun, GitHub'da izin ver.",
+         dokun="Açılan sayfada <b>Connect</b> / <b>Authorize</b> butonuna tıkla, GitHub'da izin ver.",
          gor="Claude ayarlarında GitHub \"bağlı\" görünür.",
          hata="Adres açılmazsa Claude uygulamasında <b>Ayarlar &gt; Connectors (Bağlayıcılar) &gt; GitHub</b> yolunu dene "
               "(menü adları değişmiş olabilir: <a href=\"https://claude.ai/customize/connectors\">claude.ai/customize/connectors</a>)."),
@@ -143,8 +146,7 @@ aktarır. Bunu ilk iş olarak yap: bulut bilgisayarı uzun süre kullanılmazsa 
 
 # ------------------------------------------------------------------ 5
 bolum(5, "Supabase: hesap, proje ve veritabanı", """
-<p>Supabase'in sitesi telefonda da çalışır. Ekran dar gelirse Safari'de adres çubuğundaki <b>aA</b> &gt;
-<b>Masaüstü Web Sitesi İste</b> (Android Chrome'da sağ üst <b>⋮</b> &gt; <b>Masaüstü sitesi</b>) seçebilirsin.</p>
+<p>Supabase panelini bilgisayarın tarayıcısında aç. Kısayollar Windows için yazıldı; Mac'te <b>Ctrl</b> yerine <b>Cmd (⌘)</b> kullan.</p>
 """, [
     adim("5.1 Supabase hesabı aç",
          adres="https://supabase.com/dashboard/sign-up",
@@ -156,7 +158,7 @@ bolum(5, "Supabase: hesap, proje ve veritabanı", """
                "<b>Create organization</b>.",
          gor="\"Create a new project\" sayfası açılır."),
     adim("5.3 Proje oluştur",
-         dokun="<b>Project name</b>: <code>kizilelma</code>. <b>Database Password</b>: <b>Generate a password</b>'a dokun "
+         dokun="<b>Project name</b>: <code>kizilelma</code>. <b>Database Password</b>: <b>Generate a password</b>'a tıkla "
                "(bu şifreyi bir yere not et, uygulama için gerekmez ama kaybetmemek iyi olur). "
                "<b>Region</b>: Türkiye'ye en yakın Avrupa bölgesi, örneğin <b>Central EU (Frankfurt)</b>. "
                "<b>Create new project</b>.",
@@ -165,16 +167,15 @@ bolum(5, "Supabase: hesap, proje ve veritabanı", """
     adim("5.4 schema.sql dosyasını kopyala",
          ne="Veritabanının bütün tablolarını kuran dosyanın içeriğini kopyala.",
          adres=f"https://github.com/{K}/kizilelma/blob/main/supabase/schema.sql",
-         dokun="Dosya sayfasında kodun üstündeki araç çubuğunda <b>Copy raw file</b> (iki üst üste kâğıt simgesi) butonuna dokun. "
-               "Bu buton görünmüyorsa: <b>Raw</b>'a dokun (ya da şu adresi aç: "
-               f"<code>https://raw.githubusercontent.com/{K}/kizilelma/main/supabase/schema.sql</code>), yazının üstüne "
-               "parmağını basılı tut, çıkan menüden <b>Tümünü Seç</b> (Select All), sonra <b>Kopyala</b>.",
+         dokun="Dosya sayfasında kodun üstündeki araç çubuğunda <b>Copy raw file</b> (iki üst üste kâğıt simgesi) butonuna tıkla. "
+               "Bu buton görünmüyorsa: <b>Raw</b> butonuna tıkla, açılan düz yazı sayfasında <b>Ctrl+A</b> (tümünü seç), "
+               "sonra <b>Ctrl+C</b> (kopyala).",
          gor="\"Copied\" uyarısı ya da seçili (mavi) yazı. Dosya yaklaşık 570 satır; baştan sona seçilmiş olmalı.",
-         hata="\"Tümünü Seç\" çıkmazsa önce bir kelimeye iki kez dokun, sonra çıkan menüde <b>Tümünü Seç</b>'i ara."),
+         hata="Kopyalama çalışmazsa Raw sayfasında sağ tıkla &gt; <b>Tümünü seç</b>, sonra tekrar sağ tıkla &gt; <b>Kopyala</b>."),
     adim("5.5 SQL Editor'da çalıştır",
          adres="Supabase panelinde soldaki menüden <b>SQL Editor</b> (menü kapalıysa sol üstteki ☰ simgesi).",
-         dokun="<b>+</b> / <b>New query</b> ile boş bir sorgu aç. Yazı alanına dokun, parmağını basılı tut, <b>Yapıştır</b> (Paste). "
-               "Sağ alttaki yeşil <b>Run</b> butonuna dokun. \"Potential issue detected\" / \"destructive operation\" uyarısı "
+         dokun="<b>+</b> / <b>New query</b> ile boş bir sorgu aç. Yazı alanına tıkla, <b>Ctrl+V</b> ile yapıştır. "
+               "Sağ alttaki yeşil <b>Run</b> butonuna tıkla (ya da <b>Ctrl+Enter</b>). \"Potential issue detected\" / \"destructive operation\" uyarısı "
                "çıkarsa <b>Run this query</b> ile onayla (dosya eski kuralları silip yeniden kurduğu için bu uyarı normal).",
          gor="Alttaki sonuç alanında <b>Success. No rows returned</b> yazar. Soldaki <b>Table Editor</b>'de "
              "<code>profiller</code>, <code>kayitlar</code>, <code>odalar</code> gibi tablolar görünür.",
@@ -186,7 +187,7 @@ bolum(5, "Supabase: hesap, proje ve veritabanı", """
          dokun="<b>Confirm email</b> anahtarını kapat. <b>Save</b>.",
          gor="Anahtar gri (kapalı) görünür.",
          hata="Bu ayarın yeri değişmiş olabilir; Authentication altında \"Confirm email\" yazısını ara. Açık kalırsa uygulama yine çalışır, "
-              "sadece kayıttan sonra e-postadaki bağlantıya dokunmak gerekir."),
+              "sadece kayıttan sonra e-postadaki bağlantıya tıklamak gerekir."),
     adim("5.7 Web adresini Supabase'e tanıt",
          ne="\"Şifremi unuttum\" e-postasındaki bağlantı doğru yere dönsün.",
          adres="<b>Authentication</b> &gt; <b>URL Configuration</b>.",
@@ -198,7 +199,7 @@ bolum(5, "Supabase: hesap, proje ve veritabanı", """
          adres="Panelin üstündeki <b>Connect</b> butonu ya da <b>Project Settings</b> (dişli) &gt; <b>API Keys</b> / <b>Data API</b>.",
          dokun="1) <b>Project URL</b>: <code>https://xxxxxxxx.supabase.co</code> biçiminde. "
                "2) <b>Publishable key</b> (<code>sb_publishable_...</code> ile başlar) ya da eski adıyla <b>anon public</b> anahtarı. "
-               "İkisinin yanındaki kopyala simgesine dokun.",
+               "İkisinin yanındaki kopyala simgesine tıkla.",
          gor="İki uzun metin: biri adres, biri anahtar.",
          hata="<b>service_role</b> ya da <b>secret</b> yazan anahtarı <b>asla</b> kullanma ve kimseyle paylaşma: o anahtar bütün verilere erişir. "
               "Sadece <i>publishable</i> / <i>anon</i> anahtar gerekiyor."),
@@ -223,8 +224,8 @@ Hepsi aynı sayfadan eklenir:</p>
     adim("6.3 IMZA_PAROLASI (APK imza parolası)",
          ne="APK'yı her seferinde aynı imzayla imzalamak için en az 20 karakterlik bir parola belirle. "
             "GitHub bu paroladan her derlemede aynı imza anahtarını üretir; dosya yüklemen gerekmez.",
-         dokun="Parolayı oluştur: iPhone'da <b>Ayarlar &gt; Parolalar</b> (ya da <b>Parolalar</b> uygulaması) &gt; <b>+</b> ile güçlü "
-               "bir parola önerisi alabilirsin, ya da aklına gelen 6 rastgele kelimeyi aralarına tire koyarak yaz "
+         dokun="Parolayı oluştur: tarayıcının parola yöneticisi ya da ücretsiz bir parola yöneticisi (örneğin Bitwarden) "
+               "güçlü bir parola üretebilir; ya da aklına gelen 6 rastgele kelimeyi aralarına tire koyarak yaz "
                "(örnek biçim: <code>kelime-kelime-kelime-kelime-kelime-kelime</code>; bu örneği kullanma). "
                "Name: <code>IMZA_PAROLASI</code> — Secret: bu parola.",
          gor="Listede üç değer: <code>IMZA_PAROLASI</code>, <code>SUPABASE_ANON_KEY</code>, <code>SUPABASE_URL</code>.",
@@ -248,13 +249,13 @@ bu derleme kendiliğinden çalışır.</p>
 """, [
     adim("8.1 Derlemeyi başlat",
          adres=f"https://github.com/{K}/kizilelma/actions",
-         dokun="Soldaki listeden (telefonda üstteki menüden) <b>Derle ve yayınla</b>'yı seç. Sağdaki <b>Run workflow</b> &gt; "
+         dokun="Soldaki listeden <b>Derle ve yayınla</b>'yı seç. Sağdaki <b>Run workflow</b> &gt; "
                "<b>Run workflow</b> (dal: main).",
          gor="Listenin en üstünde sarı dönen bir daire ile yeni bir çalışma belirir."),
     adim("8.2 Bitmesini bekle (15–20 dakika)",
-         dokun="Çalışmaya dokun. Üç iş var: <b>Kontrol ve testler</b>, <b>Web sürümü (GitHub Pages)</b>, <b>Android APK (GitHub Releases)</b>.",
+         dokun="Çalışmaya tıkla. Üç iş var: <b>Kontrol ve testler</b>, <b>Web sürümü (GitHub Pages)</b>, <b>Android APK (GitHub Releases)</b>.",
          gor="Üçünün yanında yeşil ✓ işareti. Bunu görüyorsan doğru yoldasın.",
-         hata="Kırmızı ✗ olursa işin adına dokun, kırmızı adımı aç. En sık nedenler Bölüm 12'de. Çözemezsen Claude'a "
+         hata="Kırmızı ✗ olursa işin adına tıkla, kırmızı adımı aç. En sık nedenler Bölüm 12'de. Çözemezsen Claude'a "
               "\"Actions derlemesi başarısız, şu adımda hata var: ...\" diye yaz (hata satırlarını kopyalayabilirsin)."),
     adim("8.3 Web sürümünü aç",
          adres=f"https://{K}.github.io/kizilelma/",
@@ -350,7 +351,7 @@ kontrol et, 8.1 ile yeniden derle, yeni APK'yı kur / web sayfasını yenile.</t
 <tr><td>"Sunucu şu an kapalı görünüyor" ya da senkron olmuyor</td><td>Supabase projesi bir hafta kullanılmadığı için <b>duraklatılmış</b> olabilir.
 <a href="https://supabase.com/dashboard/projects">supabase.com/dashboard/projects</a> &gt; projen &gt; <b>Restore project</b> /
 <b>Resume</b>. Birkaç dakika sonra her şey kaldığı yerden devam eder; telefondaki kayıtlar kaybolmaz.</td></tr>
-<tr><td>Kayıt olunca "e-postanı onayla" diyor</td><td>5.6'daki <b>Confirm email</b> açık kalmış. Kapat ya da e-postadaki bağlantıya dokun.</td></tr>
+<tr><td>Kayıt olunca "e-postanı onayla" diyor</td><td>5.6'daki <b>Confirm email</b> açık kalmış. Kapat ya da e-postadaki bağlantıya tıkla.</td></tr>
 <tr><td>"Çok fazla deneme oldu"</td><td>Supabase kısa sürede çok giriş/kayıt denemesini sınırlar. 5–10 dakika bekle.</td></tr>
 <tr><td>Şifremi unuttum</td><td>Web sürümünde Ayarlar &gt; Hesap &gt; <b>Şifremi unuttum</b>. E-postadaki bağlantı web sürümünü açar;
 sonra Ayarlar &gt; Hesap &gt; <b>Şifreyi değiştir</b>. 5.7 yapılmış olmalı.</td></tr>
@@ -364,7 +365,7 @@ Kızılelma'yı "kısıtlama yok" yap.</td></tr>
 # ------------------------------------------------------------------ 13
 bolum(13, "Ücretsiz kalmak için kurallar", """
 <ul>
-<li>Supabase'te hiçbir zaman <b>Upgrade</b>, <b>Pro</b> ya da kredi kartı isteyen bir butona dokunma. Free plan sınırına
+<li>Supabase'te hiçbir zaman <b>Upgrade</b>, <b>Pro</b> ya da kredi kartı isteyen bir butona tıklama. Free plan sınırına
 gelinirse Supabase önce uyarı gönderir; ücret kesmez (kart tanımlı değilse kesemez).</li>
 <li>Supabase'te <b>Compute</b>, <b>Add-ons</b>, <b>Point in Time Recovery</b>, <b>Custom domain</b> gibi ek özellikleri açma.</li>
 <li>GitHub deposunu <b>Public</b> tut. Private yaparsan Pages kapanır ve Actions dakikaları sınırlanır.</li>
@@ -411,19 +412,30 @@ Hesap Supabase üzerinden açıldığı için Supabase'in şartları geçerli.</
 """)
 
 # ------------------------------------------------------------------ 16
-bolum(16, "İleride bilgisayarın olursa", f"""
-<p>Kısaca, kendi bilgisayarında çalıştırmak için:</p>
+bolum(16, "Kodu kendi bilgisayarında çalıştırma", f"""
+<p>Kurulum (Bölüm 4–8) için bunların hiçbiri gerekmez; derlemeyi GitHub Actions yapar. Bu bölüm, kodu kendi bilgisayarında
+çalıştırıp denemek ya da değiştirmek istersen. Hepsi ücretsiz.</p>
 <ol>
-<li><b>Git</b> ve <b>Flutter</b>'ı kur: <a href="https://docs.flutter.dev/get-started/install">docs.flutter.dev/get-started/install</a>
-(Flutter sürümü: 3.50.3). Android için Android Studio da gerekir.</li>
-<li>Kodu indir: <code>git clone https://github.com/{K}/kizilelma.git</code> ve <code>cd kizilelma</code></li>
-<li>Paketleri indir: <code>flutter pub get</code></li>
-<li>Testler: <code>flutter test</code> · Kod kontrolü: <code>flutter analyze</code></li>
-<li>Supabase değerlerini proje klasöründe <code>env.json</code> dosyasına yaz (bu dosya .gitignore'da, depoya girmez):<br>
-<code>{{"SUPABASE_URL": "https://...supabase.co", "SUPABASE_ANON_KEY": "sb_publishable_..."}}</code></li>
-<li>Çalıştır: <code>flutter run -d chrome --dart-define-from-file=env.json</code> (telefon bağlıysa <code>-d chrome</code> olmadan).</li>
-<li>Veritabanı yapısını değiştirirsen <code>supabase/schema.sql</code>'i güncelle ve <code>bash supabase/test/calistir.sh</code> ile
-test et (PostgreSQL gerekir).</li>
+<li><b>Kur:</b> <a href="https://git-scm.com/downloads">Git</a>, <a href="https://docs.flutter.dev/get-started/install">Flutter</a>
+(sürüm 3.50.3; sayfadaki işletim sistemine göre adımları izle), <a href="https://www.google.com/chrome/">Chrome</a> ve
+kod düzenlemek için <a href="https://code.visualstudio.com/">VS Code</a> (Flutter eklentisiyle). Android telefona doğrudan kurmak
+ya da APK derlemek istersen <a href="https://developer.android.com/studio">Android Studio</a> da gerekir.</li>
+<li><b>Kontrol:</b> bir terminal aç (Windows: PowerShell, Mac: Terminal) ve <code>flutter doctor</code> yaz. Chrome satırı yeşil olmalı.</li>
+<li><b>Kodu indir:</b> <code>git clone https://github.com/{K}/kizilelma.git</code> sonra <code>cd kizilelma</code>.
+Depo özelse Git, GitHub'a giriş yapmanı ister (tarayıcı penceresi açılır).</li>
+<li><b>Paketler:</b> <code>flutter pub get</code></li>
+<li><b>Supabase değerleri:</b> proje klasöründe <code>env.json</code> adında bir dosya oluştur (bu dosya .gitignore'da, depoya girmez):<br>
+<code>{{"SUPABASE_URL": "https://...supabase.co", "SUPABASE_ANON_KEY": "sb_publishable_..."}}</code><br>
+Bu dosya olmadan da uygulama çalışır; sadece hesap ve oda kapalı olur.</li>
+<li><b>Web'de çalıştır:</b> <code>flutter run -d chrome --dart-define-from-file=env.json</code></li>
+<li><b>Android telefonda çalıştır:</b> telefonda Ayarlar &gt; Telefon hakkında &gt; Yapım numarasına 7 kez dokun (geliştirici seçenekleri açılır),
+Geliştirici seçenekleri &gt; USB hata ayıklama'yı aç, telefonu kabloyla bağla, <code>flutter run --dart-define-from-file=env.json</code>.</li>
+<li><b>Testler:</b> <code>flutter test</code> · kod kontrolü: <code>flutter analyze</code>. Veritabanı şemasını değiştirirsen
+<code>bash supabase/test/calistir.sh</code> ile test et (PostgreSQL ve bash gerekir; Windows'ta WSL ile).</li>
+<li><b>Değişikliği yayınlamak:</b> <code>git add -A</code>, <code>git commit -m "ne değişti"</code>, <code>git push</code>. GitHub Actions
+testleri çalıştırıp yeni APK'yı ve web sürümünü kendiliğinden yayınlar (Bölüm 8).</li>
+<li><b>Rehberi yeniden üretmek:</b> <code>python3 araclar/rehber/olustur.py</code> ve <code>node araclar/rehber/pdf.js</code>
+(Python, Node.js ve <code>npm install playwright</code> gerekir).</li>
 </ol>
 <p>Proje yapısı ve alınan kararlar: depodaki <code>README.md</code> ve <code>ILERLEME.md</code>.</p>
 """)

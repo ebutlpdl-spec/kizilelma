@@ -103,4 +103,6 @@ Her oturumun başında bu dosyadan devam edilir.
 - Oda sekmesinin üzerine başka bir sayfa (örn. Odak) açıldığında canlı dinleme kapanmaz; sadece başka sekmeye geçince ya da uygulama arka plana gidince kapanır.
 - Rehberde yaş şartları: GitHub 13+ (resmî şartlar); Supabase için kesin yaş bulunamadı (rehberde "emin değilim" yazıyor); Claude bireysel şartlarda 18+; Google hesabı Türkiye'de genelde 13+. Hepsi resmî bağlantılarla, "kontrol et" notuyla.
 - Android geliştirici doğrulaması: Aralık 2026'da zorunluluk Brezilya, Endonezya, Singapur, Tayland'da; Türkiye tarihi belli değil. Sınırlı dağıtım hesabının cihaz sınırı resmî sayfada 20, bazı kaynaklarda 50.
+- 19 Aralık 2026: kullanıcı kurulumu bilgisayardan yapacağını söyledi (talimattaki "bilgisayarım yok" kuralının yerine). Rehberdeki kurulum adımları masaüstü tarayıcıya göre yazıldı (tıkla, Ctrl+A/C/V); telefona kurma bölümleri (9–11) telefona göre kaldı. Bölüm 16 (kodu bilgisayarda çalıştırma) genişletildi.
+- Claude depo ayarlarını değiştiremiyor (görünürlük, Pages, Secrets); bu adımlar kullanıcıda.
 - Dışa aktarma sadece yedek alır; geri yükleme hesap/senkron üzerinden yapılır (dosyadan geri yükleme yok).

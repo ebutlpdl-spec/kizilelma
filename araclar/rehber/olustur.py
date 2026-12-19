@@ -95,7 +95,7 @@ govde = [f"""
 <h1>Kızılelma</h1>
 <div class="slogan">Her gün biraz daha ileri</div>
 <div class="alt">Kurulum Rehberi</div>
-<div class="tarih">Sadece telefonla, adım adım · 19 Aralık 2026</div>
+<div class="tarih">Adım adım · 19 Aralık 2026</div>
 </section>
 <section class="icindekiler"><h2>İçindekiler</h2><ol>
 {"".join(f"<li>{b['baslik']}</li>" for b in BOLUMLER)}
