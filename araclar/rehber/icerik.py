@@ -3,7 +3,7 @@
 # Her adım: (başlık, ne yapacaksın, adres, tıkla, görmen gereken, hata olursa)
 # Boş bırakılan alanlar gösterilmez.
 
-K = '<span class="yer">KULLANICIADI</span>'  # GitHub kullanıcı adın (küçük harflerle)
+K = 'ebutlpdl-spec'  # deponun sahibi olan GitHub hesabı
 
 BOLUMLER = []
 
@@ -32,8 +32,10 @@ uygulamayı kurup denemek için lazım (Bölüm 9–10).</p>
 <li>Web sitesini açma ve ilk derleme (Bölüm 7–8)</li>
 <li>Telefonlara kurma (Bölüm 9–10) ve arkadaşlara gönderme (Bölüm 11)</li>
 </ol>
-<div class="not"><b>Nasıl okunur:</b> Rehberde <span class="yer">KULLANICIADI</span> yazan her yere kendi GitHub
-kullanıcı adını <b>küçük harflerle</b> yaz. Butonların adları İngilizce geçer, çünkü GitHub ve Supabase'in
+<div class="not"><b>Nereden başlamalı:</b> Bölüm 4 (GitHub) bitti: depo açıldı, kod gönderildi ve depo herkese açık.
+<b>Bölüm 5'ten başla</b> ve sırayla ilerle. Rehberdeki bağlantılar senin deponu
+(<code>github.com/ebutlpdl-spec/kizilelma</code>) gösterir; GitHub'da <b>ebutlpdl-spec</b> hesabıyla giriş yapmış ol.
+Butonların adları İngilizce geçer, çünkü GitHub ve Supabase'in
 arayüzü İngilizce. Sitelerin görünüşü zamanla değişebilir; bir buton tarif edildiği yerde değilse
 benzer adlı olanı ara ya da Bölüm 12'ye bak.</div>
 """)
@@ -99,10 +101,9 @@ bolum(3, "Küçük sözlük", """
 
 # ------------------------------------------------------------------ 4
 bolum(4, "GitHub: hesap, depo ve kodu depoya aktarma", f"""
-<p>Bu bölüm kodu senin GitHub depona aktarır. <b>Durum (19 Aralık 2026):</b> depo açıldı ve kod gönderildi; depo henüz
-<b>özel (private)</b>. Özel depoda GitHub Pages ücretli plan ister, Actions ayda 2.000 dakikayla sınırlıdır ve APK bağlantısını
-arkadaşların açamaz. Her şeyin ücretsiz çalışması için depoyu herkese açık yap (4.2'deki "Hata olursa" satırı). Depoda gizli
-bir bilgi yok; gizli değerler Bölüm 6'daki Secrets'ta durur.</p>
+<p>Bu bölüm kodu senin GitHub depona aktarır. <b>Durum (19 Aralık 2026): bu bölüm tamamlandı.</b> Depo açıldı, kod
+gönderildi ve depo herkese açık (public). Adımlar, ileride her şeyi baştan kurman gerekirse diye burada duruyor;
+<b>şimdi doğrudan Bölüm 5'e geç.</b></p>
 """, [
     adim("4.1 GitHub hesabı aç (hesabın varsa bu adımı geç)",
          ne="Ücretsiz GitHub hesabı aç.",
@@ -318,8 +319,7 @@ bolum(10, "iPhone'da web sürümünü açıp ana ekrana ekleme", "", [
 
 # ------------------------------------------------------------------ 11
 bolum(11, "Arkadaşlara gönderilecek mesaj", f"""
-<p>Aşağıdaki mesajı kopyalayıp WhatsApp'tan gönderebilirsin (<span class="yer">KULLANICIADI</span> yerine kendi
-kullanıcı adını yazmayı unutma):</p>
+<p>Aşağıdaki mesajı kopyalayıp WhatsApp'tan gönderebilirsin:</p>
 <div class="mesaj">
 Kızılelma: YKS için ücretsiz çalışma takip uygulaması.<br><br>
 Android: bu bağlantıdan indir, dosyaya dokun, "bilinmeyen kaynaklara izin ver"i açıp yükle:<br>
