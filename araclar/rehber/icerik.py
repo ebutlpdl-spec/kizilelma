@@ -231,7 +231,7 @@ Android: bu dosyayı indir, dokun, "bu kaynağa izin ver"i açıp yükle:<br>
 iPhone: Safari'de aç, Paylaş &gt; Ana Ekrana Ekle:<br>
 {WEB}<br><br>
 Odaya katılmak için: Ayarlar &gt; Hesap'tan kayıt ol, sonra Oda &gt; Koda katıl, kod: ______<br>
-Odada sadece çalışma süren ve serin görünür. Soru sayıların ve netlerin gizli.
+Odada sadece çalışma süren, serilerin ve şu an çalışıp çalışmadığın görünür. Soru sayıların ve netlerin gizli.
 </div>
 <p>Oda kodu uygulamada <b>Oda</b> sekmesinde. Bir oda en fazla 20 kişi.
 iPhone'lu arkadaşlar widget isterse 10.3'ü gönder.</p>
@@ -245,6 +245,7 @@ bolum(12, "Sorunlar ve çözümleri", f"""
 <tr><td>APK Releases'te yok</td><td><code>IMZA_PAROLASI</code> eksik ya da 20 karakterden kısa (Bölüm 6).</td></tr>
 <tr><td>"Resource not accessible by integration"</td><td>Depo &gt; <b>Settings</b> &gt; <b>Actions</b> &gt; <b>General</b> &gt;
 <b>Read and write permissions</b> &gt; <b>Save</b>. Derlemeyi yeniden başlat.</td></tr>
+<tr><td>"permission denied for table" uyarısı</td><td>Güncel <code>schema.sql</code>'i SQL Editor'da yeniden çalıştır (5.4-5.5). Kayıtlar silinmez.</td></tr>
 <tr><td>APK yüklenmiyor</td><td>Eski Kızılelma'yı sil, sonra kur. Dosya yarım indiyse tekrar indir.</td></tr>
 <tr><td>"Hesap henüz bağlı değil"</td><td>Supabase değerleri eksik (Bölüm 6). Ekle, derlemeyi yeniden başlat, yeni APK'yı kur.</td></tr>
 <tr><td>Senkron olmuyor / "Sunucu kapalı"</td><td>Supabase projesi bir hafta kullanılmadığı için durmuş.

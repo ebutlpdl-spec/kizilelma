@@ -122,7 +122,7 @@ class OrtakSeans {
   );
 }
 
-/// Sıralama: haftalık ölçülen süre, eşitse bugünkü süre, sonra ad.
+/// Sıralama: haftalık çalışma süresi, eşitse bugünkü süre, sonra ad.
 /// (Sunucu da aynı sırayla döndürür; burada yeniden sıralanır ki
 /// tutarlı olsun.)
 List<OdaUyesi> siralaUyeler(List<OdaUyesi> l) => [...l]

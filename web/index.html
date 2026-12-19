@@ -28,14 +28,36 @@
       document.documentElement.style.background = zemin;
       var m = document.querySelector('meta[name=theme-color]');
       if (m) m.setAttribute('content', zemin);
+      // iPhone: sayfa "koyu" ya da "açık" diye işaretlenir; ana ekran
+      // uygulamasında saat ve pilin olduğu şerit buna ve zemin rengine bakar.
+      var cs = document.querySelector('meta[name=color-scheme]');
+      if (cs) cs.setAttribute('content', koyu ? 'dark' : 'light');
       // Uygulama tema değişince bunu çağırır (lib/servisler/web_kabugu_web.dart).
       window.kizilelmaTema = function (k, renk) {
-        try { localStorage.setItem('kizilelma.koyu', k ? '1' : '0'); } catch (e) {}
+        var yeni = k ? '1' : '0', onceki = null;
+        try {
+          onceki = localStorage.getItem('kizilelma.koyu');
+          localStorage.setItem('kizilelma.koyu', yeni);
+        } catch (e) {}
         document.documentElement.className = k ? 'koyu' : '';
         document.documentElement.style.background = renk;
         document.body && (document.body.style.background = renk);
         var mt = document.querySelector('meta[name=theme-color]');
         if (mt && mt.getAttribute('content') !== renk) mt.setAttribute('content', renk);
+        var mc = document.querySelector('meta[name=color-scheme]');
+        if (mc) mc.setAttribute('content', k ? 'dark' : 'light');
+        // iPhone ana ekran uygulaması üst şeridin rengini sayfa açılırken
+        // belirliyor, sonradan değiştirmiyor. Tema değişince sayfa bir kez
+        // yeniden açılır (ayar zaten kaydedildi). Döngüye girmesin diye
+        // 10 saniyede en fazla bir kez.
+        if (onceki !== null && onceki !== yeni && window.navigator.standalone === true) {
+          var son = 0;
+          try { son = +sessionStorage.getItem('kizilelma.yenileme') || 0; } catch (e) {}
+          if (Date.now() - son > 10000) {
+            try { sessionStorage.setItem('kizilelma.yenileme', String(Date.now())); } catch (e) {}
+            setTimeout(function () { location.reload(); }, 1200);
+          }
+        }
       };
       // Uygulamanın ilk karesi çizilince açılış ekranı solarak kalkar.
       window.kizilelmaHazir = function () {

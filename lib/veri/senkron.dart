@@ -50,20 +50,45 @@ class Senkron {
 
   /// Gönder ve al. Dönen değer: (gönderilen, alınan) kayıt sayısı.
   Future<(int, int)> calistir() async {
-    final gonderilen = await gonder();
+    // Gönderme hata verse de sunucudaki yenilikler yine alınır.
+    Object? hata;
+    StackTrace? iz;
+    var gonderilen = 0;
+    try {
+      gonderilen = await gonder();
+    } catch (e, s) {
+      hata = e;
+      iz = s;
+    }
     final alinan = await al();
+    if (hata != null) Error.throwWithStackTrace(hata, iz!);
     return (gonderilen, alinan);
   }
 
   // ------------------------------------------------------------- GÖNDER
+  /// Odak seansları önce gider (oda sıralaması onlardan hesaplanır).
+  /// Bir tablo hata verirse diğerleri yine gönderilir; ilk hata en sonda
+  /// bildirilir.
   Future<int> gonder() async {
     var sayi = 0;
-    for (final e in _tablolar.entries) {
-      sayi += await _tabloGonder(e.key, e.value);
+    Object? ilkHata;
+    StackTrace? ilkIz;
+    Future<void> dene(Future<int> Function() is_) async {
+      try {
+        sayi += await is_();
+      } catch (e, iz) {
+        ilkHata ??= e;
+        ilkIz ??= iz;
+      }
     }
-    sayi += await _seanslariGonder();
-    sayi += await _fotograflariGonder();
-    sayi += await _ayarlariGonder();
+
+    await dene(_seanslariGonder);
+    for (final e in _tablolar.entries) {
+      await dene(() => _tabloGonder(e.key, e.value));
+    }
+    await dene(_fotograflariGonder);
+    await dene(_ayarlariGonder);
+    if (ilkHata != null) Error.throwWithStackTrace(ilkHata!, ilkIz!);
     return sayi;
   }
 

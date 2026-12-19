@@ -90,6 +90,13 @@ class SahteDepo implements UzakDepo {
   Future<Uint8List?> fotoIndir(String id) async => fotolar[id];
 }
 
+/// Kayıt tablosuna yazarken hata veren sunucu (ör. bozuk bir kayıt).
+class KayitHatasiVerenDepo extends SahteDepo {
+  @override
+  Future<void> kayitlariYaz(List<Map<String, dynamic>> l) async =>
+      throw Exception('kayıt reddedildi');
+}
+
 Veritabani yeniDb() => Veritabani(
   DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true),
 );
@@ -309,4 +316,40 @@ void main() {
       await a.close();
     },
   );
+
+  test('Bir tablo hata verse de odak seansları sunucuya gider', () async {
+    final sunucu = KayitHatasiVerenDepo();
+    final a = yeniDb();
+    final t = DateTime.utc(2026, 12, 19, 9);
+    await a
+        .into(a.gorevler)
+        .insert(
+          GorevlerCompanion.insert(
+            id: 'g1',
+            guncellendi: t,
+            baslik: 'Paragraf',
+            tarih: '2026-12-19',
+          ),
+        );
+    await a
+        .into(a.odakSeanslari)
+        .insert(
+          OdakSeanslariCompanion.insert(
+            id: 'o1',
+            guncellendi: t,
+            baslangic: t,
+            bitis: t.add(const Duration(minutes: 1)),
+            olculenSn: 60,
+            gun: '2026-12-19',
+          ),
+        );
+    // Hata yine bildirilir (Hesap ve Oda ekranında görünsün diye)...
+    await expectLater(Senkron(a, sunucu).calistir(), throwsException);
+    // ...ama seans gönderilmiş ve temiz işaretlenmiştir.
+    expect(sunucu.seanslar.containsKey('o1'), isTrue);
+    expect((await a.select(a.odakSeanslari).getSingle()).kirli, isFalse);
+    // Görev gönderilemediği için kirli kalır, sonraki turda yeniden denenir.
+    expect((await a.select(a.gorevler).getSingle()).kirli, isTrue);
+    await a.close();
+  });
 }

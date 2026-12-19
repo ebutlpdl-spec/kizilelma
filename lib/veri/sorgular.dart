@@ -10,26 +10,28 @@ import 'veritabani.dart';
 
 /// Bir günün odak süreleri (dakika).
 class GunSuresi {
-  const GunSuresi(this.olculenDk, this.toplamDk, this.cikis);
+  const GunSuresi(this.toplamDk, this.elleDk, this.cikis);
 
-  /// Odak modunda ölçülen süre (oda ve seri için).
-  final int olculenDk;
-
-  /// Elle eklenenler dahil toplam süre (kişisel istatistik için).
+  /// O günün toplam çalışma süresi: odak modunda ölçülen + elle eklenen.
+  /// Günlük hedef, seri ve oda bununla hesaplanır.
   final int toplamDk;
+
+  /// Toplamın elle eklenen kısmı (istatistikte ayrıca gösterilir).
+  final int elleDk;
 
   /// O gün odaktan çıkış sayısı.
   final int cikis;
 }
 
-/// Gün gün ham toplamlar (saniye): (ölçülen, toplam, çıkış).
+/// Gün gün ham toplamlar (saniye): (toplam, elle eklenen, çıkış).
 final _hamSurelerProvider = StreamProvider<Map<String, (int, int, int)>>((ref) {
   final db = ref.watch(veritabaniProvider);
   return db
       .customSelect(
         'SELECT gun, '
-        'SUM(CASE WHEN elle = 0 THEN olculen_sn ELSE 0 END) AS olculen, '
-        'SUM(olculen_sn) AS toplam, SUM(cikis_sayisi) AS cikis '
+        'SUM(olculen_sn) AS toplam, '
+        'SUM(CASE WHEN elle = 1 THEN olculen_sn ELSE 0 END) AS elle, '
+        'SUM(cikis_sayisi) AS cikis '
         'FROM odak_seanslari WHERE silindi = 0 GROUP BY gun',
         readsFrom: {db.odakSeanslari},
       )
@@ -38,8 +40,8 @@ final _hamSurelerProvider = StreamProvider<Map<String, (int, int, int)>>((ref) {
         (satirlar) => {
           for (final s in satirlar)
             s.read<String>('gun'): (
-              s.read<int?>('olculen') ?? 0,
               s.read<int?>('toplam') ?? 0,
+              s.read<int?>('elle') ?? 0,
               s.read<int?>('cikis') ?? 0,
             ),
         },
@@ -58,15 +60,14 @@ final gunlukSurelerProvider = Provider<AsyncValue<Map<String, GunSuresi>>>((
     (m) => {
       for (final e in m.entries)
         e.key: () {
-          var (olculen, toplam, cikis) = e.value;
+          var (toplam, elle, cikis) = e.value;
           if (ara != null && ara.$1 == e.key) {
-            olculen -= ara.$2;
             toplam -= ara.$2;
             cikis -= ara.$3;
           }
           return GunSuresi(
-            (olculen < 0 ? 0 : olculen) ~/ 60,
             (toplam < 0 ? 0 : toplam) ~/ 60,
+            elle ~/ 60,
             cikis < 0 ? 0 : cikis,
           );
         }(),
@@ -117,7 +118,7 @@ final serilerProvider = Provider<SeriSonucu>((ref) {
   final minimum = a.gunlukMinimumDk;
   final tamam = {
     for (final e in sureler.entries)
-      if (e.value.olculenDk >= minimum && minimum > 0) e.key,
+      if (e.value.toplamDk >= minimum && minimum > 0) e.key,
   };
   String? uykuBas;
   for (final k in uykular) {
@@ -138,14 +139,14 @@ final serilerProvider = Provider<SeriSonucu>((ref) {
   );
 });
 
-/// Haftanın (Pazartesi'den) ölçülen süresi, dakika.
-final haftaOlculenDkProvider = Provider<int>((ref) {
+/// Haftanın (Pazartesi'den) toplam çalışma süresi, dakika.
+final haftaDkProvider = Provider<int>((ref) {
   final bugun = ref.watch(bugunProvider);
   final bas = haftaBasi(bugun);
   final sureler = ref.watch(gunlukSurelerProvider).value ?? const {};
   var t = 0;
   for (var i = 0; i < 7; i++) {
-    t += sureler[gunEkle(bas, i)]?.olculenDk ?? 0;
+    t += sureler[gunEkle(bas, i)]?.toplamDk ?? 0;
   }
   return t;
 });

@@ -65,7 +65,7 @@ alter table public.durum add column if not exists kalan_hak integer not null def
 -- ---------------------------------------------------------------------
 
 -- Odak seansları ayrı tabloda: oda sıralaması bunlardan hesaplanır.
--- "elle = true" olanlar (elle eklenen süre) sıralamaya GİRMEZ.
+-- "elle = true" olanlar elle eklenen süredir; onlar da odada sayılır.
 create table if not exists public.odak_seanslari (
   id text primary key check (char_length(id) <= 64),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
@@ -245,11 +245,19 @@ drop policy if exists "odamin ortak seanslari" on public.ortak_seanslar;
 create policy "odamin ortak seanslari" on public.ortak_seanslar for select to authenticated
   using (public.oda_uyesi_mi(oda_id));
 
+-- Tablo yetkileri. Supabase yeni projelerde tablolara uygulamanın erişim
+-- iznini kendiliğinden vermeyebilir; bu yüzden izinler burada açıkça verilir.
+-- Kimin hangi satırı göreceğini yukarıdaki kurallar (RLS) belirler.
+grant usage on schema public to authenticated;
+-- Kişisel tablolar: giriş yapmış kişi okur ve yazar (sadece kendi satırlarını).
+grant select, insert, update, delete on public.profiller, public.ayarlar, public.durum,
+  public.odak_seanslari, public.kayitlar to authenticated;
+-- Oda tabloları: sadece okuma. Yazma yok (sadece fonksiyonlar).
+grant select on public.odalar, public.oda_uyeleri, public.ortak_seanslar to authenticated;
+revoke insert, update, delete on public.odalar, public.oda_uyeleri, public.ortak_seanslar from authenticated;
 -- Giriş yapmamış (anon) kullanıcıların hiçbir tabloya erişimi yok.
 revoke all on public.profiller, public.ayarlar, public.durum, public.odak_seanslari,
   public.kayitlar, public.odalar, public.oda_uyeleri, public.ortak_seanslar from anon;
--- Oda tablolarına doğrudan yazma yok (sadece fonksiyonlar).
-revoke insert, update, delete on public.odalar, public.oda_uyeleri, public.ortak_seanslar from authenticated;
 
 -- ---------------------------------------------------------------------
 -- 5) YENİ KULLANICI: profil, ayarlar ve durum satırları otomatik
@@ -426,7 +434,8 @@ begin
            coalesce(sum(s.olculen_sn), 0) / 60 as hafta
     from public.odak_seanslari s
     join uyeler on uyeler.user_id = s.user_id
-    where s.elle = false and s.silindi = false and s.gun between v_hafta_basi and v_bugun
+    -- Odak modunda ölçülen ve elle eklenen süre birlikte sayılır.
+    where s.silindi = false and s.gun between v_hafta_basi and v_bugun
     group by s.user_id
   )
   select
@@ -607,7 +616,7 @@ begin
     'gun', v_bugun,
     'bugun_olculen_dk', coalesce((
       select sum(o.olculen_sn) from public.odak_seanslari o
-      where o.user_id = v_k and o.gun = v_bugun and not o.elle and not o.silindi), 0) / 60,
+      where o.user_id = v_k and o.gun = v_bugun and not o.silindi), 0) / 60,  -- ölçülen + elle eklenen
     'hedef_dk', (select a.gunluk_minimum_dk from public.ayarlar a where a.user_id = v_k),
     'seri', coalesce((select d.calisma_serisi from public.durum d where d.user_id = v_k), 0),
     'kalan_hak', coalesce((select d.kalan_hak from public.durum d where d.user_id = v_k), 0),

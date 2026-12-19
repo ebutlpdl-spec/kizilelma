@@ -42,7 +42,7 @@ Kurulum (kısa): Kızılelma > Ayarlar > **iPhone widget'ı** > **Widget kodu ol
 
 Gizlilik:
 - Widget kodu hesaba özel rastgele bir anahtardır; sunucuda sadece özeti saklanır. Kod sızarsa Ayarlar'dan "Widget kodunu iptal et" ya da yenisini oluştur.
-- Kodla sadece `widget_ozeti()` çağrılabilir. Bu fonksiyon bugünkü ölçülen süreyi, hedefi, seriyi, dondurma hakkını ve bugünün görevlerini (başlık, ders, saat, süre, yapıldı mı) döndürür. Soru sayıları, doğru/yanlış, defterler, notlar, uyku saatleri, denemeler dönmez.
+- Kodla sadece `widget_ozeti()` çağrılabilir. Bu fonksiyon bugünkü süreyi (ölçülen ve elle eklenen), hedefi, seriyi, dondurma hakkını ve bugünün görevlerini (başlık, ders, saat, süre, yapıldı mı) döndürür. Soru sayıları, doğru/yanlış, defterler, notlar, uyku saatleri, denemeler dönmez.
 - Veri, uygulamanın sunucuya son gönderdiği kadar günceldir. Web uygulaması sadece açıkken gönderir. iPhone widget'ları 15-60 dakikada bir yenilenir.
 - Sunucu tarafı için `supabase/schema.sql` dosyasını Supabase'de yeniden çalıştırmak gerekir (güvenle tekrar çalıştırılabilir).
 

@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart'
+    show BooleanExpressionOperators, ComparableExpr, OrderingTerm, Value;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show AppLifecycleListener;
@@ -9,6 +10,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../core/kurallar/odak_hesap.dart';
 import '../core/zaman.dart';
+import '../veri/hesap.dart';
 import '../veri/ortak.dart';
 import '../veri/saglayicilar.dart';
 import '../veri/veritabani.dart';
@@ -259,6 +261,8 @@ class OdakServisi extends Notifier<OdakDurumu> {
             cikisSayisi: Value(h.cikisSayisi),
           ),
         );
+    // Oda süresi hemen güncellensin: değişiklik beklemesi olmadan gönder.
+    ref.read(senkronIstegiProvider.notifier).iste();
   }
 
   @visibleForTesting
@@ -435,7 +439,7 @@ class OdakServisi extends Notifier<OdakDurumu> {
   }
 }
 
-/// Elle süre ekleme: kişisel istatistiğe girer, oda sıralamasına girmez.
+/// Elle süre ekleme: günlük hedefe, seriye ve oda süresine sayılır.
 Future<void> elleSureEkle(
   Veritabani db, {
   required String gun,
@@ -458,3 +462,27 @@ Future<void> elleSureEkle(
         ),
       );
 }
+
+/// Son 7 günün seansları (ölçülen ve elle eklenen), yeniden eskiye.
+/// Odak ekranında listelenir; yanlış girilen seans buradan silinir.
+final sonSeanslarProvider = StreamProvider<List<OdakSeansi>>((ref) {
+  final db = ref.watch(veritabaniProvider);
+  final ilk = gunEkle(ref.watch(bugunProvider), -6);
+  return (db.select(db.odakSeanslari)
+        ..where(
+          (t) => t.silindi.equals(false) & t.gun.isBiggerOrEqualValue(ilk),
+        )
+        ..orderBy([(t) => OrderingTerm.desc(t.baslangic)])
+        ..limit(50))
+      .watch();
+});
+
+/// Seansı siler (sunucuya da "silindi" olarak gider; oda süresinden düşer).
+Future<void> seansSil(Veritabani db, String id) =>
+    (db.update(db.odakSeanslari)..where((t) => t.id.equals(id))).write(
+      OdakSeanslariCompanion(
+        silindi: const Value(true),
+        guncellendi: Value(simdi()),
+        kirli: const Value(true),
+      ),
+    );

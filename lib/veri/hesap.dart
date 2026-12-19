@@ -62,6 +62,10 @@ String hataMetni(Object e) {
     _ => '$e',
   };
   final k = m.toLowerCase();
+  if (k.contains('permission denied for table')) {
+    return 'Sunucuda tablo izinleri eksik. Supabase SQL Editor\'da schema.sql '
+        'dosyasını yeniden çalıştır (kurulum rehberi 5.4 ve 5.5).';
+  }
   if (k.contains('invalid login credentials')) {
     return 'E-posta ya da şifre yanlış.';
   }

@@ -11,7 +11,10 @@ import '../../core/renkler.dart';
 import '../../core/tema.dart';
 import '../../servisler/bildirim_servisi.dart';
 import '../../servisler/odak_servisi.dart';
+import '../../core/zaman.dart';
+import '../../veri/hesap.dart';
 import '../../veri/saglayicilar.dart';
+import '../../veri/veritabani.dart';
 import '../ortak/bilesenler.dart';
 import '../ortak/secici.dart';
 
@@ -122,8 +125,8 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
                 Text('Web sürümünde', style: context.yazi.titleSmall),
                 const SizedBox(height: 4),
                 Text(
-                  'Sayfa açık kalmalı. Başka sekmeye ya da uygulamaya geçersen veya ekran '
-                  'kapanırsa süre durur (çıkış yazılmaz). Bitişte sayfa açıksa ses çalar.',
+                  'Uygulamayı kapatsan da süre işlemeye devam eder. Bitiş bildirimi '
+                  'gelmez; bitişte uygulama açıksa ses çalar.',
                   style: context.yazi.bodySmall,
                 ),
                 TextButton(
@@ -171,16 +174,17 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
             kIsWeb
                 ? 'Uygulamayı kapatsan ya da ekranı kilitlesen de süre işlemeye devam '
                       'eder. Bitiş bildirimi gelmez; uygulamayı açınca görürsün. Elle '
-                      'eklenen süre kişisel istatistiğe girer, oda sıralamasına girmez.'
+                      'eklenen süre de günlük hedefe ve oda süresine sayılır.'
                 : 'Ekranı kilitleyip telefonu bırakabilirsin; bu çıkış sayılmaz. Başka uygulamaya '
                       'geçmek çıkış sayılır ve dışarıda geçen süre eklenmez. Elle eklenen süre '
-                      'kişisel istatistiğe girer, oda sıralamasına girmez.',
+                      'de günlük hedefe ve oda süresine sayılır.',
             textAlign: TextAlign.center,
             style: context.yazi.bodySmall?.copyWith(
               color: context.renk.onSurfaceVariant,
             ),
           ),
         ),
+        const _SonSeanslar(),
       ],
     );
   }
@@ -219,7 +223,7 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
                 },
               ),
               Text(
-                'Bugüne eklenir. Oda sıralamasına girmez.',
+                'Bugüne eklenir. Günlük hedefe ve oda süresine sayılır.',
                 style: c.yazi.bodySmall,
               ),
             ],
@@ -244,6 +248,7 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
         dakika: dk,
         ders: ders,
       );
+      ref.read(senkronIstegiProvider.notifier).iste();
       if (context.mounted) bilgiVer(context, '${sureYaz(dk)} eklendi.');
     }
   }
@@ -387,5 +392,75 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
         ),
       ],
     );
+  }
+}
+
+/// Son 7 günün seansları: yanlış girilen (ya da istenmeyen) seans silinir.
+class _SonSeanslar extends ConsumerWidget {
+  const _SonSeanslar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final liste = ref.watch(sonSeanslarProvider).value ?? const [];
+    if (liste.isEmpty) return const SizedBox();
+    final bugun = ref.watch(bugunProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Baslik('Son seanslar'),
+        Kutu(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            children: [
+              for (final s in liste)
+                ListTile(
+                  contentPadding: const EdgeInsets.only(left: 16, right: 4),
+                  title: Text(s.ders ?? 'Ders seçilmedi'),
+                  subtitle: Text(_altYazi(s, bugun)),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        sureYaz(s.olculenSn ~/ 60),
+                        style: context.yazi.titleSmall?.copyWith(
+                          fontFamily: 'SpaceGrotesk',
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Sil',
+                        icon: const Icon(Symbols.delete),
+                        onPressed: () => _sil(context, ref, s),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _altYazi(OdakSeansi s, String bugun) {
+    final gun = s.gun == bugun
+        ? 'Bugün'
+        : s.gun == gunEkle(bugun, -1)
+        ? 'Dün'
+        : tarihYaz(s.gun, yil: false);
+    if (s.elle) return '$gun · elle eklendi';
+    return '$gun · ${saatYaz(s.baslangic)}–${saatYaz(s.bitis)}';
+  }
+
+  Future<void> _sil(BuildContext context, WidgetRef ref, OdakSeansi s) async {
+    final ok = await onayIste(
+      context,
+      'Seansı sil',
+      '${sureYaz(s.olculenSn ~/ 60)} silinsin mi? Günlük hedeften, seriden '
+          've oda süresinden de düşer.',
+    );
+    if (!ok) return;
+    await seansSil(ref.read(veritabaniProvider), s.id);
+    ref.read(senkronIstegiProvider.notifier).iste();
+    if (context.mounted) bilgiVer(context, 'Seans silindi.');
   }
 }

@@ -2,7 +2,8 @@ import '../zaman.dart';
 
 /// Çalışma ve uyku serisi hesabı (CLAUDE.md bölüm 7).
 ///
-/// - Çalışma serisi: o gün ölçülen odak süresi >= günlük minimum ise +1.
+/// - Çalışma serisi: o günkü çalışma süresi (odak + elle eklenen) >= günlük
+///   minimum ise +1.
 /// - Uyku serisi: yatış ve kalkış hedef ± tolerans içindeyse +1.
 /// - Tutturulamayan günde dondurma hakkı varsa otomatik kullanılır, seri
 ///   bozulmaz. Ayda 3 hak (iki seri ortak kullanır), her ayın 1'inde yenilenir.

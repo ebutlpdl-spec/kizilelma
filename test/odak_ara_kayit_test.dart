@@ -45,7 +45,7 @@ void main() {
     addTearDown(dinle.close);
     await Future<void>.delayed(const Duration(milliseconds: 100));
     final sureler = kap.read(gunlukSurelerProvider).value!;
-    expect(sureler[gunAnahtari(bas)]?.olculenDk ?? 0, 0);
+    expect(sureler[gunAnahtari(bas)]?.toplamDk ?? 0, 0);
 
     // Bitirince aynı satırın üzerine yazılır, ikinci satır oluşmaz.
     await servis.bitir();
@@ -54,12 +54,62 @@ void main() {
     expect(satirlar.single.id, id);
     await Future<void>.delayed(const Duration(milliseconds: 100));
     final son = kap.read(gunlukSurelerProvider).value!;
-    expect(son[gunAnahtari(bas)]?.olculenDk, 5);
+    expect(son[gunAnahtari(bas)]?.toplamDk, 5);
   });
 
   test('Eski kayıtlı seans durumuna kimlik verilir', () {
     final d = OdakDurumu.fromJson('{"hesap":null,"molaDk":5}');
     expect(d.seansId, isNotNull);
     expect(d.surenAraKayit, isNull);
+  });
+
+  test('Elle eklenen süre günlük toplama ve seriye sayılır; '
+      'silinen seans düşer', () async {
+    final db = Veritabani(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    final kap = ProviderContainer(
+      overrides: [veritabaniProvider.overrideWithValue(db)],
+    );
+    addTearDown(() async {
+      kap.dispose();
+      await db.close();
+    });
+    final bugun = kap.read(bugunProvider);
+    await db.ayarYaz(AyarAnahtari.gunlukMinimumDk, '60');
+    await db.ayarYaz(AyarAnahtari.baslangicGunu, bugun);
+    await elleSureEkle(db, gun: bugun, dakika: 45, ders: 'Fizik');
+    await elleSureEkle(db, gun: bugun, dakika: 20);
+    final d1 = kap.listen(bugunSuresiProvider, (_, _) {});
+    final d2 = kap.listen(serilerProvider, (_, _) {});
+    final d3 = kap.listen(sonSeanslarProvider, (_, _) {});
+    addTearDown(() {
+      d1.close();
+      d2.close();
+      d3.close();
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    var sure = kap.read(bugunSuresiProvider);
+    expect(sure.toplamDk, 65);
+    expect(sure.elleDk, 65);
+    expect(kap.read(serilerProvider).calisma, 1);
+
+    // Son seanslar listesinde ikisi de var; biri silinince toplamdan düşer.
+    final liste = kap.read(sonSeanslarProvider).value!;
+    expect(liste, hasLength(2));
+    final kirk5 = liste.firstWhere((s) => s.olculenSn == 45 * 60);
+    await seansSil(db, kirk5.id);
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    sure = kap.read(bugunSuresiProvider);
+    expect(sure.toplamDk, 20);
+    expect(kap.read(sonSeanslarProvider).value, hasLength(1));
+    final silinen = await (db.select(
+      db.odakSeanslari,
+    )..where((t) => t.id.equals(kirk5.id))).getSingle();
+    expect(silinen.silindi, isTrue);
+    expect(silinen.kirli, isTrue);
   });
 }
