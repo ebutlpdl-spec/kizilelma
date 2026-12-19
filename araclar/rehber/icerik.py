@@ -342,7 +342,7 @@ https://github.com/{K}/kizilelma/releases/latest/download/Kizilelma.apk<br><br>
 iPhone: Safari'de aç, Paylaş &gt; Ana Ekrana Ekle:<br>
 https://{K}.github.io/kizilelma/<br><br>
 Odaya katılmak için: uygulamada Ayarlar &gt; Hesap'tan kayıt ol, sonra Oda &gt; Koda katıl, kod: ______<br>
-Odada sadece ölçülen çalışma süren, serilerin ve şu an çalışıp çalışmadığın görünür. Soru sayıların ve netlerin gizli.
+Odada sadece çalışma süren, serilerin ve şu an çalışıp çalışmadığın görünür. Soru sayıların ve netlerin gizli.
 </div>
 <p>Oda kodunu uygulamada <b>Oda</b> sekmesinden görürsün (yanındaki paylaş simgesi kodu doğrudan gönderir).
 Bir oda en fazla 20 kişi.</p>
@@ -361,6 +361,9 @@ Sonra 8.1 ile yeniden çalıştır.</td></tr>
 <b>Workflow permissions</b>: <b>Read and write permissions</b> seç, <b>Save</b>, yeniden çalıştır.</td></tr>
 <tr><td>APK yüklenmiyor: "Uygulama yüklenmedi" / "paket geçersiz"</td><td>Telefonda eski bir Kızılelma farklı imzayla kuruluysa
 (örneğin imza parolası değişti) önce eskisini sil, sonra kur. Dosya yarım indiyse tekrar indir. Telefon Android 7'den eskiyse uygulama çalışmayabilir.</td></tr>
+<tr><td>Oda ya da Hesap ekranında "permission denied for table" ya da "Sunucuda tablo izinleri eksik" uyarısı</td><td>Supabase tablolara
+uygulamanın erişim iznini vermemiş. 5.4 ve 5.5'i tekrarla: güncel <code>schema.sql</code>'i SQL Editor'da yeniden çalıştır (kayıtları silmez).
+Telefondaki kayıtlar kaybolmaz, uygulama açılınca sunucuya gider.</td></tr>
 <tr><td>Uygulamada Hesap: "Hesap henüz bağlı değil"</td><td>APK ya da web sürümü Supabase değerleri eklenmeden derlenmiş. 6.1 ve 6.2'yi
 kontrol et, 8.1 ile yeniden derle, yeni APK'yı kur / web sayfasını yenile.</td></tr>
 <tr><td>"Sunucu şu an kapalı görünüyor" ya da senkron olmuyor</td><td>Supabase projesi bir hafta kullanılmadığı için <b>duraklatılmış</b> olabilir.

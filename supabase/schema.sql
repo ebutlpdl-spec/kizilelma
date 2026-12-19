@@ -240,11 +240,19 @@ drop policy if exists "odamin ortak seanslari" on public.ortak_seanslar;
 create policy "odamin ortak seanslari" on public.ortak_seanslar for select to authenticated
   using (public.oda_uyesi_mi(oda_id));
 
+-- Tablo yetkileri. Supabase yeni projelerde tablolara uygulamanın erişim
+-- iznini kendiliğinden vermeyebilir; bu yüzden izinler burada açıkça verilir.
+-- Kimin hangi satırı göreceğini yukarıdaki kurallar (RLS) belirler.
+grant usage on schema public to authenticated;
+-- Kişisel tablolar: giriş yapmış kişi okur ve yazar (sadece kendi satırlarını).
+grant select, insert, update, delete on public.profiller, public.ayarlar, public.durum,
+  public.odak_seanslari, public.kayitlar to authenticated;
+-- Oda tabloları: sadece okuma. Yazma yok (sadece fonksiyonlar).
+grant select on public.odalar, public.oda_uyeleri, public.ortak_seanslar to authenticated;
+revoke insert, update, delete on public.odalar, public.oda_uyeleri, public.ortak_seanslar from authenticated;
 -- Giriş yapmamış (anon) kullanıcıların hiçbir tabloya erişimi yok.
 revoke all on public.profiller, public.ayarlar, public.durum, public.odak_seanslari,
   public.kayitlar, public.odalar, public.oda_uyeleri, public.ortak_seanslar from anon;
--- Oda tablolarına doğrudan yazma yok (sadece fonksiyonlar).
-revoke insert, update, delete on public.odalar, public.oda_uyeleri, public.ortak_seanslar from authenticated;
 
 -- ---------------------------------------------------------------------
 -- 5) YENİ KULLANICI: profil, ayarlar ve durum satırları otomatik

@@ -31,6 +31,5 @@ create publication supabase_realtime;
 grant usage on schema public, auth, storage to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
 grant select, insert, update, delete on storage.objects to authenticated;
--- Supabase'deki varsayılan yetkiler: public şemasındaki tablolar anon ve authenticated'a açık
--- (asıl korumayı RLS sağlar).
-alter default privileges in schema public grant all on tables to anon, authenticated;
+-- Varsayılan tablo yetkisi VERİLMEZ: Supabase'in yeni projeleri de tabloları
+-- uygulamaya kendiliğinden açmıyor. Gereken izinleri schema.sql kendisi vermeli.
