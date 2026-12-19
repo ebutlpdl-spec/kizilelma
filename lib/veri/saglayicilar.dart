@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/dersler.dart' show Mufredat;
 import '../core/tema.dart';
 import '../core/zaman.dart';
 import 'ortak.dart';
@@ -41,6 +42,7 @@ abstract final class AyarAnahtari {
   static const uykuKalkisDk = 'uyku_kalkis_dk';
   static const uykuToleransDk = 'uyku_tolerans_dk';
   static const baslangicGunu = 'baslangic_gunu';
+  static const mufredat = 'mufredat';
 
   // Sadece bu cihazda kalanlar ("_" ile başlar)
   static const ekranSuresiGoster = '_ekran_suresi_goster';
@@ -80,6 +82,7 @@ class AyarDegerleri {
   String? get baslangicGunu => ham[AyarAnahtari.baslangicGunu];
   bool get ekranSuresiGoster => bayrak(AyarAnahtari.ekranSuresiGoster, false);
   bool get sabahAlarmi => bayrak(AyarAnahtari.sabahAlarmi, false);
+  Mufredat get mufredat => Mufredat.koddan(ham[AyarAnahtari.mufredat]);
 }
 
 final ayarlarProvider = StreamProvider<AyarDegerleri>((ref) {

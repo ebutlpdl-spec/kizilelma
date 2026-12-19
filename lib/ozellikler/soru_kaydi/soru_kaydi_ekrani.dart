@@ -84,6 +84,7 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
       dogru: Value(_dogru),
       yanlis: Value(_yanlis),
       bos: Value(_bos),
+      mufredat: Value(ref.read(ayarProvider).mufredat.kod),
       bilgiEksigi: Value(_sebep['Bilgi eksiği']!),
       islemHatasi: Value(_sebep['İşlem hatası']!),
       dikkat: Value(_sebep['Dikkat']!),
@@ -113,9 +114,18 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
   Widget build(BuildContext context) {
     final kaynakAdlari = ref.watch(kaynakAdlariProvider);
     final sebepToplam = _sebep.values.fold(0, (a, b) => a + b);
+    final mufredat = ref.watch(ayarProvider.select((a) => a.mufredat));
+    final maarif = mufredat == Mufredat.maarif;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Soru kaydı'),
+        actions: [
+          if (maarif)
+            const Padding(
+              padding: EdgeInsets.only(right: 16),
+              child: Center(child: MaarifRozeti()),
+            ),
+        ],
         leading: IconButton(
           tooltip: 'Kapat',
           icon: const Icon(Symbols.close),
@@ -164,9 +174,13 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
                     final k = await listedenSec(
                       context,
                       baslik: '$_ders konuları',
-                      secenekler: konular(_alan, _ders!),
+                      secenekler: konular(_alan, _ders!, mufredat: mufredat),
                       secili: _konu,
                       serbestYazi: true,
+                      maarif: maarif && maarifListesiVar(_alan, _ders!),
+                      olmayanlar: maarif
+                          ? maarifteOlmayanlar(_alan, _ders!)
+                          : const [],
                     );
                     if (k != null) setState(() => _konu = k);
                   },

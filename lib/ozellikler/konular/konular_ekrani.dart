@@ -63,7 +63,13 @@ class _KonularEkraniState extends ConsumerState<KonularEkrani> {
   @override
   Widget build(BuildContext context) {
     final durumlar = ref.watch(konuDurumlariProvider).value ?? const {};
-    final liste = konular(_alan, _ders);
+    final mufredat = ref.watch(ayarProvider.select((a) => a.mufredat));
+    final maarif = mufredat == Mufredat.maarif;
+    final ayriListe = maarifListesiVar(_alan, _ders);
+    final liste = konular(_alan, _ders, mufredat: mufredat);
+    final olmayanlar = maarif
+        ? maarifteOlmayanlar(_alan, _ders)
+        : const <String>[];
     final sayilar = List.filled(4, 0);
     for (final k in liste) {
       sayilar[durumlar[konuAnahtari(_alan, _ders, k)] ?? 0]++;
@@ -78,7 +84,16 @@ class _KonularEkraniState extends ConsumerState<KonularEkrani> {
               .toList();
     final tamam = sayilar[3];
     return Scaffold(
-      appBar: AppBar(title: const Text('Konular')),
+      appBar: AppBar(
+        title: const Text('Konular'),
+        actions: [
+          if (maarif)
+            const Padding(
+              padding: EdgeInsets.only(right: 12),
+              child: Center(child: MaarifRozeti()),
+            ),
+        ],
+      ),
       body: CustomScrollView(
         slivers: [
           SliverPadding(
@@ -149,12 +164,25 @@ class _KonularEkraniState extends ConsumerState<KonularEkrani> {
                     ],
                   ),
                 ),
+                if (maarif && !ayriListe) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Bu ders için Maarif listesi henüz ayrı hazırlanmadı; '
+                    'klasik liste gösteriliyor.',
+                    style: context.yazi.bodySmall,
+                  ),
+                ],
                 const SizedBox(height: 8),
               ],
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              0,
+              16,
+              olmayanlar.isEmpty ? 32 : 8,
+            ),
             sliver: SliverList.builder(
               itemCount: gorunen.length,
               itemBuilder: (_, i) {
@@ -179,6 +207,17 @@ class _KonularEkraniState extends ConsumerState<KonularEkrani> {
               },
             ),
           ),
+          if (olmayanlar.isNotEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              sliver: SliverToBoxAdapter(
+                child: Text(
+                  'Maarif programında yok: ${olmayanlar.join(', ')}. '
+                  'Bu konulardaki eski kayıtların silinmez.',
+                  style: context.yazi.bodySmall,
+                ),
+              ),
+            ),
         ],
       ),
     );

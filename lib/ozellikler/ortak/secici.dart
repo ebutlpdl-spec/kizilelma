@@ -5,6 +5,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/bicim.dart';
 import '../../core/tema.dart';
 import '../kaynaklar/kaynak_islemleri.dart';
+import 'bilesenler.dart';
 
 /// Aramalı liste seçici (konu, ders seçimi). Seçilmezse null döner.
 Future<String?> listedenSec(
@@ -13,6 +14,8 @@ Future<String?> listedenSec(
   required List<String> secenekler,
   String? secili,
   bool serbestYazi = false,
+  bool maarif = false,
+  List<String> olmayanlar = const [],
 }) {
   return showModalBottomSheet<String>(
     context: context,
@@ -23,6 +26,8 @@ Future<String?> listedenSec(
       secenekler: secenekler,
       secili: secili,
       serbestYazi: serbestYazi,
+      maarif: maarif,
+      olmayanlar: olmayanlar,
     ),
   );
 }
@@ -33,11 +38,19 @@ class _ListeSecici extends StatefulWidget {
     required this.secenekler,
     this.secili,
     required this.serbestYazi,
+    this.maarif = false,
+    this.olmayanlar = const [],
   });
   final String baslik;
   final List<String> secenekler;
   final String? secili;
   final bool serbestYazi;
+
+  /// Liste Maarif müfredatına göre: başlığın yanında MAARİF işareti çıkar.
+  final bool maarif;
+
+  /// Maarif programında olmayan konular: listenin sonunda, seçilemez.
+  final List<String> olmayanlar;
 
   @override
   State<_ListeSecici> createState() => _ListeSeciciState();
@@ -58,7 +71,14 @@ class _ListeSeciciState extends State<_ListeSecici> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(widget.baslik, style: context.yazi.titleLarge),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(widget.baslik, style: context.yazi.titleLarge),
+                ),
+                if (widget.maarif) const MaarifRozeti(),
+              ],
+            ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -75,8 +95,29 @@ class _ListeSeciciState extends State<_ListeSecici> {
             child: ListView.builder(
               itemCount:
                   liste.length +
-                  (widget.serbestYazi && _arama.trim().isNotEmpty ? 1 : 0),
+                  (widget.serbestYazi && _arama.trim().isNotEmpty ? 1 : 0) +
+                  (a.isEmpty ? widget.olmayanlar.length : 0),
               itemBuilder: (_, i) {
+                final ekle = widget.serbestYazi && _arama.trim().isNotEmpty;
+                final olmayanBasi = liste.length + (ekle ? 1 : 0);
+                if (i >= olmayanBasi) {
+                  final k = widget.olmayanlar[i - olmayanBasi];
+                  final soluk = context.renk.onSurfaceVariant;
+                  return ListTile(
+                    enabled: false,
+                    title: Text(
+                      k,
+                      style: TextStyle(
+                        color: soluk,
+                        decoration: TextDecoration.lineThrough,
+                      ),
+                    ),
+                    trailing: Text(
+                      "Maarif'te yok",
+                      style: context.yazi.labelMedium?.copyWith(color: soluk),
+                    ),
+                  );
+                }
                 if (i == liste.length) {
                   return ListTile(
                     leading: const Icon(Symbols.add),

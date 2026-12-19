@@ -5,6 +5,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/bicim.dart';
+import '../../core/dersler.dart' show Mufredat;
 import '../../core/ortam.dart';
 import '../../core/tema.dart';
 import '../../servisler/bildirim_servisi.dart';
@@ -90,6 +91,50 @@ class AyarlarEkrani extends ConsumerWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+          const Baslik('Müfredat'),
+          Kutu(
+            padding: EdgeInsets.zero,
+            child: RadioGroup<Mufredat>(
+              groupValue: a.mufredat,
+              onChanged: (m) {
+                if (m != null) db.ayarYaz(AyarAnahtari.mufredat, m.kod);
+              },
+              child: const Column(
+                children: [
+                  RadioListTile<Mufredat>(
+                    value: Mufredat.klasik,
+                    title: Text('Klasik'),
+                    subtitle: Text("2027 YKS'ye girenler için (2018 programı)"),
+                  ),
+                  Divider(height: 1),
+                  RadioListTile<Mufredat>(
+                    value: Mufredat.maarif,
+                    title: Row(
+                      children: [
+                        Text('Maarif'),
+                        SizedBox(width: 8),
+                        MaarifRozeti(),
+                      ],
+                    ),
+                    subtitle: Text(
+                      '2028 YKS ve sonrası (Türkiye Yüzyılı Maarif Modeli)',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Text(
+              'Konular, soru kaydı ve defterlerdeki konu listeleri seçtiğin '
+              'müfredata göre gösterilir; Maarif seçiliyken YKS sayacı 2028 '
+              'sınavına sayar. İstediğin an değiştirebilirsin, eski kayıtların '
+              "silinmez. ÖSYM 2028 YKS'nin konu kapsamını henüz açıklamadı; "
+              "Maarif listesi MEB'in öğretim programına göre hazırlandı.",
+              style: ikincil,
             ),
           ),
           const Baslik('Takvim'),

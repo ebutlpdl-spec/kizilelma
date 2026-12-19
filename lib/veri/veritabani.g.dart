@@ -113,6 +113,17 @@ class $SoruKayitlariTable extends SoruKayitlari
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _mufredatMeta = const VerificationMeta(
+    'mufredat',
+  );
+  @override
+  late final GeneratedColumn<String> mufredat = GeneratedColumn<String>(
+    'mufredat',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _sureDkMeta = const VerificationMeta('sureDk');
   @override
   late final GeneratedColumn<int> sureDk = GeneratedColumn<int>(
@@ -211,6 +222,7 @@ class $SoruKayitlariTable extends SoruKayitlari
     ders,
     konu,
     kaynakId,
+    mufredat,
     sureDk,
     dogru,
     yanlis,
@@ -302,6 +314,12 @@ class $SoruKayitlariTable extends SoruKayitlari
       context.handle(
         _kaynakIdMeta,
         kaynakId.isAcceptableOrUnknown(data['kaynak_id']!, _kaynakIdMeta),
+      );
+    }
+    if (data.containsKey('mufredat')) {
+      context.handle(
+        _mufredatMeta,
+        mufredat.isAcceptableOrUnknown(data['mufredat']!, _mufredatMeta),
       );
     }
     if (data.containsKey('sure_dk')) {
@@ -410,6 +428,10 @@ class $SoruKayitlariTable extends SoruKayitlari
         DriftSqlType.string,
         data['${effectivePrefix}kaynak_id'],
       ),
+      mufredat: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mufredat'],
+      ),
       sureDk: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sure_dk'],
@@ -462,6 +484,9 @@ class SoruKaydi extends DataClass implements Insertable<SoruKaydi> {
   final String ders;
   final String? konu;
   final String? kaynakId;
+
+  /// klasik / maarif (boşsa klasik). Sürüm 2'de eklendi.
+  final String? mufredat;
   final int sureDk;
   final int dogru;
   final int yanlis;
@@ -481,6 +506,7 @@ class SoruKaydi extends DataClass implements Insertable<SoruKaydi> {
     required this.ders,
     this.konu,
     this.kaynakId,
+    this.mufredat,
     required this.sureDk,
     required this.dogru,
     required this.yanlis,
@@ -507,6 +533,9 @@ class SoruKaydi extends DataClass implements Insertable<SoruKaydi> {
     if (!nullToAbsent || kaynakId != null) {
       map['kaynak_id'] = Variable<String>(kaynakId);
     }
+    if (!nullToAbsent || mufredat != null) {
+      map['mufredat'] = Variable<String>(mufredat);
+    }
     map['sure_dk'] = Variable<int>(sureDk);
     map['dogru'] = Variable<int>(dogru);
     map['yanlis'] = Variable<int>(yanlis);
@@ -532,6 +561,9 @@ class SoruKaydi extends DataClass implements Insertable<SoruKaydi> {
       kaynakId: kaynakId == null && nullToAbsent
           ? const Value.absent()
           : Value(kaynakId),
+      mufredat: mufredat == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mufredat),
       sureDk: Value(sureDk),
       dogru: Value(dogru),
       yanlis: Value(yanlis),
@@ -559,6 +591,7 @@ class SoruKaydi extends DataClass implements Insertable<SoruKaydi> {
       ders: serializer.fromJson<String>(json['ders']),
       konu: serializer.fromJson<String?>(json['konu']),
       kaynakId: serializer.fromJson<String?>(json['kaynakId']),
+      mufredat: serializer.fromJson<String?>(json['mufredat']),
       sureDk: serializer.fromJson<int>(json['sureDk']),
       dogru: serializer.fromJson<int>(json['dogru']),
       yanlis: serializer.fromJson<int>(json['yanlis']),
@@ -583,6 +616,7 @@ class SoruKaydi extends DataClass implements Insertable<SoruKaydi> {
       'ders': serializer.toJson<String>(ders),
       'konu': serializer.toJson<String?>(konu),
       'kaynakId': serializer.toJson<String?>(kaynakId),
+      'mufredat': serializer.toJson<String?>(mufredat),
       'sureDk': serializer.toJson<int>(sureDk),
       'dogru': serializer.toJson<int>(dogru),
       'yanlis': serializer.toJson<int>(yanlis),
@@ -605,6 +639,7 @@ class SoruKaydi extends DataClass implements Insertable<SoruKaydi> {
     String? ders,
     Value<String?> konu = const Value.absent(),
     Value<String?> kaynakId = const Value.absent(),
+    Value<String?> mufredat = const Value.absent(),
     int? sureDk,
     int? dogru,
     int? yanlis,
@@ -624,6 +659,7 @@ class SoruKaydi extends DataClass implements Insertable<SoruKaydi> {
     ders: ders ?? this.ders,
     konu: konu.present ? konu.value : this.konu,
     kaynakId: kaynakId.present ? kaynakId.value : this.kaynakId,
+    mufredat: mufredat.present ? mufredat.value : this.mufredat,
     sureDk: sureDk ?? this.sureDk,
     dogru: dogru ?? this.dogru,
     yanlis: yanlis ?? this.yanlis,
@@ -647,6 +683,7 @@ class SoruKaydi extends DataClass implements Insertable<SoruKaydi> {
       ders: data.ders.present ? data.ders.value : this.ders,
       konu: data.konu.present ? data.konu.value : this.konu,
       kaynakId: data.kaynakId.present ? data.kaynakId.value : this.kaynakId,
+      mufredat: data.mufredat.present ? data.mufredat.value : this.mufredat,
       sureDk: data.sureDk.present ? data.sureDk.value : this.sureDk,
       dogru: data.dogru.present ? data.dogru.value : this.dogru,
       yanlis: data.yanlis.present ? data.yanlis.value : this.yanlis,
@@ -677,6 +714,7 @@ class SoruKaydi extends DataClass implements Insertable<SoruKaydi> {
           ..write('ders: $ders, ')
           ..write('konu: $konu, ')
           ..write('kaynakId: $kaynakId, ')
+          ..write('mufredat: $mufredat, ')
           ..write('sureDk: $sureDk, ')
           ..write('dogru: $dogru, ')
           ..write('yanlis: $yanlis, ')
@@ -701,6 +739,7 @@ class SoruKaydi extends DataClass implements Insertable<SoruKaydi> {
     ders,
     konu,
     kaynakId,
+    mufredat,
     sureDk,
     dogru,
     yanlis,
@@ -724,6 +763,7 @@ class SoruKaydi extends DataClass implements Insertable<SoruKaydi> {
           other.ders == this.ders &&
           other.konu == this.konu &&
           other.kaynakId == this.kaynakId &&
+          other.mufredat == this.mufredat &&
           other.sureDk == this.sureDk &&
           other.dogru == this.dogru &&
           other.yanlis == this.yanlis &&
@@ -745,6 +785,7 @@ class SoruKayitlariCompanion extends UpdateCompanion<SoruKaydi> {
   final Value<String> ders;
   final Value<String?> konu;
   final Value<String?> kaynakId;
+  final Value<String?> mufredat;
   final Value<int> sureDk;
   final Value<int> dogru;
   final Value<int> yanlis;
@@ -765,6 +806,7 @@ class SoruKayitlariCompanion extends UpdateCompanion<SoruKaydi> {
     this.ders = const Value.absent(),
     this.konu = const Value.absent(),
     this.kaynakId = const Value.absent(),
+    this.mufredat = const Value.absent(),
     this.sureDk = const Value.absent(),
     this.dogru = const Value.absent(),
     this.yanlis = const Value.absent(),
@@ -786,6 +828,7 @@ class SoruKayitlariCompanion extends UpdateCompanion<SoruKaydi> {
     required String ders,
     this.konu = const Value.absent(),
     this.kaynakId = const Value.absent(),
+    this.mufredat = const Value.absent(),
     this.sureDk = const Value.absent(),
     this.dogru = const Value.absent(),
     this.yanlis = const Value.absent(),
@@ -812,6 +855,7 @@ class SoruKayitlariCompanion extends UpdateCompanion<SoruKaydi> {
     Expression<String>? ders,
     Expression<String>? konu,
     Expression<String>? kaynakId,
+    Expression<String>? mufredat,
     Expression<int>? sureDk,
     Expression<int>? dogru,
     Expression<int>? yanlis,
@@ -833,6 +877,7 @@ class SoruKayitlariCompanion extends UpdateCompanion<SoruKaydi> {
       if (ders != null) 'ders': ders,
       if (konu != null) 'konu': konu,
       if (kaynakId != null) 'kaynak_id': kaynakId,
+      if (mufredat != null) 'mufredat': mufredat,
       if (sureDk != null) 'sure_dk': sureDk,
       if (dogru != null) 'dogru': dogru,
       if (yanlis != null) 'yanlis': yanlis,
@@ -856,6 +901,7 @@ class SoruKayitlariCompanion extends UpdateCompanion<SoruKaydi> {
     Value<String>? ders,
     Value<String?>? konu,
     Value<String?>? kaynakId,
+    Value<String?>? mufredat,
     Value<int>? sureDk,
     Value<int>? dogru,
     Value<int>? yanlis,
@@ -877,6 +923,7 @@ class SoruKayitlariCompanion extends UpdateCompanion<SoruKaydi> {
       ders: ders ?? this.ders,
       konu: konu ?? this.konu,
       kaynakId: kaynakId ?? this.kaynakId,
+      mufredat: mufredat ?? this.mufredat,
       sureDk: sureDk ?? this.sureDk,
       dogru: dogru ?? this.dogru,
       yanlis: yanlis ?? this.yanlis,
@@ -922,6 +969,9 @@ class SoruKayitlariCompanion extends UpdateCompanion<SoruKaydi> {
     if (kaynakId.present) {
       map['kaynak_id'] = Variable<String>(kaynakId.value);
     }
+    if (mufredat.present) {
+      map['mufredat'] = Variable<String>(mufredat.value);
+    }
     if (sureDk.present) {
       map['sure_dk'] = Variable<int>(sureDk.value);
     }
@@ -965,6 +1015,7 @@ class SoruKayitlariCompanion extends UpdateCompanion<SoruKaydi> {
           ..write('ders: $ders, ')
           ..write('konu: $konu, ')
           ..write('kaynakId: $kaynakId, ')
+          ..write('mufredat: $mufredat, ')
           ..write('sureDk: $sureDk, ')
           ..write('dogru: $dogru, ')
           ..write('yanlis: $yanlis, ')
@@ -3478,6 +3529,17 @@ class $DefterKayitlariTable extends DefterKayitlari
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _mufredatMeta = const VerificationMeta(
+    'mufredat',
+  );
+  @override
+  late final GeneratedColumn<String> mufredat = GeneratedColumn<String>(
+    'mufredat',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _kaynakIdMeta = const VerificationMeta(
     'kaynakId',
   );
@@ -3596,6 +3658,7 @@ class $DefterKayitlariTable extends DefterKayitlari
     defter,
     ders,
     konu,
+    mufredat,
     kaynakId,
     yer,
     notMetni,
@@ -3665,6 +3728,12 @@ class $DefterKayitlariTable extends DefterKayitlari
       context.handle(
         _konuMeta,
         konu.isAcceptableOrUnknown(data['konu']!, _konuMeta),
+      );
+    }
+    if (data.containsKey('mufredat')) {
+      context.handle(
+        _mufredatMeta,
+        mufredat.isAcceptableOrUnknown(data['mufredat']!, _mufredatMeta),
       );
     }
     if (data.containsKey('kaynak_id')) {
@@ -3775,6 +3844,10 @@ class $DefterKayitlariTable extends DefterKayitlari
         DriftSqlType.string,
         data['${effectivePrefix}konu'],
       ),
+      mufredat: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mufredat'],
+      ),
       kaynakId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}kaynak_id'],
@@ -3834,6 +3907,9 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
   final String defter;
   final String? ders;
   final String? konu;
+
+  /// klasik / maarif (boşsa klasik). Sürüm 2'de eklendi.
+  final String? mufredat;
   final String? kaynakId;
 
   /// Kaynaktaki yer: "s. 142 / 7" ya da "Deneme 5 · soru 12"
@@ -3856,6 +3932,7 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
     required this.defter,
     this.ders,
     this.konu,
+    this.mufredat,
     this.kaynakId,
     this.yer,
     this.notMetni,
@@ -3880,6 +3957,9 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
     }
     if (!nullToAbsent || konu != null) {
       map['konu'] = Variable<String>(konu);
+    }
+    if (!nullToAbsent || mufredat != null) {
+      map['mufredat'] = Variable<String>(mufredat);
     }
     if (!nullToAbsent || kaynakId != null) {
       map['kaynak_id'] = Variable<String>(kaynakId);
@@ -3917,6 +3997,9 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
       defter: Value(defter),
       ders: ders == null && nullToAbsent ? const Value.absent() : Value(ders),
       konu: konu == null && nullToAbsent ? const Value.absent() : Value(konu),
+      mufredat: mufredat == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mufredat),
       kaynakId: kaynakId == null && nullToAbsent
           ? const Value.absent()
           : Value(kaynakId),
@@ -3955,6 +4038,7 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
       defter: serializer.fromJson<String>(json['defter']),
       ders: serializer.fromJson<String?>(json['ders']),
       konu: serializer.fromJson<String?>(json['konu']),
+      mufredat: serializer.fromJson<String?>(json['mufredat']),
       kaynakId: serializer.fromJson<String?>(json['kaynakId']),
       yer: serializer.fromJson<String?>(json['yer']),
       notMetni: serializer.fromJson<String?>(json['notMetni']),
@@ -3978,6 +4062,7 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
       'defter': serializer.toJson<String>(defter),
       'ders': serializer.toJson<String?>(ders),
       'konu': serializer.toJson<String?>(konu),
+      'mufredat': serializer.toJson<String?>(mufredat),
       'kaynakId': serializer.toJson<String?>(kaynakId),
       'yer': serializer.toJson<String?>(yer),
       'notMetni': serializer.toJson<String?>(notMetni),
@@ -3999,6 +4084,7 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
     String? defter,
     Value<String?> ders = const Value.absent(),
     Value<String?> konu = const Value.absent(),
+    Value<String?> mufredat = const Value.absent(),
     Value<String?> kaynakId = const Value.absent(),
     Value<String?> yer = const Value.absent(),
     Value<String?> notMetni = const Value.absent(),
@@ -4017,6 +4103,7 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
     defter: defter ?? this.defter,
     ders: ders.present ? ders.value : this.ders,
     konu: konu.present ? konu.value : this.konu,
+    mufredat: mufredat.present ? mufredat.value : this.mufredat,
     kaynakId: kaynakId.present ? kaynakId.value : this.kaynakId,
     yer: yer.present ? yer.value : this.yer,
     notMetni: notMetni.present ? notMetni.value : this.notMetni,
@@ -4039,6 +4126,7 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
       defter: data.defter.present ? data.defter.value : this.defter,
       ders: data.ders.present ? data.ders.value : this.ders,
       konu: data.konu.present ? data.konu.value : this.konu,
+      mufredat: data.mufredat.present ? data.mufredat.value : this.mufredat,
       kaynakId: data.kaynakId.present ? data.kaynakId.value : this.kaynakId,
       yer: data.yer.present ? data.yer.value : this.yer,
       notMetni: data.notMetni.present ? data.notMetni.value : this.notMetni,
@@ -4068,6 +4156,7 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
           ..write('defter: $defter, ')
           ..write('ders: $ders, ')
           ..write('konu: $konu, ')
+          ..write('mufredat: $mufredat, ')
           ..write('kaynakId: $kaynakId, ')
           ..write('yer: $yer, ')
           ..write('notMetni: $notMetni, ')
@@ -4091,6 +4180,7 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
     defter,
     ders,
     konu,
+    mufredat,
     kaynakId,
     yer,
     notMetni,
@@ -4113,6 +4203,7 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
           other.defter == this.defter &&
           other.ders == this.ders &&
           other.konu == this.konu &&
+          other.mufredat == this.mufredat &&
           other.kaynakId == this.kaynakId &&
           other.yer == this.yer &&
           other.notMetni == this.notMetni &&
@@ -4133,6 +4224,7 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
   final Value<String> defter;
   final Value<String?> ders;
   final Value<String?> konu;
+  final Value<String?> mufredat;
   final Value<String?> kaynakId;
   final Value<String?> yer;
   final Value<String?> notMetni;
@@ -4152,6 +4244,7 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
     this.defter = const Value.absent(),
     this.ders = const Value.absent(),
     this.konu = const Value.absent(),
+    this.mufredat = const Value.absent(),
     this.kaynakId = const Value.absent(),
     this.yer = const Value.absent(),
     this.notMetni = const Value.absent(),
@@ -4172,6 +4265,7 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
     required String defter,
     this.ders = const Value.absent(),
     this.konu = const Value.absent(),
+    this.mufredat = const Value.absent(),
     this.kaynakId = const Value.absent(),
     this.yer = const Value.absent(),
     this.notMetni = const Value.absent(),
@@ -4195,6 +4289,7 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
     Expression<String>? defter,
     Expression<String>? ders,
     Expression<String>? konu,
+    Expression<String>? mufredat,
     Expression<String>? kaynakId,
     Expression<String>? yer,
     Expression<String>? notMetni,
@@ -4215,6 +4310,7 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
       if (defter != null) 'defter': defter,
       if (ders != null) 'ders': ders,
       if (konu != null) 'konu': konu,
+      if (mufredat != null) 'mufredat': mufredat,
       if (kaynakId != null) 'kaynak_id': kaynakId,
       if (yer != null) 'yer': yer,
       if (notMetni != null) 'not_metni': notMetni,
@@ -4237,6 +4333,7 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
     Value<String>? defter,
     Value<String?>? ders,
     Value<String?>? konu,
+    Value<String?>? mufredat,
     Value<String?>? kaynakId,
     Value<String?>? yer,
     Value<String?>? notMetni,
@@ -4257,6 +4354,7 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
       defter: defter ?? this.defter,
       ders: ders ?? this.ders,
       konu: konu ?? this.konu,
+      mufredat: mufredat ?? this.mufredat,
       kaynakId: kaynakId ?? this.kaynakId,
       yer: yer ?? this.yer,
       notMetni: notMetni ?? this.notMetni,
@@ -4294,6 +4392,9 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
     }
     if (konu.present) {
       map['konu'] = Variable<String>(konu.value);
+    }
+    if (mufredat.present) {
+      map['mufredat'] = Variable<String>(mufredat.value);
     }
     if (kaynakId.present) {
       map['kaynak_id'] = Variable<String>(kaynakId.value);
@@ -4341,6 +4442,7 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
           ..write('defter: $defter, ')
           ..write('ders: $ders, ')
           ..write('konu: $konu, ')
+          ..write('mufredat: $mufredat, ')
           ..write('kaynakId: $kaynakId, ')
           ..write('yer: $yer, ')
           ..write('notMetni: $notMetni, ')
@@ -7263,6 +7365,7 @@ typedef $$SoruKayitlariTableCreateCompanionBuilder =
       required String ders,
       Value<String?> konu,
       Value<String?> kaynakId,
+      Value<String?> mufredat,
       Value<int> sureDk,
       Value<int> dogru,
       Value<int> yanlis,
@@ -7285,6 +7388,7 @@ typedef $$SoruKayitlariTableUpdateCompanionBuilder =
       Value<String> ders,
       Value<String?> konu,
       Value<String?> kaynakId,
+      Value<String?> mufredat,
       Value<int> sureDk,
       Value<int> dogru,
       Value<int> yanlis,
@@ -7352,6 +7456,11 @@ class $$SoruKayitlariTableFilterComposer
 
   ColumnFilters<String> get kaynakId => $composableBuilder(
     column: $table.kaynakId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mufredat => $composableBuilder(
+    column: $table.mufredat,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7455,6 +7564,11 @@ class $$SoruKayitlariTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get mufredat => $composableBuilder(
+    column: $table.mufredat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get sureDk => $composableBuilder(
     column: $table.sureDk,
     builder: (column) => ColumnOrderings(column),
@@ -7537,6 +7651,9 @@ class $$SoruKayitlariTableAnnotationComposer
   GeneratedColumn<String> get kaynakId =>
       $composableBuilder(column: $table.kaynakId, builder: (column) => column);
 
+  GeneratedColumn<String> get mufredat =>
+      $composableBuilder(column: $table.mufredat, builder: (column) => column);
+
   GeneratedColumn<int> get sureDk =>
       $composableBuilder(column: $table.sureDk, builder: (column) => column);
 
@@ -7609,6 +7726,7 @@ class $$SoruKayitlariTableTableManager
                 Value<String> ders = const Value.absent(),
                 Value<String?> konu = const Value.absent(),
                 Value<String?> kaynakId = const Value.absent(),
+                Value<String?> mufredat = const Value.absent(),
                 Value<int> sureDk = const Value.absent(),
                 Value<int> dogru = const Value.absent(),
                 Value<int> yanlis = const Value.absent(),
@@ -7629,6 +7747,7 @@ class $$SoruKayitlariTableTableManager
                 ders: ders,
                 konu: konu,
                 kaynakId: kaynakId,
+                mufredat: mufredat,
                 sureDk: sureDk,
                 dogru: dogru,
                 yanlis: yanlis,
@@ -7651,6 +7770,7 @@ class $$SoruKayitlariTableTableManager
                 required String ders,
                 Value<String?> konu = const Value.absent(),
                 Value<String?> kaynakId = const Value.absent(),
+                Value<String?> mufredat = const Value.absent(),
                 Value<int> sureDk = const Value.absent(),
                 Value<int> dogru = const Value.absent(),
                 Value<int> yanlis = const Value.absent(),
@@ -7671,6 +7791,7 @@ class $$SoruKayitlariTableTableManager
                 ders: ders,
                 konu: konu,
                 kaynakId: kaynakId,
+                mufredat: mufredat,
                 sureDk: sureDk,
                 dogru: dogru,
                 yanlis: yanlis,
@@ -8935,6 +9056,7 @@ typedef $$DefterKayitlariTableCreateCompanionBuilder =
       required String defter,
       Value<String?> ders,
       Value<String?> konu,
+      Value<String?> mufredat,
       Value<String?> kaynakId,
       Value<String?> yer,
       Value<String?> notMetni,
@@ -8956,6 +9078,7 @@ typedef $$DefterKayitlariTableUpdateCompanionBuilder =
       Value<String> defter,
       Value<String?> ders,
       Value<String?> konu,
+      Value<String?> mufredat,
       Value<String?> kaynakId,
       Value<String?> yer,
       Value<String?> notMetni,
@@ -9010,6 +9133,11 @@ class $$DefterKayitlariTableFilterComposer
 
   ColumnFilters<String> get konu => $composableBuilder(
     column: $table.konu,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mufredat => $composableBuilder(
+    column: $table.mufredat,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9108,6 +9236,11 @@ class $$DefterKayitlariTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get mufredat => $composableBuilder(
+    column: $table.mufredat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get kaynakId => $composableBuilder(
     column: $table.kaynakId,
     builder: (column) => ColumnOrderings(column),
@@ -9191,6 +9324,9 @@ class $$DefterKayitlariTableAnnotationComposer
   GeneratedColumn<String> get konu =>
       $composableBuilder(column: $table.konu, builder: (column) => column);
 
+  GeneratedColumn<String> get mufredat =>
+      $composableBuilder(column: $table.mufredat, builder: (column) => column);
+
   GeneratedColumn<String> get kaynakId =>
       $composableBuilder(column: $table.kaynakId, builder: (column) => column);
 
@@ -9268,6 +9404,7 @@ class $$DefterKayitlariTableTableManager
                 Value<String> defter = const Value.absent(),
                 Value<String?> ders = const Value.absent(),
                 Value<String?> konu = const Value.absent(),
+                Value<String?> mufredat = const Value.absent(),
                 Value<String?> kaynakId = const Value.absent(),
                 Value<String?> yer = const Value.absent(),
                 Value<String?> notMetni = const Value.absent(),
@@ -9287,6 +9424,7 @@ class $$DefterKayitlariTableTableManager
                 defter: defter,
                 ders: ders,
                 konu: konu,
+                mufredat: mufredat,
                 kaynakId: kaynakId,
                 yer: yer,
                 notMetni: notMetni,
@@ -9308,6 +9446,7 @@ class $$DefterKayitlariTableTableManager
                 required String defter,
                 Value<String?> ders = const Value.absent(),
                 Value<String?> konu = const Value.absent(),
+                Value<String?> mufredat = const Value.absent(),
                 Value<String?> kaynakId = const Value.absent(),
                 Value<String?> yer = const Value.absent(),
                 Value<String?> notMetni = const Value.absent(),
@@ -9327,6 +9466,7 @@ class $$DefterKayitlariTableTableManager
                 defter: defter,
                 ders: ders,
                 konu: konu,
+                mufredat: mufredat,
                 kaynakId: kaynakId,
                 yer: yer,
                 notMetni: notMetni,

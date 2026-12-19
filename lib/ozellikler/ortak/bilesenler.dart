@@ -315,3 +315,41 @@ Future<bool> onayIste(
   );
   return s ?? false;
 }
+
+/// Yeşil "MAARİF" işareti: Maarif müfredatı seçiliyken ekran başlıklarında
+/// ve Maarif'e göre kaydedilen kayıtlarda görünür.
+class MaarifRozeti extends StatelessWidget {
+  const MaarifRozeti({super.key, this.kucuk = false});
+  final bool kucuk;
+
+  @override
+  Widget build(BuildContext context) {
+    final koyu = Theme.of(context).brightness == Brightness.dark;
+    return Semantics(
+      label: 'Maarif müfredatı',
+      excludeSemantics: true,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: kucuk ? 6 : 9,
+          vertical: kucuk ? 1 : 3,
+        ),
+        decoration: BoxDecoration(
+          color: koyu ? const Color(0xFF173524) : const Color(0xFFE7F5EC),
+          border: Border.all(
+            color: koyu ? const Color(0xFF2B5A3B) : const Color(0xFFB7E0C3),
+          ),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          'MAARİF',
+          style: TextStyle(
+            fontSize: kucuk ? 10 : 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.3,
+            color: koyu ? const Color(0xFF8CD9A3) : const Color(0xFF1F6E33),
+          ),
+        ),
+      ),
+    );
+  }
+}

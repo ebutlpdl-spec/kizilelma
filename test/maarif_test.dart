@@ -1,0 +1,100 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart' show DatabaseConnection, Value;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kizilelma/core/dersler.dart';
+import 'package:kizilelma/core/yks_sayaci.dart';
+import 'package:kizilelma/core/zaman.dart';
+import 'package:kizilelma/veri/veritabani.dart';
+
+Veritabani dosyaDb(File f) => Veritabani(
+  DatabaseConnection(NativeDatabase(f), closeStreamsSynchronously: true),
+);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('Maarif konuları', () {
+    test('Maarif AYT matematikte integral yok, türev var', () {
+      final m = konular('AYT', 'Matematik', mufredat: Mufredat.maarif);
+      expect(m.any((k) => k.contains('İntegral')), isFalse);
+      expect(m, contains('Türev'));
+      expect(maarifteOlmayanlar('AYT', 'Matematik'), contains('İntegral'));
+    });
+    test('Klasik liste değişmedi, integral duruyor', () {
+      expect(
+        konular('AYT', 'Matematik').any((k) => k.contains('İntegral')),
+        isTrue,
+      );
+    });
+    test('Ayrı listesi olmayan ders klasik listeye döner', () {
+      expect(maarifListesiVar('TYT', 'Türkçe'), isFalse);
+      expect(
+        konular('TYT', 'Türkçe', mufredat: Mufredat.maarif),
+        konular('TYT', 'Türkçe'),
+      );
+    });
+    test('Kod çevirisi bilinmeyende klasik', () {
+      expect(Mufredat.koddan('maarif'), Mufredat.maarif);
+      expect(Mufredat.koddan(null), Mufredat.klasik);
+      expect(Mufredat.koddan('xyz'), Mufredat.klasik);
+    });
+  });
+
+  group('YKS sayacı · Maarif', () {
+    test('Maarif öğrencisi 2027 yerine 2028 sınavına sayar', () {
+      final d = yksDurumu('2026-12-19', enErkenYil: maarifIlkYksYili);
+      expect(d.yil, 2028);
+      expect(d.tarihBelli, isFalse);
+    });
+    test('2028 listede varsa ona sayar', () {
+      const liste = [
+        YksSinavi(2027, '2027-06-19', '2027-06-20'),
+        YksSinavi(2028, '2028-06-17', '2028-06-18'),
+      ];
+      final d = yksDurumu('2026-12-19', liste: liste, enErkenYil: 2028);
+      expect(d.yil, 2028);
+      expect(d.kalanGun, gunFarki('2026-12-19', '2028-06-17'));
+    });
+  });
+
+  test('Eski (sürüm 1) veritabanı kayıtları koruyarak yükselir', () async {
+    final klasor = await Directory.systemTemp.createTemp('kizilelma');
+    final f = File('${klasor.path}/vt.sqlite');
+    final t = DateTime.utc(2026, 12, 19);
+
+    // Önce güncel şemayla oluştur, sonra sütunları silip sürüm 1'e indir.
+    var db = dosyaDb(f);
+    await db
+        .into(db.soruKayitlari)
+        .insert(
+          SoruKayitlariCompanion.insert(
+            id: 'a',
+            guncellendi: t,
+            tarih: t,
+            gun: '2026-12-19',
+            alan: 'TYT',
+            ders: 'Türkçe',
+            dogru: const Value(12),
+          ),
+        );
+    await db.customStatement(
+      'ALTER TABLE soru_kayitlari DROP COLUMN mufredat',
+    );
+    await db.customStatement(
+      'ALTER TABLE defter_kayitlari DROP COLUMN mufredat',
+    );
+    await db.customStatement('PRAGMA user_version = 1');
+    await db.close();
+
+    db = dosyaDb(f);
+    final kayit = await db.select(db.soruKayitlari).getSingle();
+    expect(kayit.dogru, 12);
+    expect(kayit.mufredat, isNull);
+    final v = await db.customSelect('PRAGMA user_version').getSingle();
+    expect(v.data.values.first, 2);
+    await db.close();
+    await klasor.delete(recursive: true);
+  });
+}

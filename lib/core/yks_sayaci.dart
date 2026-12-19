@@ -30,9 +30,17 @@ class YksDurumu {
 
 /// Listedeki ilk bitmemiş sınava sayar. AYT gününün ertesi günü bir sonraki
 /// yıla geçer. Listede sonraki yıl yoksa "tarih bekleniyor" döner.
-YksDurumu yksDurumu(String bugun, {List<YksSinavi> liste = yksTarihleri}) {
+///
+/// [enErkenYil]: Maarif müfredatını seçen biri 2028'den önceki sınavlara
+/// girmez; sayaç bu yıldan önceki sınavları atlar.
+YksDurumu yksDurumu(
+  String bugun, {
+  List<YksSinavi> liste = yksTarihleri,
+  int enErkenYil = 0,
+}) {
   final sirali = [...liste]..sort((a, b) => a.yil.compareTo(b.yil));
   for (final s in sirali) {
+    if (s.yil < enErkenYil) continue;
     if (gunFarki(bugun, s.ayt) >= 0) {
       final kalan = gunFarki(bugun, s.tyt);
       return YksDurumu(yil: s.yil, sinav: s, kalanGun: kalan < 0 ? 0 : kalan);
@@ -41,5 +49,6 @@ YksDurumu yksDurumu(String bugun, {List<YksSinavi> liste = yksTarihleri}) {
   final sonYil = sirali.isEmpty
       ? int.parse(bugun.substring(0, 4))
       : sirali.last.yil;
-  return YksDurumu(yil: sonYil + 1);
+  final yil = sonYil + 1 < enErkenYil ? enErkenYil : sonYil + 1;
+  return YksDurumu(yil: yil);
 }

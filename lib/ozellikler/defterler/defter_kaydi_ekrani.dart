@@ -152,6 +152,10 @@ class _DefterKaydiEkraniState extends ConsumerState<DefterKaydiEkrani> {
           defter: Value(_defter),
           ders: Value(_ders),
           konu: Value(_konu),
+          // Düzenlenen kayıt kendi müfredatını korur; yeni kayıt ayardakini alır.
+          mufredat: Value(
+            _eski?.mufredat ?? ref.read(ayarProvider).mufredat.kod,
+          ),
           kaynakId: Value(_kaynakId),
           yer: Value(bos(_yer.text)),
           notMetni: Value(bos(_not.text)),
@@ -184,6 +188,13 @@ class _DefterKaydiEkraniState extends ConsumerState<DefterKaydiEkrani> {
       appBar: AppBar(
         title: Text(yeni ? 'Yeni kayıt' : 'Kaydı düzenle'),
         actions: [
+          if ((_eski == null &&
+                  ref.watch(ayarProvider).mufredat == Mufredat.maarif) ||
+              _eski?.mufredat == Mufredat.maarif.kod)
+            const Padding(
+              padding: EdgeInsets.only(right: 8),
+              child: Center(child: MaarifRozeti()),
+            ),
           if (!yeni)
             IconButton(
               tooltip: 'Sil',
@@ -264,12 +275,20 @@ class _DefterKaydiEkraniState extends ConsumerState<DefterKaydiEkrani> {
                       bilgiVer(context, 'Önce ders seç.');
                       return;
                     }
+                    final m = _eski == null
+                        ? ref.read(ayarProvider).mufredat
+                        : Mufredat.koddan(_eski!.mufredat);
+                    final maarif = m == Mufredat.maarif;
                     final k = await listedenSec(
                       context,
                       baslik: '$_ders konuları',
-                      secenekler: konular(_alan, _ders!),
+                      secenekler: konular(_alan, _ders!, mufredat: m),
                       secili: _konu,
                       serbestYazi: true,
+                      maarif: maarif && maarifListesiVar(_alan, _ders!),
+                      olmayanlar: maarif
+                          ? maarifteOlmayanlar(_alan, _ders!)
+                          : const [],
                     );
                     if (k != null) setState(() => _konu = k);
                   },

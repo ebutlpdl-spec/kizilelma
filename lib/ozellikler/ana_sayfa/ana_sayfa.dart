@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/bicim.dart';
+import '../../core/dersler.dart' show Mufredat, maarifIlkYksYili;
 import '../../core/kurallar/aktarma.dart';
 import '../../core/renkler.dart';
 import '../../core/tema.dart';
@@ -52,7 +53,12 @@ class AnaSayfa extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 12),
-            YksKarti(bugun: bugun),
+            YksKarti(
+              bugun: bugun,
+              maarif: ref.watch(
+                ayarProvider.select((a) => a.mufredat == Mufredat.maarif),
+              ),
+            ),
             const SizedBox(height: 12),
             const _MinimumVeSeriler(),
             const Baslik('Bugünün görevleri'),
@@ -70,12 +76,15 @@ class AnaSayfa extends ConsumerWidget {
 
 /// Koyu renkli YKS sayacı kartı.
 class YksKarti extends StatelessWidget {
-  const YksKarti({super.key, required this.bugun});
+  const YksKarti({super.key, required this.bugun, this.maarif = false});
   final String bugun;
+
+  /// Maarif müfredatı seçildiyse sayaç 2028 YKS'den önceki sınavları atlar.
+  final bool maarif;
 
   @override
   Widget build(BuildContext context) {
-    final d = yksDurumu(bugun);
+    final d = yksDurumu(bugun, enErkenYil: maarif ? maarifIlkYksYili : 0);
     const beyaz = Colors.white;
     final soluk = Colors.white.withValues(alpha: 0.75);
     return Container(

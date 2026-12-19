@@ -71,6 +71,7 @@ Her oturumun başında bu dosyadan devam edilir.
 - Depoyu herkese açık yapmak (karar kullanıcıda), sonra rehber Bölüm 5'ten devam: Supabase, Secrets, Pages, derleme.
 
 ## Kontrol edilecek
+- Maarif konu listeleri (`lib/core/dersler.dart`, `_maarifTyt` ve `_maarifAyt`): MEB'in Maarif öğretim programlarından ve yayınevi/öğretmen sitelerinin özetlerinden derlendi; meb.gov.tr bulut bilgisayarından açılamadı. ÖSYM 2028 YKS kapsamını açıklayınca güncellenecek. Türkçe, edebiyat, sosyal dersler için ayrı Maarif listesi yok, klasik liste kullanılıyor.
 - Konu listeleri (`lib/core/dersler.dart`) güncel YKS müfredatına göre benim hazırladığım listeler; ÖSYM'nin resmî konu listesi yok. Özellikle AYT Tarih, Coğrafya, Felsefe Grubu ve Din Kültürü listeleri kontrol edilmeli.
 - AYT deneme bölümleri ve soru sayıları (Edebiyat-Sosyal 1: 24+10+6, Sosyal 2: 11+11+12+6, Matematik 40, Fen 14+13+13) 2025 YKS kılavuzuna göre; ÖSYM değiştirirse `lib/core/dersler.dart` güncellenmeli.
 
@@ -107,3 +108,6 @@ Her oturumun başında bu dosyadan devam edilir.
 - Claude depo ayarlarını değiştiremiyor (görünürlük, Pages, Secrets); bu adımlar kullanıcıda.
 - Dışa aktarma sadece yedek alır; geri yükleme hesap/senkron üzerinden yapılır (dosyadan geri yükleme yok).
 - 19 Aralık 2026: compileSdk 37 yapıldı (flutter_local_notifications ve androidx.core 1.19 istiyor); targetSdk Flutter'ın varsayılanında kaldı. İlk APK (v1.0.9) Releases'te, web sürümü Pages'te yayında.
+- 19 Aralık 2026: Maarif seçeneği Ayarlar > Müfredat'ta. Seçilince konu listeleri Maarif'e göre, YKS sayacı 2028'e sayar; soru ve defter kayıtlarına `mufredat` yazılır (veritabanı sürüm 2, eski kayıtlarda boş = klasik). Maarif'te olmayan konular (AYT İntegral, Çemberin Analitiği) seçicide üstü çizili "Maarif'te yok" diye görünür, seçilemez. Hiçbir kayıt silinmez.
+- 19 Aralık 2026: web sürümü WebAssembly ile derleniyor (desteklemeyen tarayıcı otomatik eski yönteme döner). Sayfaya "cross-origin isolation" başlığı eklenmedi: Drift'in verileri başka depolama türüne taşıması ve mevcut kayıtların görünmemesi riski var.
+- 19 Aralık 2026: önceki mesajda "açılışta 3 MB Google sunucusundan iniyor" dendi; bu sadece bulut bilgisayarındaki yerel derlemede doğruydu. Yayındaki sürüm zaten dosyaları GitHub Pages'ten alıyordu. Yavaşlığın asıl sebepleri: 700 ms yapay bekleme, önbellek olmaması, eski çizim motoru.

@@ -23,6 +23,9 @@ class SoruKayitlari extends Table with Ortak {
   TextColumn get ders => text()();
   TextColumn get konu => text().nullable()();
   TextColumn get kaynakId => text().nullable()();
+
+  /// klasik / maarif (boşsa klasik). Sürüm 2'de eklendi.
+  TextColumn get mufredat => text().nullable()();
   IntColumn get sureDk => integer().withDefault(const Constant(0))();
   IntColumn get dogru => integer().withDefault(const Constant(0))();
   IntColumn get yanlis => integer().withDefault(const Constant(0))();
@@ -86,6 +89,9 @@ class DefterKayitlari extends Table with Ortak {
   TextColumn get defter => text()();
   TextColumn get ders => text().nullable()();
   TextColumn get konu => text().nullable()();
+
+  /// klasik / maarif (boşsa klasik). Sürüm 2'de eklendi.
+  TextColumn get mufredat => text().nullable()();
   TextColumn get kaynakId => text().nullable()();
 
   /// Kaynaktaki yer: "s. 142 / 7" ya da "Deneme 5 · soru 12"
@@ -195,7 +201,8 @@ class Veritabani extends _$Veritabani {
   );
 
   @override
-  int get schemaVersion => 1;
+  // 1: ilk sürüm. 2: soru ve defter kayıtlarına "mufredat" sütunu.
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -207,6 +214,13 @@ class Veritabani extends _$Veritabani {
       await customStatement(
         'CREATE INDEX defter_tur ON defter_kayitlari (defter)',
       );
+    },
+    onUpgrade: (m, eski, yeni) async {
+      // Eski kayıtlar silinmez; yeni sütun boş (klasik) olarak eklenir.
+      if (eski < 2) {
+        await m.addColumn(soruKayitlari, soruKayitlari.mufredat);
+        await m.addColumn(defterKayitlari, defterKayitlari.mufredat);
+      }
     },
   );
 }
