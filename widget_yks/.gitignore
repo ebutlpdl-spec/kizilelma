@@ -1,0 +1,5 @@
+# Kontrol aracının ürettiği geçici dosyalar
+*
+!.gitignore
+!widget.js
+!widget.json
