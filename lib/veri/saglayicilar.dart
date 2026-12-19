@@ -52,6 +52,7 @@ abstract final class AyarAnahtari {
   static const aktifOdak = '_aktif_odak';
   static const sonCekme = '_son_cekme';
   static const kullaniciId = '_kullanici_id';
+  static const sonOda = '_son_oda';
 }
 
 /// Tüm ayarların tipli hâli.

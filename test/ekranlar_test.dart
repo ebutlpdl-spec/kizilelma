@@ -221,6 +221,7 @@ void main() {
     '/soru',
     '/odak',
     '/hesap',
+    '/oda',
   ];
   for (final yol in yollar) {
     testWidgets('Örnek veriyle açılır: $yol', (t) async {

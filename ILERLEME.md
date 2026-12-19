@@ -13,7 +13,7 @@ Her oturumun başında bu dosyadan devam edilir.
 - [x] Aşama 2 — Çekirdek
 - [x] Aşama 3 — Takip araçları
 - [x] Aşama 4 — Hesap ve senkronizasyon
-- [ ] Aşama 5 — Oda
+- [x] Aşama 5 — Oda
 - [ ] Aşama 6 — Kurulum rehberi PDF
 
 ## Aşama 1 — bitenler
@@ -54,6 +54,14 @@ Her oturumun başında bu dosyadan devam edilir.
 - Hesap ekranı: giriş, kayıt (ad + e-posta + en az 8 karakter şifre), şifremi unuttum (web), şifre değiştirme, ad değiştirme, senkron durumu ve "Şimdi senkronize et", çıkış (cihazdaki veriler kalsın/silinsin), hesabımı sil. Sunucu yoksa "Hesap henüz bağlı değil" yazar; uygulamanın geri kalanı yerel çalışır.
 - Testler: `test/senkron_test.dart` (sahte sunucuyla iki telefon arası aktarma, çakışma, silme, yeni telefonun ayarları ezmemesi, hesap birleştirme), giriş formu ekran testi.
 
+## Aşama 5 — bitenler
+- Oda ekranı: oda kurma (6 karakterlik kod; karışan 0/O, 1/I harfleri yok), koda katılma (en fazla 20 kişi), birden çok oda arasında geçiş, kodu kopyalama/paylaşma, odadan ayrılma.
+- Oda tablosu sadece sunucudaki `oda_tablosu()` fonksiyonundan: haftalık ölçülen süreye göre sıralama (eşitlerde aynı sıra), bugünkü süre, çalışma ve uyku serisi, hedef durumu; kişi izin verdiyse "Fizik çalışıyor · 18 dk" (yeşil nokta), odaktan çıkış sayısı, son deneme neti. Altta gizlilik notu.
+- Birlikte seans: başlatan süre ve isteğe bağlı ders seçer; diğerleri "Katıl"a dokununca odak seansı ortak bitiş saatine göre başlar.
+- Canlı dinleme (Supabase Realtime) sadece oda sekmesi açıkken ve uygulama öndeyken; ayrıca açıkken dakikada bir yenileme.
+- Giriş yoksa "Odaya katılmak için giriş yap", sunucu yoksa "Oda henüz bağlı değil".
+- Testler: `test/oda_test.dart` (sıralama, kod düzeltme, kalan süre, ekran: tablo, katılma, sekme değişince dinlemenin kapanması, oda kurma).
+
 ## Kontrol edilecek
 - Konu listeleri (`lib/core/dersler.dart`) güncel YKS müfredatına göre benim hazırladığım listeler; ÖSYM'nin resmî konu listesi yok. Özellikle AYT Tarih, Coğrafya, Felsefe Grubu ve Din Kültürü listeleri kontrol edilmeli.
 - AYT deneme bölümleri ve soru sayıları (Edebiyat-Sosyal 1: 24+10+6, Sosyal 2: 11+11+12+6, Matematik 40, Fen 14+13+13) 2025 YKS kılavuzuna göre; ÖSYM değiştirirse `lib/core/dersler.dart` güncellenmeli.
@@ -81,4 +89,8 @@ Her oturumun başında bu dosyadan devam edilir.
 - Bir telefonda başka hesabın verileri varken giriş yapılırsa kişiye sorulur: cihazdakileri sil ya da bu hesaba ekle.
 - "Hesabımı sil": önce fotoğraflar uygulamadan silinir, sonra `hesabimi_sil()` (Supabase depolama dosyalarını SQL ile silmeye izin vermiyor).
 - Gerçek Supabase ile henüz denenmedi (hesap yok). Senkron sahte sunucuyla, şema taklit PostgreSQL ile test edildi. İlk gerçek kurulumda kontrol edilecek: kayıt/giriş, `hesabimi_sil`, fotoğraf yükleme.
+- Kişi en fazla 10 odada olabilir (sunucuda sınır), oda en fazla 20 kişi.
+- Birlikte seansa katılan kişinin dersi boş başlar (odada "Çalışıyor · N dk" görünür); başlatanın dersi zorla verilmez.
+- Odada "şu an çalışıyor" bilgisi seans bitişinden sonra en fazla 10 dakika görünebilir (bitiş, odaktan çıkışlarla ileri kayabildiği için sunucu bu payı bırakıyor). Uygulama seans bitince durumu hemen temizler.
+- Oda sekmesinin üzerine başka bir sayfa (örn. Odak) açıldığında canlı dinleme kapanmaz; sadece başka sekmeye geçince ya da uygulama arka plana gidince kapanır.
 - Dışa aktarma sadece yedek alır; geri yükleme hesap/senkron üzerinden yapılır (dosyadan geri yükleme yok).
