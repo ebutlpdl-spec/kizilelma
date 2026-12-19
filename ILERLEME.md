@@ -63,7 +63,7 @@ Her oturumun başında bu dosyadan devam edilir.
 - Testler: `test/oda_test.dart` (sıralama, kod düzeltme, kalan süre, ekran: tablo, katılma, sekme değişince dinlemenin kapanması, oda kurma).
 
 ## Aşama 6 — bitenler
-- `docs/Kizilelma_Kurulum_Rehberi.pdf` (15 sayfa, Inter gömülü). Kaynak `araclar/rehber/icerik.py`; HTML'i `olustur.py`, PDF'i `pdf.js` (Chromium) üretir. Sayfalar görüntüye çevrilip kontrol edildi.
+- `docs/Kizilelma_Kurulum_Rehberi.pdf` (19 Aralık 2026'da kullanıcı isteğiyle sadeleştirildi: 11 sayfa, kısa cümleler, adım başına "Git / Ne yap / Doğru yoldasın / Olmazsa"; bitmiş kurulum bölümleri "Tamamlandı" etiketli ve kısaltılmış; iPhone widget'ı 10.3'te; Inter gömülü). Kaynak `araclar/rehber/icerik.py`; HTML'i `olustur.py`, PDF'i `pdf.js` (Chromium) üretir. Sayfalar görüntüye çevrilip kontrol edildi.
 - README.md.
 - APK derlemesinde imza sertifikasının SHA-256 parmak izi Actions özetine yazılıyor (Android geliştirici doğrulaması gerekirse).
 
