@@ -197,10 +197,13 @@ bolum(5, "Supabase: hesap, proje ve veritabanı", """
          gor="Adres kaydedilmiş görünür."),
     adim("5.8 Proje adresini ve anahtarı bul",
          ne="Uygulamanın Supabase'e bağlanması için iki değer lazım. Şimdilik bir not uygulamasına kopyala.",
-         adres="Panelin üstündeki <b>Connect</b> butonu ya da <b>Project Settings</b> (dişli) &gt; <b>API Keys</b> / <b>Data API</b>.",
-         dokun="1) <b>Project URL</b>: <code>https://xxxxxxxx.supabase.co</code> biçiminde. "
-               "2) <b>Publishable key</b> (<code>sb_publishable_...</code> ile başlar) ya da eski adıyla <b>anon public</b> anahtarı. "
-               "İkisinin yanındaki kopyala simgesine tıkla.",
+         adres="Proje sayfasının üstündeki <b>Connect</b> butonu; anahtar ayrıca <b>Project Settings</b> (dişli) &gt; <b>API Keys</b>.",
+         dokun="1) <b>Adres</b>: <code>https://xxxxxxxx.supabase.co</code> biçiminde. <b>Connect</b> penceresinde "
+               "<code>SUPABASE_URL</code> ya da <code>NEXT_PUBLIC_SUPABASE_URL</code> satırında durur. Bulamazsan tarayıcının adres "
+               "çubuğuna bak: <code>supabase.com/dashboard/project/<b>abcdefgh...</b></code> kısmındaki harfler projenin kimliği (Project ID); "
+               "adres <code>https://</code> + o harfler + <code>.supabase.co</code> olur. Aynı kimlik <b>Project Settings</b> &gt; <b>General</b> sayfasında da yazar. "
+               "2) <b>Publishable key</b> (<code>sb_publishable_...</code> ile başlar): <b>Project Settings</b> &gt; <b>API Keys</b>. "
+               "Orada yoksa <b>Legacy API keys</b> sekmesindeki <b>anon public</b> anahtarı da olur. Yanındaki kopyala simgesine tıkla.",
          gor="İki uzun metin: biri adres, biri anahtar.",
          hata="<b>service_role</b> ya da <b>secret</b> yazan anahtarı <b>asla</b> kullanma ve kimseyle paylaşma: o anahtar bütün verilere erişir. "
               "Sadece <i>publishable</i> / <i>anon</i> anahtar gerekiyor."),
@@ -216,7 +219,7 @@ Hepsi aynı sayfadan eklenir:</p>
 <b>Secret</b> kutusuna değeri yapıştır &gt; <b>Add secret</b>.</p>
 """, [
     adim("6.1 SUPABASE_URL",
-         dokun="Name: <code>SUPABASE_URL</code> — Secret: 5.8'deki Project URL (<code>https://...supabase.co</code>).",
+         dokun="Name: <code>SUPABASE_URL</code> — Secret: 5.8'deki adres (<code>https://...supabase.co</code>).",
          gor="Listede <code>SUPABASE_URL</code> görünür (değeri gizlidir, bu normal)."),
     adim("6.2 SUPABASE_ANON_KEY",
          dokun="Name: <code>SUPABASE_ANON_KEY</code> — Secret: 5.8'deki publishable / anon anahtar.",
