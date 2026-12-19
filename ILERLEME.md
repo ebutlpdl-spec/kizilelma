@@ -12,7 +12,7 @@ Her oturumun başında bu dosyadan devam edilir.
 - [x] Aşama 1 — Proje iskeleti
 - [x] Aşama 2 — Çekirdek
 - [x] Aşama 3 — Takip araçları
-- [ ] Aşama 4 — Hesap ve senkronizasyon
+- [x] Aşama 4 — Hesap ve senkronizasyon
 - [ ] Aşama 5 — Oda
 - [ ] Aşama 6 — Kurulum rehberi PDF
 
@@ -46,6 +46,14 @@ Her oturumun başında bu dosyadan devam edilir.
 - Ayarlar: tüm ayarlar, oda gizliliği, karanlık mod, tema rengi, "Verilerimi dışa aktar" (JSON, isteğe bağlı fotoğraflarla).
 - Testler: `test/deneme_test.dart`, `test/rapor_test.dart`, `test/disa_aktar_test.dart`, `test/ekranlar_test.dart` (17 ekran örnek veriyle, 360 px genişlikte taşma kontrolü).
 
+## Aşama 4 — bitenler
+- `supabase/schema.sql`: profiller, ayarlar, durum, odak_seanslari, kayitlar (tüm kişisel tablolar için tek genel tablo), odalar, oda_uyeleri, ortak_seanslar; hepsinde RLS; kayıt olunca profil/ayar/durum satırı tetikleyiciyle oluşur; oda fonksiyonları (oda_kur, odaya_katil, odadan_ayril, odalarim, oda_tablosu, ortak_seans_baslat); hesabimi_sil; özel "fotograflar" depolama alanı (herkes sadece kendi klasörü). Dosya iki kez çalıştırılsa da bozulmaz.
+- Şema testi: `supabase/test/` (taklit auth/storage + 60'a yakın kontrol). İki sahte kullanıcı: biri diğerinin kayıtlarını göremez, üye olmayan oda tablosunu okuyamaz, elle süre sıralamaya girmez, eski düzenleme yenisinin üzerine yazamaz. GitHub Actions'ta da çalışır.
+- Senkron (`lib/veri/senkron.dart`): kirli kayıtlar gönderilir, sunucudaki yeniler alınır; çakışmada son düzenlenen kazanır; silme diğer cihaza geçer; fotoğraflar ayrı yüklenir, gerektiğinde indirilir. Tetikleyici: açılışta, uygulamaya dönünce, değişiklikten 8 sn sonra, açıkken 3 dakikada bir.
+- Odada görünen anlık durum (`lib/veri/durum_yayini.dart`): şu an çalışılan ders, seans saatleri, çıkış sayısı, seriler, son deneme neti. Hangisinin görüneceğine sunucu, kişinin gizlilik ayarına göre karar verir.
+- Hesap ekranı: giriş, kayıt (ad + e-posta + en az 8 karakter şifre), şifremi unuttum (web), şifre değiştirme, ad değiştirme, senkron durumu ve "Şimdi senkronize et", çıkış (cihazdaki veriler kalsın/silinsin), hesabımı sil. Sunucu yoksa "Hesap henüz bağlı değil" yazar; uygulamanın geri kalanı yerel çalışır.
+- Testler: `test/senkron_test.dart` (sahte sunucuyla iki telefon arası aktarma, çakışma, silme, yeni telefonun ayarları ezmemesi, hesap birleştirme), giriş formu ekran testi.
+
 ## Kontrol edilecek
 - Konu listeleri (`lib/core/dersler.dart`) güncel YKS müfredatına göre benim hazırladığım listeler; ÖSYM'nin resmî konu listesi yok. Özellikle AYT Tarih, Coğrafya, Felsefe Grubu ve Din Kültürü listeleri kontrol edilmeli.
 - AYT deneme bölümleri ve soru sayıları (Edebiyat-Sosyal 1: 24+10+6, Sosyal 2: 11+11+12+6, Matematik 40, Fen 14+13+13) 2025 YKS kılavuzuna göre; ÖSYM değiştirirse `lib/core/dersler.dart` güncellenmeli.
@@ -66,4 +74,11 @@ Her oturumun başında bu dosyadan devam edilir.
 - Isı haritası tonları günlük minimuma göre: 0, yarısından az, minimuma kadar, 1,5 katına kadar, üstü. Elle eklenen süre de sayılır (kişisel istatistik).
 - Kaynak yanlış dökümü soru kayıtlarından hesaplanır; o kaynaktan hiç soru kaydı yoksa defterdeki yanlışlardan.
 - Tahmini puan kartı konmadı: ÖSYM'nin puan hesabındaki standart sapma ve ortalamalar sınavdan sonra belli oluyor, kesin katsayı yok.
+- Sunucuda kişisel veriler tek bir `kayitlar` tablosunda (tablo adı + id + JSON). Yeni bir alan eklemek sunucu şemasını değiştirmeyi gerektirmez. Odada kullanılan veriler (odak seansları, ayarlar, durum) ayrı tablolarda.
+- Kayıt olurken e-posta onayı: rehberde Supabase'de "Confirm email" kapatılacak (ücretsiz plandaki e-posta gönderim sınırı çok düşük). Açık kalırsa uygulama "onay bağlantısına dokun" der, yine çalışır.
+- Şifre sıfırlama sadece web sürümünden (bağlantı web adresine döner). Android'de bu yol anlatılıyor; uygulamaya derin bağlantı eklenmedi.
+- Yeni bir telefon hesaba ilk bağlandığında hesaptaki ayarlar geçerli olur (yeni telefonun varsayılanları ezmesin); başlangıç günü ikisinin erkeni.
+- Bir telefonda başka hesabın verileri varken giriş yapılırsa kişiye sorulur: cihazdakileri sil ya da bu hesaba ekle.
+- "Hesabımı sil": önce fotoğraflar uygulamadan silinir, sonra `hesabimi_sil()` (Supabase depolama dosyalarını SQL ile silmeye izin vermiyor).
+- Gerçek Supabase ile henüz denenmedi (hesap yok). Senkron sahte sunucuyla, şema taklit PostgreSQL ile test edildi. İlk gerçek kurulumda kontrol edilecek: kayıt/giriş, `hesabimi_sil`, fotoğraf yükleme.
 - Dışa aktarma sadece yedek alır; geri yükleme hesap/senkron üzerinden yapılır (dosyadan geri yükleme yok).

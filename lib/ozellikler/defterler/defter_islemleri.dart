@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart' show IconData;
 
 import '../../core/kurallar/aralikli_tekrar.dart';
 import '../../veri/ortak.dart';
+import '../../veri/hesap.dart';
 import '../../veri/saglayicilar.dart';
 import '../../veri/veritabani.dart';
 
@@ -101,7 +102,27 @@ final fotoProvider = FutureProvider.family<Uint8List?, String>((ref, id) async {
   final f = await (db.select(
     db.fotograflar,
   )..where((t) => t.id.equals(id))).getSingleOrNull();
-  return f?.veri;
+  if (f?.veri != null) return f!.veri;
+  // Telefonda yoksa (başka cihazda çekilmiş) sunucudan indirip sakla.
+  final depo = ref.watch(uzakDepoProvider);
+  if (depo == null) return null;
+  try {
+    final veri = await depo.fotoIndir(id);
+    if (veri == null) return null;
+    await db
+        .into(db.fotograflar)
+        .insertOnConflictUpdate(
+          FotograflarCompanion(
+            id: Value(id),
+            veri: Value(veri),
+            guncellendi: Value(f?.guncellendi ?? simdi()),
+            kirli: const Value(false),
+          ),
+        );
+    return veri;
+  } catch (_) {
+    return null;
+  }
 });
 
 extension DefterIslemleri on Veritabani {

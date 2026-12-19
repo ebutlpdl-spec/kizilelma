@@ -6,6 +6,7 @@ import 'core/ortam.dart';
 import 'core/zaman.dart';
 import 'servisler/bildirim_servisi.dart';
 import 'uygulama.dart';
+import 'veri/hesap.dart';
 import 'veri/saglayicilar.dart';
 import 'veri/veritabani.dart';
 
@@ -22,6 +23,7 @@ Future<void> main() async {
         url: Ortam.supabaseUrl,
         publishableKey: Ortam.supabaseAnonKey,
       );
+      supabaseHazir = true;
     } catch (e) {
       debugPrint('Supabase başlatılamadı: $e');
     }

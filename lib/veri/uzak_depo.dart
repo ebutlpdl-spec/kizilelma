@@ -1,0 +1,141 @@
+import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Sunucu (Supabase) ile konuşan katman. Senkronizasyon bu arayüzü kullanır;
+/// testlerde bellekte çalışan sahte bir sürümü kullanılır.
+abstract class UzakDepo {
+  String get kullaniciId;
+
+  /// public.kayitlar: {tablo, id, veri, silindi, guncellendi}
+  Future<void> kayitlariYaz(List<Map<String, dynamic>> satirlar);
+
+  /// [sonra]dan sonra sunucuya yazılmış kayıtlar (sunucu_zamani'na göre, eskiden yeniye).
+  Future<List<Map<String, dynamic>>> kayitlariCek(
+    DateTime? sonra, {
+    int adet = 1000,
+  });
+
+  Future<void> seanslariYaz(List<Map<String, dynamic>> satirlar);
+  Future<List<Map<String, dynamic>>> seanslariCek(
+    DateTime? sonra, {
+    int adet = 1000,
+  });
+
+  Future<void> ayarlariYaz(Map<String, dynamic> satir);
+  Future<Map<String, dynamic>?> ayarlariCek();
+
+  Future<void> durumYaz(Map<String, dynamic> satir);
+
+  Future<void> fotoYukle(String id, Uint8List veri);
+  Future<void> fotoSil(String id);
+  Future<Uint8List?> fotoIndir(String id);
+}
+
+/// Supabase ile gerçek sunucu.
+class SupabaseDepo implements UzakDepo {
+  SupabaseDepo(this._c, this.kullaniciId);
+  final SupabaseClient _c;
+  @override
+  final String kullaniciId;
+
+  static const _foto = 'fotograflar';
+  String _yol(String id) => '$kullaniciId/$id.jpg';
+
+  @override
+  Future<void> kayitlariYaz(List<Map<String, dynamic>> satirlar) async {
+    if (satirlar.isEmpty) return;
+    await _c.from('kayitlar').upsert([
+      for (final s in satirlar) {...s, 'user_id': kullaniciId},
+    ], onConflict: 'user_id,tablo,id');
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> kayitlariCek(
+    DateTime? sonra, {
+    int adet = 1000,
+  }) async {
+    var q = _c
+        .from('kayitlar')
+        .select('tablo,id,veri,silindi,guncellendi,sunucu_zamani');
+    if (sonra != null) {
+      q = q.gt('sunucu_zamani', sonra.toUtc().toIso8601String());
+    }
+    return await q.order('sunucu_zamani').limit(adet);
+  }
+
+  @override
+  Future<void> seanslariYaz(List<Map<String, dynamic>> satirlar) async {
+    if (satirlar.isEmpty) return;
+    await _c.from('odak_seanslari').upsert([
+      for (final s in satirlar) {...s, 'user_id': kullaniciId},
+    ], onConflict: 'id');
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> seanslariCek(
+    DateTime? sonra, {
+    int adet = 1000,
+  }) async {
+    var q = _c
+        .from('odak_seanslari')
+        .select(
+          'id,baslangic,bitis,olculen_sn,elle,ders,gun,cikis_sayisi,silindi,guncellendi,sunucu_zamani',
+        );
+    if (sonra != null) {
+      q = q.gt('sunucu_zamani', sonra.toUtc().toIso8601String());
+    }
+    return await q.order('sunucu_zamani').limit(adet);
+  }
+
+  @override
+  Future<void> ayarlariYaz(Map<String, dynamic> satir) async {
+    await _c.from('ayarlar').upsert({
+      ...satir,
+      'user_id': kullaniciId,
+    }, onConflict: 'user_id');
+  }
+
+  @override
+  Future<Map<String, dynamic>?> ayarlariCek() async => await _c
+      .from('ayarlar')
+      .select()
+      .eq('user_id', kullaniciId)
+      .maybeSingle();
+
+  @override
+  Future<void> durumYaz(Map<String, dynamic> satir) async {
+    await _c.from('durum').upsert({
+      ...satir,
+      'user_id': kullaniciId,
+    }, onConflict: 'user_id');
+  }
+
+  @override
+  Future<void> fotoYukle(String id, Uint8List veri) async {
+    await _c.storage
+        .from(_foto)
+        .uploadBinary(
+          _yol(id),
+          veri,
+          fileOptions: const FileOptions(
+            contentType: 'image/jpeg',
+            upsert: true,
+          ),
+        );
+  }
+
+  @override
+  Future<void> fotoSil(String id) async {
+    await _c.storage.from(_foto).remove([_yol(id)]);
+  }
+
+  @override
+  Future<Uint8List?> fotoIndir(String id) async {
+    try {
+      return await _c.storage.from(_foto).download(_yol(id));
+    } on StorageException {
+      return null;
+    }
+  }
+}

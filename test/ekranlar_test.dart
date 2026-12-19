@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kizilelma/core/zaman.dart';
 import 'package:kizilelma/uygulama.dart';
+import 'package:kizilelma/veri/hesap.dart';
 import 'package:kizilelma/veri/saglayicilar.dart';
 import 'package:kizilelma/veri/veritabani.dart';
 import 'package:material_ui/material_ui.dart';
@@ -219,6 +220,7 @@ void main() {
     '/ayarlar',
     '/soru',
     '/odak',
+    '/hesap',
   ];
   for (final yol in yollar) {
     testWidgets('Örnek veriyle açılır: $yol', (t) async {
@@ -246,4 +248,46 @@ void main() {
       await t.pump(const Duration(seconds: 1));
     });
   }
+
+  testWidgets('Giriş formu: boş gönderilince uyarı verir', (t) async {
+    final db = await ornekVeri();
+    await t.binding.setSurfaceSize(const Size(360, 740));
+    supabaseHazir = true;
+    addTearDown(() => supabaseHazir = false);
+    final kap = ProviderContainer(
+      overrides: [
+        veritabaniProvider.overrideWithValue(db),
+        oturumProvider.overrideWith((ref) => Stream.value(null)),
+      ],
+    );
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: kap,
+        child: const KizilelmaUygulamasi(),
+      ),
+    );
+    await t.pump(const Duration(milliseconds: 800));
+    kap.read(yonlendiriciProvider).go('/hesap');
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.text('Her gün biraz daha ileri'), findsOneWidget);
+    await t.tap(find.widgetWithText(FilledButton, 'Giriş yap'));
+    await t.pump();
+    expect(find.text('E-posta adresini yaz.'), findsOneWidget);
+    expect(find.text('Şifreni yaz.'), findsOneWidget);
+    // Kayıt ol: ad alanı ve 8 karakter kuralı
+    await t.tap(find.text('Kayıt ol').first);
+    await t.pump();
+    await t.enterText(find.widgetWithText(TextFormField, 'Şifre'), '1234');
+    await t.tap(find.widgetWithText(FilledButton, 'Kayıt ol'));
+    await t.pump();
+    expect(find.text('Adını yaz.'), findsOneWidget);
+    expect(find.text('Şifre en az 8 karakter olmalı.'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+    kap.dispose();
+    await db.close();
+    await t.pump(const Duration(seconds: 1));
+  });
 }
