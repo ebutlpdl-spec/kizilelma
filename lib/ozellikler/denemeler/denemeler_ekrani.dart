@@ -153,17 +153,20 @@ class _DenemelerEkraniState extends ConsumerState<DenemelerEkrani> {
                               d.ad ?? tarihYaz(d.gun),
                               style: context.yazi.titleSmall,
                             ),
-                            Text(
-                              [
-                                if (d.ad != null) tarihYaz(d.gun),
-                                if (d.toplamSureDk != null)
-                                  sureYaz(d.toplamSureDk!),
-                                if (d.strateji != null) d.strateji!,
-                              ].join(' · '),
-                              style: context.yazi.bodySmall?.copyWith(
-                                color: context.renk.onSurfaceVariant,
+                            if (d.ad != null ||
+                                d.toplamSureDk != null ||
+                                d.strateji != null)
+                              Text(
+                                [
+                                  if (d.ad != null) tarihYaz(d.gun),
+                                  if (d.toplamSureDk != null)
+                                    sureYaz(d.toplamSureDk!),
+                                  if (d.strateji != null) d.strateji!,
+                                ].join(' · '),
+                                style: context.yazi.bodySmall?.copyWith(
+                                  color: context.renk.onSurfaceVariant,
+                                ),
                               ),
-                            ),
                           ],
                         ),
                       ),
