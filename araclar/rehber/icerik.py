@@ -226,12 +226,15 @@ Hepsi aynı sayfadan eklenir:</p>
          gor="Listede <code>SUPABASE_ANON_KEY</code> görünür.",
          hata="Adı tam olarak böyle olmalı (publishable anahtarı koysan da ad SUPABASE_ANON_KEY kalır)."),
     adim("6.3 IMZA_PAROLASI (APK imza parolası)",
-         ne="APK'yı her seferinde aynı imzayla imzalamak için en az 20 karakterlik bir parola belirle. "
+         ne="APK'yı her seferinde aynı imzayla imzalamak için en az 20 karakterlik bir parola lazım. "
+            "Bu parolayı <b>sen uydurursun</b>; hiçbir siteye kaydolmazsın, parolayı sadece aşağıdaki <b>Secret</b> kutusuna yazarsın. "
             "GitHub bu paroladan her derlemede aynı imza anahtarını üretir; dosya yüklemen gerekmez.",
-         dokun="Parolayı oluştur: tarayıcının parola yöneticisi ya da ücretsiz bir parola yöneticisi (örneğin Bitwarden) "
-               "güçlü bir parola üretebilir; ya da aklına gelen 6 rastgele kelimeyi aralarına tire koyarak yaz "
+         adres="https://bitwarden.com/password-generator/",
+         dokun="1) Parolayı üret: yukarıdaki ücretsiz sayfada (hesap gerekmez) <b>Password</b> seçili olsun, uzunluğu 24 yap ve "
+               "kopyala simgesine tıkla. Ya da aklına gelen 6 rastgele kelimeyi aralarına tire koyarak yaz "
                "(örnek biçim: <code>kelime-kelime-kelime-kelime-kelime-kelime</code>; bu örneği kullanma). "
-               "Name: <code>IMZA_PAROLASI</code> — Secret: bu parola.",
+               "2) Parolayı önce güvenli bir yere kaydet (not uygulaması, parola yöneticisi ya da kâğıt). "
+               "3) Secrets sayfasında <b>New repository secret</b>: Name: <code>IMZA_PAROLASI</code> — Secret: bu parola &gt; <b>Add secret</b>.",
          gor="Listede üç değer: <code>IMZA_PAROLASI</code>, <code>SUPABASE_ANON_KEY</code>, <code>SUPABASE_URL</code>.",
          hata="<b>Parolayı kaybetme.</b> Güvenli bir yere (parola yöneticisi, kâğıt) kaydet. Parola değişirse yeni APK eski "
               "sürümün üzerine kurulmaz; herkes uygulamayı silip yeniden kurmak zorunda kalır ve telefondaki (senkronlanmamış) kayıtlar gider."),
