@@ -12,7 +12,7 @@ Süre: yaklaşık 3 dakika. Bilgisayar gerekmez.
 
 1. **Scriptable'ı indir.** App Store'da "Scriptable" diye ara (geliştirici: Simon B. Støvring, simgesi siyah zemin üzerinde beyaz kod işareti). "Al" ve ardından "Yükle"ye dokun. Ücretsizdir.
 2. **Kodu kopyala.** Safari'de şu adresi aç:
-   https://raw.githubusercontent.com/ebutlpdl-spec/kizilelma/main/scriptable/Kizilelma_Widget.js
+   https://raw.githubusercontent.com/ebutlpdl-spec/kizilelma/claude/jolly-faraday-kr2swb/scriptable/Kizilelma_Widget.js
    Sayfada düz yazı halinde kod görürsün. Bir kelimenin üzerine basılı tut, çıkan menüde **"Tümünü Seç"**, sonra **"Kopyala"**ya dokun.
 3. **Scriptable'a yapıştır.** Scriptable'ı aç, sağ üstteki **"+"** işaretine dokun. Boş sayfaya bir kez dokun, **"Yapıştır"** de.
 4. **Adını ver.** En üstteki "Untitled Script" yazısına dokun, adı **Kizilelma** yap. Sol üstteki **"Done"** (Bitti) ile çık.

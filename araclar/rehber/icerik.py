@@ -6,7 +6,7 @@
 K = 'ebutlpdl-spec'  # deponun sahibi olan GitHub hesabı
 WEB = f"https://{K}.github.io/kizilelma/"
 APK = f"https://github.com/{K}/kizilelma/releases/latest/download/Kizilelma.apk"
-SCRIPT = f"https://raw.githubusercontent.com/{K}/kizilelma/main/scriptable/Kizilelma_Widget.js"
+SCRIPT = "https://raw.githubusercontent.com/ebutlpdl-spec/kizilelma/claude/jolly-faraday-kr2swb/scriptable/Kizilelma_Widget.js"  # widget_rehberi.py ile aynı olmalı
 
 BOLUMLER = []
 
