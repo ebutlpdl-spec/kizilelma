@@ -71,6 +71,10 @@ class Gorevler extends Table with Ortak {
   TextColumn get tekrar => text().nullable()(); // tekrar kuralı
   TextColumn get tekrarBitis => text().nullable()();
   TextColumn get seriId => text().nullable()(); // aynı tekrarın görevleri
+
+  // Sürüm 4: işaretlenmeyen etkinlik (uyku, okul gibi). Onay kutusu yok,
+  // gün durumuna girmez, ertesi güne aktarılmaz.
+  BoolColumn get etkinlik => boolean().withDefault(const Constant(false))();
 }
 
 @DataClassName('Sablon')
@@ -210,7 +214,7 @@ class Veritabani extends _$Veritabani {
 
   @override
   // 1: ilk sürüm. 2: soru ve defter kayıtlarına "mufredat" sütunu.
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -244,6 +248,9 @@ class Veritabani extends _$Veritabani {
         await customStatement(
           'CREATE INDEX IF NOT EXISTS gorev_seri ON gorevler (seri_id)',
         );
+      }
+      if (eski < 4) {
+        await m.addColumn(gorevler, gorevler.etkinlik);
       }
     },
   );

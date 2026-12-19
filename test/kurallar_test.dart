@@ -51,10 +51,22 @@ void main() {
       expect(yksDurumu('2027-06-20').yil, 2027);
       expect(yksDurumu('2027-06-20').kalanGun, 0);
     });
-    test('AYT gününün ertesi günü 2028 · Tarih bekleniyor', () {
+    test('AYT gününün ertesi günü 2028 (tahmini) sayılır', () {
       final d = yksDurumu('2027-06-21');
       expect(d.yil, 2028);
+      expect(d.tarihBelli, isTrue);
+      expect(d.tahmini, isTrue);
+      expect(d.kalanGun, gunFarki('2027-06-21', '2028-06-17'));
+    });
+    test('Listede sonraki yıl yoksa Tarih bekleniyor', () {
+      const liste = [YksSinavi(2027, '2027-06-19', '2027-06-20')];
+      final d = yksDurumu('2027-06-21', liste: liste);
+      expect(d.yil, 2028);
       expect(d.tarihBelli, isFalse);
+      expect(d.tahmini, isFalse);
+    });
+    test('2027 resmî tarih tahmini değil', () {
+      expect(yksDurumu('2026-12-19').tahmini, isFalse);
     });
     test('2028 listeye eklenince ona sayar', () {
       const liste = [

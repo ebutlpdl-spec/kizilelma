@@ -1,9 +1,11 @@
 import 'package:drift/drift.dart' show DatabaseConnection, OrderingTerm, Value;
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kizilelma/core/zaman.dart';
 import 'package:kizilelma/ozellikler/takvim/gorev_islemleri.dart';
 import 'package:kizilelma/ozellikler/takvim/takvim_modeli.dart';
+import 'package:kizilelma/veri/saglayicilar.dart';
 import 'package:kizilelma/veri/veritabani.dart';
 
 Veritabani bellekDb() => Veritabani(
@@ -272,6 +274,45 @@ void main() {
     );
     final g = (await hepsi(db)).single;
     expect(hatirlatmaAni(g), gunVeDakika('2026-12-21', 16 * 60 - 10));
+    await db.close();
+  });
+
+  test('Etkinlik (uyku, okul): aktarılmaz, gün durumuna girmez', () async {
+    final db = bellekDb();
+    await db.gorevKaydet(
+      taslak(
+        'Okul',
+        '2026-12-18',
+      ).copyWith(id: const Value('okul'), etkinlik: const Value(true)),
+    );
+    await db.gorevKaydet(
+      taslak('Paragraf', '2026-12-18').copyWith(id: const Value('p')),
+    );
+    // Sadece işaretlenen görev bugüne taşınır.
+    expect(await db.gorevleriAktar('2026-12-19'), 1);
+    final l = await hepsi(db);
+    expect(l.firstWhere((g) => g.id == 'okul').tarih, '2026-12-18');
+    expect(l.firstWhere((g) => g.id == 'p').tarih, '2026-12-19');
+
+    // Gün durumu (yeşil/turuncu nokta) etkinliği saymaz.
+    await db.gorevKaydet(
+      taslak(
+        'Uyku',
+        '2026-12-20',
+      ).copyWith(id: const Value('uyku'), etkinlik: const Value(true)),
+    );
+    final kap = ProviderContainer(
+      overrides: [veritabaniProvider.overrideWithValue(db)],
+    );
+    final p = aralikDurumuProvider(('2026-12-18', '2026-12-20'));
+    final dinle = kap.listen(p, (_, _) {});
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    final durum = kap.read(p).value!;
+    expect(durum['2026-12-20'], isNull);
+    expect(durum['2026-12-18'], isNull); // Okul etkinlik, Paragraf taşındı
+    expect(durum['2026-12-19'], (1, 0));
+    dinle.close();
+    kap.dispose();
     await db.close();
   });
 }

@@ -212,26 +212,33 @@ class _PlanKarti extends ConsumerWidget {
         onTap: () => gorevAyrintisi(context, g),
         child: Row(
           children: [
-            Semantics(
-              checked: g.yapildi,
-              label: g.yapildi ? 'Tamamlandı' : 'Tamamlanmadı',
-              child: InkResponse(
-                radius: 22,
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  ref.read(veritabaniProvider).gorevYapildi(g, !g.yapildi);
-                },
-                child: SizedBox(
-                  width: 44,
-                  height: 48,
-                  child: Icon(
-                    g.yapildi ? Symbols.check_circle : Symbols.circle,
-                    color: yazi,
-                    size: 22,
+            if (g.etkinlik)
+              SizedBox(
+                width: 44,
+                height: 48,
+                child: Icon(Symbols.event, color: yazi, size: 20),
+              )
+            else
+              Semantics(
+                checked: g.yapildi,
+                label: g.yapildi ? 'Tamamlandı' : 'Tamamlanmadı',
+                child: InkResponse(
+                  radius: 22,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    ref.read(veritabaniProvider).gorevYapildi(g, !g.yapildi);
+                  },
+                  child: SizedBox(
+                    width: 44,
+                    height: 48,
+                    child: Icon(
+                      g.yapildi ? Symbols.check_circle : Symbols.circle,
+                      color: yazi,
+                      size: 22,
+                    ),
                   ),
                 ),
               ),
-            ),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(0, 8, 10, 8),

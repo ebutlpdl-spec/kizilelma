@@ -3,7 +3,10 @@ import 'dart:io';
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:kizilelma/core/dersler.dart';
+import 'package:kizilelma/core/tema.dart';
+import 'package:kizilelma/ozellikler/ana_sayfa/ana_sayfa.dart';
 import 'package:kizilelma/core/yks_sayaci.dart';
 import 'package:kizilelma/core/zaman.dart';
 import 'package:kizilelma/veri/veritabani.dart';
@@ -46,7 +49,8 @@ void main() {
     test('Maarif öğrencisi 2027 yerine 2028 sınavına sayar', () {
       final d = yksDurumu('2026-12-19', enErkenYil: maarifIlkYksYili);
       expect(d.yil, 2028);
-      expect(d.tarihBelli, isFalse);
+      expect(d.tahmini, isTrue);
+      expect(d.kalanGun, gunFarki('2026-12-19', '2028-06-17'));
     });
     test('2028 listede varsa ona sayar', () {
       const liste = [
@@ -92,6 +96,7 @@ void main() {
       'tekrar',
       'tekrar_bitis',
       'seri_id',
+      'etkinlik',
     ]) {
       await db.customStatement('ALTER TABLE gorevler DROP COLUMN $c');
     }
@@ -109,9 +114,31 @@ void main() {
         .get();
     expect(
       gorevSutunlari.map((r) => r.data['name']),
-      containsAll(['renk', 'seri_id', 'hatirlatma_dk']),
+      containsAll(['renk', 'seri_id', 'hatirlatma_dk', 'etkinlik']),
     );
     await db.close();
     await klasor.delete(recursive: true);
+  });
+
+  testWidgets('YKS kartı: Maarif öğrencisine 2028 (tahmini) sayar', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        theme: temaOlustur(koyu: false, renk: TemaRengi.kizil),
+        home: const Scaffold(body: YksKarti(bugun: '2026-12-19', maarif: true)),
+      ),
+    );
+    expect(find.text("2028 YKS'ye kalan · tahmini"), findsOneWidget);
+    final gun = gunFarki('2026-12-19', '2028-06-17');
+    expect(find.text('$gun gün'), findsOneWidget);
+    expect(find.textContaining('ÖSYM henüz açıklamadı'), findsOneWidget);
+
+    await t.pumpWidget(
+      MaterialApp(
+        theme: temaOlustur(koyu: false, renk: TemaRengi.kizil),
+        home: const Scaffold(body: YksKarti(bugun: '2026-12-19')),
+      ),
+    );
+    expect(find.text("2027 YKS'ye kalan"), findsOneWidget);
+    expect(find.textContaining('tahmini'), findsNothing);
   });
 }

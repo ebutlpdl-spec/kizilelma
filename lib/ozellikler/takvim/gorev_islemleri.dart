@@ -76,7 +76,8 @@ final aralikDurumuProvider =
       return db
           .customSelect(
             'SELECT tarih, COUNT(*) AS toplam, SUM(yapildi) AS yapilan '
-            'FROM gorevler WHERE silindi = 0 AND tarih >= ? AND tarih <= ? '
+            'FROM gorevler WHERE silindi = 0 AND etkinlik = 0 '
+            'AND tarih >= ? AND tarih <= ? '
             'GROUP BY tarih',
             variables: [Variable(aralik.$1), Variable(aralik.$2)],
             readsFrom: {db.gorevler},
@@ -137,6 +138,7 @@ extension GorevIslemleri on Veritabani {
               (t) =>
                   t.silindi.equals(false) &
                   t.yapildi.equals(false) &
+                  t.etkinlik.equals(false) &
                   t.tarih.isSmallerThanValue(bugun),
             ))
             .get();

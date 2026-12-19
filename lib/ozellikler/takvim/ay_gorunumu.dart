@@ -189,9 +189,11 @@ class _AyHucresi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = context.renk;
-    final yapilan = gorevler.where((g) => g.yapildi).length;
+    // Etkinlikler (uyku, okul gibi) gün durumuna girmez.
+    final isaretli = gorevler.where((g) => !g.etkinlik).toList();
+    final yapilan = isaretli.where((g) => g.yapildi).length;
     final nokta = durumRengi(
-      gorevler.isEmpty ? null : (gorevler.length, yapilan),
+      isaretli.isEmpty ? null : (isaretli.length, yapilan),
     );
     return Semantics(
       button: true,

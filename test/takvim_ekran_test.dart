@@ -226,4 +226,91 @@ void main() {
     expect(t.takeException(), isNull);
     await kapat(t, db, k);
   });
+
+  testWidgets('Kopyala: boş saate dokununca yapışır, Geri al ve Bitti', (
+    t,
+  ) async {
+    final (db, k) = await takvimiAc(
+      t,
+      hazirla: (db) => db
+          .into(db.gorevler)
+          .insert(
+            GorevlerCompanion.insert(
+              id: 'a',
+              guncellendi: DateTime.now().toUtc(),
+              baslik: 'Paragraf',
+              tarih: gunAnahtari(DateTime.now()),
+              saatDk: Value(gorunurSaat()),
+              sureDk: const Value(45),
+              ders: const Value('Türkçe'),
+            ),
+          ),
+    );
+    Future<void> bekle() async {
+      for (var i = 0; i < 5; i++) {
+        await t.pump(const Duration(milliseconds: 150));
+      }
+    }
+
+    await t.tap(find.text('Paragraf'));
+    await bekle();
+    await t.tap(find.byTooltip('Kopyala'));
+    await bekle();
+    expect(find.text('"Paragraf" kopyalandı'), findsOneWidget);
+    expect(find.text('Görev ekle'), findsNothing);
+
+    // Boş bir saate dokun: kopya oraya yapışır, taslak paneli açılmaz.
+    final blok = t.getRect(find.text('Paragraf'));
+    final y = blok.top > 420 ? blok.top - 160 : blok.bottom + 160;
+    await t.tapAt(Offset(250, y));
+    await bekle();
+    var l = await gorevler(db);
+    expect(l, hasLength(2));
+    final kopya = l.firstWhere((g) => g.id != 'a');
+    expect(
+      (kopya.baslik, kopya.ders, kopya.sureDk),
+      ('Paragraf', 'Türkçe', 45),
+    );
+    expect(kopya.saatDk! % 15, 0);
+    expect(find.text('Başlık ekle'), findsNothing);
+    expect(find.text('Yapıştırıldı'), findsOneWidget);
+
+    await t.tap(find.text('Geri al'));
+    await bekle();
+    l = await gorevler(db);
+    expect(l.single.id, 'a');
+
+    await t.tap(find.text('Bitti'));
+    await bekle();
+    expect(find.textContaining('kopyalandı'), findsNothing);
+    expect(find.text('Görev ekle'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await kapat(t, db, k);
+  });
+
+  testWidgets('Etkinlikte "Tamamlandı" düğmesi yok', (t) async {
+    final (db, k) = await takvimiAc(
+      t,
+      hazirla: (db) => db
+          .into(db.gorevler)
+          .insert(
+            GorevlerCompanion.insert(
+              id: 'u',
+              guncellendi: DateTime.now().toUtc(),
+              baslik: 'Okul',
+              tarih: gunAnahtari(DateTime.now()),
+              saatDk: Value(gorunurSaat()),
+              sureDk: const Value(60),
+              etkinlik: const Value(true),
+            ),
+          ),
+    );
+    await t.tap(find.text('Okul'));
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Etkinlik · işaretlenmez'), findsOneWidget);
+    expect(find.text('Tamamlandı olarak işaretle'), findsNothing);
+    await kapat(t, db, k);
+  });
 }

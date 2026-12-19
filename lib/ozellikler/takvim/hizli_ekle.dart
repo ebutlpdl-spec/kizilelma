@@ -31,6 +31,9 @@ class _HizliEkleState extends ConsumerState<HizliEkle> {
   final _baslik = TextEditingController();
   final _odak = FocusNode();
   bool _hatirlat = true;
+
+  /// İşaretlenmeyen etkinlik (uyku, okul gibi).
+  bool _etkinlik = false;
   static const _hatirlatmaDk = 10;
 
   @override
@@ -70,6 +73,7 @@ class _HizliEkleState extends ConsumerState<HizliEkle> {
             renk: Value(s.renk),
             hatirlatici: Value(_hatirlat),
             hatirlatmaDk: Value(_hatirlat ? _hatirlatmaDk : null),
+            etkinlik: Value(_etkinlik),
           ),
         );
     if (_hatirlat) await BildirimServisi.ornek.izinIste(kesinAlarm: true);
@@ -89,6 +93,7 @@ class _HizliEkleState extends ConsumerState<HizliEkle> {
         ders: s.ders,
         renk: s.renk,
         hatirlatmaDk: _hatirlat ? _hatirlatmaDk : null,
+        etkinlik: _etkinlik,
       ),
     );
   }
@@ -203,6 +208,14 @@ class _HizliEkleState extends ConsumerState<HizliEkle> {
                         selected: _hatirlat,
                         showCheckmark: false,
                         onSelected: (v) => setState(() => _hatirlat = v),
+                      ),
+                      FilterChip(
+                        avatar: const Icon(Symbols.event_available, size: 18),
+                        label: const Text('İşaretleme yok'),
+                        tooltip: 'Uyku, okul gibi: onay kutusu olmaz',
+                        selected: _etkinlik,
+                        showCheckmark: false,
+                        onSelected: (v) => setState(() => _etkinlik = v),
                       ),
                       TextButton.icon(
                         onPressed: _digerSecenekler,

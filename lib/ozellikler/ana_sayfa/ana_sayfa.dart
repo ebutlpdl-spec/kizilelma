@@ -102,7 +102,9 @@ class YksKarti extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "${d.yil} YKS'ye kalan",
+                        d.tahmini
+                            ? "${d.yil} YKS'ye kalan · tahmini"
+                            : "${d.yil} YKS'ye kalan",
                         style: context.yazi.bodyMedium?.copyWith(color: soluk),
                       ),
                       const SizedBox(height: 2),
@@ -117,7 +119,10 @@ class YksKarti extends StatelessWidget {
                 ),
                 Flexible(
                   child: Text(
-                    'TYT · ${tarihYaz(d.sinav!.tyt)}\n${d.kalanHafta} hafta',
+                    d.tahmini
+                        ? 'TYT · ${tarihYaz(d.sinav!.tyt)}\n${d.kalanHafta} hafta'
+                              '\nÖSYM henüz açıklamadı'
+                        : 'TYT · ${tarihYaz(d.sinav!.tyt)}\n${d.kalanHafta} hafta',
                     textAlign: TextAlign.right,
                     style: context.yazi.bodyMedium?.copyWith(
                       color: soluk,
@@ -309,7 +314,12 @@ class _BugununGorevleri extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final gorevler = ref.watch(gunGorevleriProvider(bugun)).value;
+    // Etkinlikler (uyku, okul gibi) yapılacaklar listesinde gösterilmez.
+    final gorevler = ref
+        .watch(gunGorevleriProvider(bugun))
+        .value
+        ?.where((g) => !g.etkinlik)
+        .toList();
     if (gorevler == null) return const SizedBox(height: 60);
     if (gorevler.isEmpty) {
       return Kutu(

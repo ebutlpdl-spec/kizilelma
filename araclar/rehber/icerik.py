@@ -316,7 +316,7 @@ bolum(10, "iPhone'da web sürümünü açıp ana ekrana ekleme", "", [
     adim("10.3 iPhone'da bilmen gerekenler",
          ne="Safari'nin kısıtları yüzünden iPhone'da: titreşim yok; sessiz modu delen alarm yok; uygulama kapalıyken "
             "zamanlanmış bildirim yok (odak bitişi uygulama açıkken sesle ve ekranda gösterilir); ekranı kilitlemek ile "
-            "başka uygulamaya geçmek ayırt edilemediği için sayfa görünmezken süre sayılmaz ama \"odaktan çıkış\" da yazılmaz. "
+            "başka uygulamaya geçmek ayırt edilemediği için uygulama kapalıyken de odak süresi işlemeye devam eder ve \"odaktan çıkış\" yazılmaz. "
             "Odak sırasında ekran kendiliğinden kapanmaz.",
          hata="Safari'nin \"Geçmişi ve Web Sitesi Verilerini Sil\" işlemi telefondaki kayıtları da siler. Hesapla giriş "
               "yaptıysan kayıtlar sunucudan geri gelir; yapmadıysan gider. Bu yüzden hesap açmak ve arada "

@@ -71,6 +71,7 @@ Her oturumun başında bu dosyadan devam edilir.
 - Kurulum tamam (depo herkese açık, Supabase, Secrets, Pages, APK). Yeni sürümleri telefonda denemek: web kendiliğinden güncellenir, Android'de APK yeniden indirilir.
 
 ## Kontrol edilecek
+- 2028 YKS tarihi (`lib/core/yks_sayaci.dart`): şu an tahmini (17-18 Haziran 2028). ÖSYM açıklayınca düzeltilecek.
 - Maarif konu listeleri (`lib/core/dersler.dart`, `_maarifTyt` ve `_maarifAyt`): MEB'in Maarif öğretim programlarından ve yayınevi/öğretmen sitelerinin özetlerinden derlendi; meb.gov.tr bulut bilgisayarından açılamadı. ÖSYM 2028 YKS kapsamını açıklayınca güncellenecek. Türkçe, edebiyat, sosyal dersler için ayrı Maarif listesi yok, klasik liste kullanılıyor.
 - Konu listeleri (`lib/core/dersler.dart`) güncel YKS müfredatına göre benim hazırladığım listeler; ÖSYM'nin resmî konu listesi yok. Özellikle AYT Tarih, Coğrafya, Felsefe Grubu ve Din Kültürü listeleri kontrol edilmeli.
 - AYT deneme bölümleri ve soru sayıları (Edebiyat-Sosyal 1: 24+10+6, Sosyal 2: 11+11+12+6, Matematik 40, Fen 14+13+13) 2025 YKS kılavuzuna göre; ÖSYM değiştirirse `lib/core/dersler.dart` güncellenmeli.
@@ -122,3 +123,9 @@ Her oturumun başında bu dosyadan devam edilir.
   - Veritabanı sürüm 3: görevlere renk, not, hatırlatma dakikası, tekrar, tekrar bitişi, seri kimliği eklendi. Eski kayıtlar korunur.
   - Erişilebilirlik: ekran okuyucu açıkken ızgaraya dokunma konum taşımadığı için kapalı; görev "Görev ekle" düğmesiyle eklenir, bloklar etiketli düğme. 15 dakikalık bloklar 44 piksel dokunma alanından küçük (takvimin doğası); ayrıntıya Plan görünümünden de ulaşılır.
   - Ölçüm (bulut bilgisayarındaki Chromium, WebAssembly derlemesi): takvimde dikey kaydırma ve sayfa kaydırmada kare aralığı 16,7 ms (saniyede 60 kare). Gerçek telefonda ölçülmedi.
+- 19 Aralık 2026 — kullanıcı istekleri:
+  - 2028 YKS: ÖSYM 2028 takvimini henüz açıklamadı. `yksTarihleri` listesine 17-18 Haziran 2028 (Haziran'ın üçüncü hafta sonu) `tahmini: true` ile eklendi; kartta "tahmini" ve "ÖSYM henüz açıklamadı" yazar. ÖSYM açıklayınca bu satır düzeltilip `tahmini` kaldırılacak. Klasik öğrenci de 2027 sınavından sonra bu tahmini tarihe sayar.
+  - Web'de (iPhone) odak süresi, uygulama kapalıyken ya da ekran kilitliyken de işler; çıkış yazılmaz. CLAUDE.md'deki "web'de sayfa görünmezken süre sayılmaz" kuralı kullanıcının isteğiyle değişti. Android'de kural aynı: kilit serbest, başka uygulamaya geçmek çıkış.
+  - Oda süresi: süren seans 2 dakikada bir (ve duraklatınca, arka plana geçince) aynı kimlikle ara kaydedilir; oda tablosu seans bitmeden güncellenir. Şema değişmedi. Yerel istatistik ara kaydı düşer, canlı süreyi kendisi ekler (iki kez sayılmaz).
+  - Takvim "İşaretleme yok" (etkinlik: uyku, okul): onay kutusu yok, üstü çizilmez, gün durumuna (yeşil/turuncu nokta) girmez, ertesi güne aktarılmaz, Ana sayfadaki görev listesinde çıkmaz. Veritabanı sürüm 4 (`gorevler.etkinlik`).
+  - Takvim kopyala-yapıştır: ayrıntıdaki "Kopyala" görevi panoya alır; Gün/3 gün/Hafta'da boş saate (15 dakikaya yuvarlanır), Ay'da bir güne dokununca kopyası oraya yapışır. Birden çok yere yapıştırılabilir; "Geri al" son kopyayı siler, "Bitti" panoyu boşaltır. Kopya tekrarsız ve tamamlanmamış olur.

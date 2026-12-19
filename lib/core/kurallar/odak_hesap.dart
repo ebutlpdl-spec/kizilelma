@@ -6,7 +6,8 @@
 ///   süreye eklenmez ve seansın bitişi o kadar ileri kayar.
 /// - Ekranı kilitlemek çıkış sayılmaz, süre saymaya devam eder.
 /// - Web'de kilit ile uygulama değiştirme ayırt edilemez: sayfa görünmezken
-///   süre sayılmaz ama çıkış da yazılmaz.
+///   süre saymaya devam eder (kilit gibi), çıkış yazılmaz. Karar
+///   OdakServisi'nde verilir.
 class OdakHesap {
   const OdakHesap({
     required this.baslangic,

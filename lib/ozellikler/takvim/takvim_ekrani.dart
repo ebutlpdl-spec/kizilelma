@@ -14,6 +14,7 @@ import 'gorev_duzenle.dart';
 import 'gorev_islemleri.dart';
 import 'hizli_ekle.dart';
 import 'mini_ay.dart';
+import 'pano.dart';
 import 'plan_gorunumu.dart';
 import 'saat_izgarasi.dart';
 import 'takvim_modeli.dart';
@@ -119,6 +120,11 @@ class _TakvimEkraniState extends ConsumerState<TakvimEkrani> {
   Widget build(BuildContext context) {
     final bugun = ref.watch(bugunProvider);
     final odak = _odak ?? bugun;
+    final pano = ref.watch(panoProvider);
+    // Kopyalayınca seçili görev bırakılır; ilk dokunuş doğrudan yapıştırır.
+    ref.listen(panoProvider, (once, simdi) {
+      if (once == null && simdi != null) _secim.value = null;
+    });
     final izgara = switch (_gorunum) {
       Gorunum.gun => 1,
       Gorunum.ucGun => 3,
@@ -201,7 +207,7 @@ class _TakvimEkraniState extends ConsumerState<TakvimEkrani> {
       ),
       floatingActionButton: ValueListenableBuilder<Secim?>(
         valueListenable: _secim,
-        builder: (_, s, _) => s != null
+        builder: (_, s, _) => s != null || pano != null
             ? const SizedBox.shrink()
             : FloatingActionButton.extended(
                 heroTag: 'gorev_ekle',
@@ -242,7 +248,10 @@ class _TakvimEkraniState extends ConsumerState<TakvimEkrani> {
                     odak: odak,
                     bugun: bugun,
                     odakDegisti: _odakDegisti,
-                    gunAc: _gunAc,
+                    // Panoda görev varsa güne dokunmak oraya yapıştırır.
+                    gunAc: (g) => ref.read(panoProvider) != null
+                        ? ref.read(panoProvider.notifier).yapistir(gun: g)
+                        : _gunAc(g),
                   ),
                   _ => SaatIzgarasi(
                     key: _izgaralar[izgara],
@@ -285,6 +294,15 @@ class _TakvimEkraniState extends ConsumerState<TakvimEkrani> {
                 ),
                 child: s?.taslak == true
                     ? HizliEkle(key: const ValueKey('hizli'), secim: _secim)
+                    : pano != null
+                    ? PanoCubugu(
+                        key: const ValueKey('pano'),
+                        ipucu: switch (_gorunum) {
+                          Gorunum.plan => 'Yapıştırmak için Gün, Hafta ya da Ay görünümüne geç.',
+                          Gorunum.ay => 'Yapıştırmak için bir güne dokun.',
+                          _ => 'Yapıştırmak için boş bir saate dokun.',
+                        },
+                      )
                     : const SizedBox.shrink(),
               ),
             ),

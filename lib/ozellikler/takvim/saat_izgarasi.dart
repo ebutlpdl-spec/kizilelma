@@ -14,6 +14,7 @@ import '../../veri/veritabani.dart';
 import 'gorev_ayrinti.dart';
 import 'gorev_islemleri.dart';
 import 'hafta_seridi.dart';
+import 'pano.dart';
 import 'takvim_modeli.dart';
 
 /// Izgarada seçili blok: yeni görev taslağı (gorev boş) ya da var olan görev.
@@ -249,6 +250,12 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi> {
   /// Boş bir saate dokunuldu: taslak oluştur ya da taslağı oraya taşı.
   void bosDokun(String gun, double y) {
     final s = widget.secim.value;
+    // Panoda görev varsa dokunulan yere (15 dakikaya yuvarlanır) yapıştır.
+    if (s == null && ref.read(panoProvider) != null) {
+      final dk = ((y / _h * 60).floor() ~/ 15 * 15).clamp(0, 1440 - 15);
+      ref.read(panoProvider.notifier).yapistir(gun: gun, saatDk: dk);
+      return;
+    }
     if (s != null && !s.taslak) {
       _secimiBirak();
       return;
@@ -684,9 +691,11 @@ class _BaslikGunu extends StatelessWidget {
       for (final g in gorevler)
         if (g.saatDk == null) g,
     ];
-    final yapilan = gorevler.where((g) => g.yapildi).length;
+    // Etkinlikler (uyku, okul gibi) gün durumuna girmez.
+    final isaretli = gorevler.where((g) => !g.etkinlik).toList();
+    final yapilan = isaretli.where((g) => g.yapildi).length;
     final nokta = durumRengi(
-      gorevler.isEmpty ? null : (gorevler.length, yapilan),
+      isaretli.isEmpty ? null : (isaretli.length, yapilan),
     );
     final r = context.renk;
     final cipler = tumGun.length > 2

@@ -26,6 +26,7 @@ class GorevTaslagi {
     this.ders,
     this.renk,
     this.hatirlatmaDk,
+    this.etkinlik = false,
   });
   final String baslik;
   final int? saatDk;
@@ -33,6 +34,9 @@ class GorevTaslagi {
   final String? ders;
   final int? renk;
   final int? hatirlatmaDk;
+
+  /// İşaretlenmeyen etkinlik (uyku, okul gibi).
+  final bool etkinlik;
 }
 
 /// Görev ekleme / düzenleme sayfası (alttan açılır).
@@ -127,6 +131,7 @@ class _GorevFormuState extends ConsumerState<_GorevFormu> {
   late int _hatirlatmaDk =
       _kaynak?.hatirlatmaDk ?? widget.taslak?.hatirlatmaDk ?? 10;
   late bool _alarm = _kaynak?.alarm ?? false;
+  late bool _etkinlik = _kaynak?.etkinlik ?? widget.taslak?.etkinlik ?? false;
   late int? _renk = _kaynak?.renk ?? widget.taslak?.renk;
   late TekrarKurali? _kural = TekrarKurali.coz(_kaynak?.tekrar);
   late String? _bitis = _kaynak?.tekrarBitis;
@@ -195,7 +200,8 @@ class _GorevFormuState extends ConsumerState<_GorevFormu> {
       hatirlatici: Value(saatli && _hatirlatici),
       hatirlatmaDk: Value(saatli && _hatirlatici ? _hatirlatmaDk : null),
       alarm: Value(saatli && _alarm),
-      yapildi: Value(eski?.yapildi ?? false),
+      yapildi: Value(!_etkinlik && (eski?.yapildi ?? false)),
+      etkinlik: Value(_etkinlik),
       ilkTarih: Value(eski?.ilkTarih),
       sablonId: Value(eski?.sablonId),
       renk: Value(_renk),
@@ -357,6 +363,17 @@ class _GorevFormuState extends ConsumerState<_GorevFormu> {
                 _tumGun = v;
                 if (!v && _sureDk <= 0) _sureDk = 60;
               }),
+            ),
+            SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              secondary: const Icon(Symbols.event_available),
+              title: const Text('İşaretleme yok'),
+              subtitle: const Text(
+                'Uyku, okul gibi. Onay kutusu olmaz, üstü çizilmez, '
+                'ertesi güne aktarılmaz.',
+              ),
+              value: _etkinlik,
+              onChanged: (v) => setState(() => _etkinlik = v),
             ),
             SecimSatiri(
               etiket: 'Tarih',

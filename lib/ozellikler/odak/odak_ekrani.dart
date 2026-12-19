@@ -168,9 +168,13 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Text(
-            'Ekranı kilitleyip telefonu bırakabilirsin; bu çıkış sayılmaz. Başka uygulamaya '
-            'geçmek çıkış sayılır ve dışarıda geçen süre eklenmez. Elle eklenen süre '
-            'kişisel istatistiğe girer, oda sıralamasına girmez.',
+            kIsWeb
+                ? 'Uygulamayı kapatsan ya da ekranı kilitlesen de süre işlemeye devam '
+                      'eder. Bitiş bildirimi gelmez; uygulamayı açınca görürsün. Elle '
+                      'eklenen süre kişisel istatistiğe girer, oda sıralamasına girmez.'
+                : 'Ekranı kilitleyip telefonu bırakabilirsin; bu çıkış sayılmaz. Başka uygulamaya '
+                      'geçmek çıkış sayılır ve dışarıda geçen süre eklenmez. Elle eklenen süre '
+                      'kişisel istatistiğe girer, oda sıralamasına girmez.',
             textAlign: TextAlign.center,
             style: context.yazi.bodySmall?.copyWith(
               color: context.renk.onSurfaceVariant,

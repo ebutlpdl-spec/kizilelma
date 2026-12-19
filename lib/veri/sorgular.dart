@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/kurallar/seri.dart';
 import '../core/kurallar/uyku.dart';
 import '../core/zaman.dart';
+import '../servisler/odak_servisi.dart';
 import 'saglayicilar.dart';
 import 'veritabani.dart';
 
@@ -21,8 +22,8 @@ class GunSuresi {
   final int cikis;
 }
 
-/// Gün gün odak süreleri.
-final gunlukSurelerProvider = StreamProvider<Map<String, GunSuresi>>((ref) {
+/// Gün gün ham toplamlar (saniye): (ölçülen, toplam, çıkış).
+final _hamSurelerProvider = StreamProvider<Map<String, (int, int, int)>>((ref) {
   final db = ref.watch(veritabaniProvider);
   return db
       .customSelect(
@@ -36,13 +37,41 @@ final gunlukSurelerProvider = StreamProvider<Map<String, GunSuresi>>((ref) {
       .map(
         (satirlar) => {
           for (final s in satirlar)
-            s.read<String>('gun'): GunSuresi(
-              (s.read<int?>('olculen') ?? 0) ~/ 60,
-              (s.read<int?>('toplam') ?? 0) ~/ 60,
+            s.read<String>('gun'): (
+              s.read<int?>('olculen') ?? 0,
+              s.read<int?>('toplam') ?? 0,
               s.read<int?>('cikis') ?? 0,
             ),
         },
       );
+});
+
+/// Gün gün odak süreleri.
+/// Sürmekte olan seansın ara kaydı (oda için sunucuya gider) burada düşülür:
+/// ekranlar canlı süreyi odak durumundan kendileri ekler.
+final gunlukSurelerProvider = Provider<AsyncValue<Map<String, GunSuresi>>>((
+  ref,
+) {
+  final ham = ref.watch(_hamSurelerProvider);
+  final ara = ref.watch(odakProvider.select((d) => d.surenAraKayit));
+  return ham.whenData(
+    (m) => {
+      for (final e in m.entries)
+        e.key: () {
+          var (olculen, toplam, cikis) = e.value;
+          if (ara != null && ara.$1 == e.key) {
+            olculen -= ara.$2;
+            toplam -= ara.$2;
+            cikis -= ara.$3;
+          }
+          return GunSuresi(
+            (olculen < 0 ? 0 : olculen) ~/ 60,
+            (toplam < 0 ? 0 : toplam) ~/ 60,
+            cikis < 0 ? 0 : cikis,
+          );
+        }(),
+    },
+  );
 });
 
 /// Bugünün süreleri.

@@ -26,6 +26,9 @@ class OdakDurumu {
     this.molaDk = 0,
     this.ortakSeansId,
     this.kaydedildi = false,
+    this.seansId,
+    this.araKayitSn = 0,
+    this.araKayitCikis = 0,
   });
 
   final OdakHesap? hesap;
@@ -35,6 +38,21 @@ class OdakDurumu {
 
   /// Odak bitti ve ölçülen seans kaydedildi mi?
   final bool kaydedildi;
+
+  /// Seansın veritabanındaki kimliği. Seans sürerken de ara ara bu kimlikle
+  /// kaydedilir; böylece odadaki süre seans bitmeden güncellenir.
+  final String? seansId;
+
+  /// En son ara kayıtta veritabanına yazılan ölçülen süre ve çıkış sayısı.
+  final int araKayitSn;
+  final int araKayitCikis;
+
+  /// Sürmekte olan seansın ara kaydı: (gün, saniye, çıkış). Yerel
+  /// istatistikler bunu toplamdan düşer; ekranlar canlı süreyi kendileri ekler.
+  (String, int, int)? get surenAraKayit =>
+      hesap != null && !kaydedildi && araKayitSn > 0
+      ? (gunAnahtari(hesap!.baslangic), araKayitSn, araKayitCikis)
+      : null;
 
   static const bos = OdakDurumu();
 
@@ -48,12 +66,20 @@ class OdakDurumu {
 
   DateTime? get molaBitis => hesap?.bitis().add(Duration(minutes: molaDk));
 
-  OdakDurumu kopya({OdakHesap? hesap, bool? kaydedildi}) => OdakDurumu(
+  OdakDurumu kopya({
+    OdakHesap? hesap,
+    bool? kaydedildi,
+    int? araKayitSn,
+    int? araKayitCikis,
+  }) => OdakDurumu(
     hesap: hesap ?? this.hesap,
     ders: ders,
     molaDk: molaDk,
     ortakSeansId: ortakSeansId,
     kaydedildi: kaydedildi ?? this.kaydedildi,
+    seansId: seansId,
+    araKayitSn: araKayitSn ?? this.araKayitSn,
+    araKayitCikis: araKayitCikis ?? this.araKayitCikis,
   );
 
   String toJson() => jsonEncode({
@@ -62,6 +88,9 @@ class OdakDurumu {
     'molaDk': molaDk,
     'ortakSeansId': ortakSeansId,
     'kaydedildi': kaydedildi,
+    'seansId': seansId,
+    'araKayitSn': araKayitSn,
+    'araKayitCikis': araKayitCikis,
   });
 
   static OdakDurumu fromJson(String s) {
@@ -74,6 +103,10 @@ class OdakDurumu {
       molaDk: (j['molaDk'] as int?) ?? 0,
       ortakSeansId: j['ortakSeansId'] as String?,
       kaydedildi: (j['kaydedildi'] as bool?) ?? false,
+      // Eski sürümden kalan seansta kimlik yoksa yenisi verilir.
+      seansId: (j['seansId'] as String?) ?? yeniId(),
+      araKayitSn: (j['araKayitSn'] as int?) ?? 0,
+      araKayitCikis: (j['araKayitCikis'] as int?) ?? 0,
     );
   }
 }
@@ -85,6 +118,9 @@ class OdakServisi extends Notifier<OdakDurumu> {
   AppLifecycleListener? _dinleyici;
   Timer? _cikisKontrol;
   Timer? _bitisKontrol;
+
+  /// Seans sürerken bu aralıkla ara kayıt yapılır (oda süresi için).
+  static const araKayitAraligiSn = 120;
 
   Veritabani get _db => ref.read(veritabaniProvider);
   BildirimServisi get _bildirim => BildirimServisi.ornek;
@@ -110,6 +146,8 @@ class OdakServisi extends Notifier<OdakDurumu> {
     if (s == null) return;
     try {
       state = OdakDurumu.fromJson(s);
+      // Uygulama dışarıdayken tamamen kapatıldıysa dönüş kararı şimdi verilir.
+      if (state.hesap?.disaridanBeri != null) await _onPlanaDondu();
       await kontrolEt();
       _zamanlayiciKur();
     } catch (_) {
@@ -132,13 +170,15 @@ class OdakServisi extends Notifier<OdakDurumu> {
     String? ders,
     String? ortakSeansId,
     int? planSn,
+    @visibleForTesting DateTime? baslangic,
   }) async {
-    final simdi = DateTime.now();
+    final simdi = baslangic ?? DateTime.now();
     state = OdakDurumu(
       hesap: OdakHesap(baslangic: simdi, planSn: planSn ?? odakDk * 60),
       ders: ders,
       molaDk: molaDk,
       ortakSeansId: ortakSeansId,
+      seansId: yeniId(),
     );
     await _kaydet();
     await _bildirimleriZamanla();
@@ -152,6 +192,7 @@ class OdakServisi extends Notifier<OdakDurumu> {
   Future<void> duraklat() async {
     final h = state.hesap;
     if (h == null || h.duraklatilmis) return;
+    await _araKaydet();
     state = state.kopya(hesap: h.duraklat(DateTime.now()));
     await _bildirim.iptal(BildirimNo.odakBitti);
     await _bildirim.iptal(BildirimNo.molaBitti);
@@ -195,13 +236,15 @@ class OdakServisi extends Notifier<OdakDurumu> {
   }
 
   /// Ölçülen seansı yerel veritabanına yazar (1 dakikadan kısaysa yazmaz).
+  /// Aynı seans aynı kimlikle yazılır: ara kayıtların üzerine yazar.
   Future<void> _seansiKaydet(OdakHesap h, DateTime bitis, int olculenSn) async {
     if (olculenSn < 60) return;
     await _db
         .into(_db.odakSeanslari)
-        .insert(
+        .insertOnConflictUpdate(
           OdakSeanslariCompanion.insert(
-            id: yeniId(),
+            id: state.seansId ?? yeniId(),
+            kirli: const Value(true),
             guncellendi: simdi(),
             baslangic: h.baslangic.toUtc(),
             bitis: bitis.toUtc(),
@@ -211,6 +254,23 @@ class OdakServisi extends Notifier<OdakDurumu> {
             cikisSayisi: Value(h.cikisSayisi),
           ),
         );
+  }
+
+  @visibleForTesting
+  Future<void> araKaydetTest() => _araKaydet();
+
+  /// Sürmekte olan seansın o ana kadarki ölçülen süresini kaydeder.
+  /// Sunucuya gider, oda tablosu seans bitmeden güncellenir.
+  Future<void> _araKaydet() async {
+    final h = state.hesap;
+    if (h == null || state.kaydedildi) return;
+    final an = DateTime.now();
+    if (h.bittiMi(an)) return; // Kesin kayıt kontrolEt'te yapılır.
+    final sn = h.olculenSn(an);
+    if (sn < 60 || sn == state.araKayitSn) return;
+    state = state.kopya(araKayitSn: sn, araKayitCikis: h.cikisSayisi);
+    await _seansiKaydet(h, an, sn);
+    await _kaydet();
   }
 
   /// Odağın bitip bitmediğini, molanın sürüp sürmediğini kontrol eder.
@@ -246,6 +306,11 @@ class OdakServisi extends Notifier<OdakDurumu> {
       if ((h.bittiMi(simdi) && !state.kaydedildi) ||
           (state.kaydedildi && !simdi.isBefore(state.molaBitis!))) {
         kontrolEt();
+      } else if (!state.kaydedildi &&
+          !h.duraklatilmis &&
+          h.disaridanBeri == null &&
+          h.olculenSn(simdi) - state.araKayitSn >= araKayitAraligiSn) {
+        _araKaydet();
       }
     });
   }
@@ -279,6 +344,7 @@ class OdakServisi extends Notifier<OdakDurumu> {
     final h = state.hesap;
     if (h == null || state.kaydedildi) return;
     final an = DateTime.now();
+    _araKaydet();
     state = state.kopya(hesap: h.arkaPlanaGecti(an));
     _kaydet();
     if (_platform.kilitAyirtEdilebilir) {
@@ -310,7 +376,10 @@ class OdakServisi extends Notifier<OdakDurumu> {
     if (cikis != null) {
       final simdi = DateTime.now();
       final kapanma = await _platform.sonEkranKapanma();
-      final kilitti = _platform.kilitAyirtEdilebilir && kilitMi(cikis, kapanma);
+      // Web'de kilit ile uygulama değiştirme ayırt edilemez. Kullanıcının
+      // isteğiyle web'de sayfa kapalıyken de süre sayar (kilit gibi).
+      final kilitti =
+          !_platform.kilitAyirtEdilebilir || kilitMi(cikis, kapanma);
       state = state.kopya(
         hesap: h.onPlanaDondu(
           simdi,

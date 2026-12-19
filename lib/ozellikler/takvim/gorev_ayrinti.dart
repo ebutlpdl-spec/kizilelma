@@ -12,6 +12,7 @@ import '../../veri/veritabani.dart';
 import '../ortak/bilesenler.dart';
 import 'gorev_duzenle.dart';
 import 'gorev_islemleri.dart';
+import 'pano.dart';
 import 'takvim_modeli.dart';
 
 /// Göreve dokununca açılan ayrıntı (Google Takvim'deki etkinlik kartı gibi).
@@ -80,8 +81,9 @@ class _Ayrinti extends ConsumerWidget {
                 tooltip: 'Kopyala',
                 icon: const Icon(Symbols.content_copy),
                 onPressed: () {
+                  // Panoya alınır; takvimde dokunulan yere yapıştırılır.
+                  ref.read(panoProvider.notifier).kopyala(g);
                   Navigator.pop(context);
-                  gorevDuzenle(context, gorev: g, gun: g.tarih, kopya: true);
                 },
               ),
               IconButton(
@@ -175,23 +177,26 @@ class _Ayrinti extends ConsumerWidget {
             satir(Symbols.notifications, hatirlatmaYaz(g.hatirlatmaDk ?? 0)),
           if (g.alarm) satir(Symbols.alarm, 'Alarm'),
           if (g.notMetni != null) satir(Symbols.notes, g.notMetni!),
+          if (g.etkinlik)
+            satir(Symbols.event_available, 'Etkinlik · işaretlenmez'),
           const SizedBox(height: 16),
-          g.yapildi
-              ? OutlinedButton.icon(
-                  icon: const Icon(Symbols.undo),
-                  label: const Text('Tamamlanmadı olarak işaretle'),
-                  onPressed: () =>
-                      ref.read(veritabaniProvider).gorevYapildi(g, false),
-                )
-              : FilledButton.icon(
-                  icon: const Icon(Symbols.check),
-                  label: const Text('Tamamlandı olarak işaretle'),
-                  onPressed: () {
-                    HapticFeedback.lightImpact();
-                    ref.read(veritabaniProvider).gorevYapildi(g, true);
-                    Navigator.pop(context);
-                  },
-                ),
+          if (!g.etkinlik)
+            g.yapildi
+                ? OutlinedButton.icon(
+                    icon: const Icon(Symbols.undo),
+                    label: const Text('Tamamlanmadı olarak işaretle'),
+                    onPressed: () =>
+                        ref.read(veritabaniProvider).gorevYapildi(g, false),
+                  )
+                : FilledButton.icon(
+                    icon: const Icon(Symbols.check),
+                    label: const Text('Tamamlandı olarak işaretle'),
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      ref.read(veritabaniProvider).gorevYapildi(g, true);
+                      Navigator.pop(context);
+                    },
+                  ),
         ],
       ),
     );
