@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/ortam.dart';
 import 'core/zaman.dart';
 import 'servisler/bildirim_servisi.dart';
+import 'servisler/web_kabugu.dart';
 import 'uygulama.dart';
 import 'veri/hesap.dart';
 import 'veri/saglayicilar.dart';
@@ -34,10 +35,20 @@ Future<void> main() async {
     await db.ayarYaz(AyarAnahtari.baslangicGunu, gunAnahtari(DateTime.now()));
   }
 
+  // Ayarları açılıştan önce oku: ilk kare doğru temayla (koyu/açık) çizilsin.
+  final ilkAyarlar = AyarDegerleri({
+    for (final s in await db.select(db.ayarlar).get()) s.anahtar: s.deger,
+  });
+
   runApp(
     ProviderScope(
-      overrides: [veritabaniProvider.overrideWithValue(db)],
+      overrides: [
+        veritabaniProvider.overrideWithValue(db),
+        ilkAyarlarProvider.overrideWithValue(ilkAyarlar),
+      ],
       child: const KizilelmaUygulamasi(),
     ),
   );
+  // Web: ilk kare çizilince index.html'deki açılış ekranı solarak kalkar.
+  WidgetsBinding.instance.addPostFrameCallback((_) => uygulamaHazir());
 }

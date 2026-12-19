@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -21,15 +22,37 @@ class AnaKabuk extends StatelessWidget {
           button: true,
           label: ad,
           child: InkResponse(
-            onTap: () =>
-                kabuk.goBranch(i, initialLocation: i == kabuk.currentIndex),
+            radius: 36,
+            onTap: () {
+              if (i != kabuk.currentIndex) HapticFeedback.selectionClick();
+              kabuk.goBranch(i, initialLocation: i == kabuk.currentIndex);
+            },
             child: SizedBox(
-              height: 64,
+              height: 68,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(ikon, color: renk, fill: secili ? 1 : 0, size: 24),
-                  const SizedBox(height: 4),
+                  // Seçili sekmenin arkasındaki hap şekli: seçilince
+                  // ortadan büyüyerek açılır, bırakılınca küçülerek kaybolur.
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutCubic,
+                    width: secili ? 56 : 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: secili
+                          ? r.secondary.withValues(alpha: 0.13)
+                          : r.secondary.withValues(alpha: 0),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      ikon,
+                      color: renk,
+                      fill: secili ? 1 : 0,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
                   ExcludeSemantics(
                     child: Text(
                       ad,

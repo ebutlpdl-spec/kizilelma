@@ -58,9 +58,11 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      # --wasm: WebAssembly destekleyen tarayıcılarda (güncel Safari, Chrome)
+      # daha hızlı çizen "skwasm" kullanılır; desteklemeyenlerde CanvasKit'e düşülür.
       - name: Web derlemesi
         run: >
-          flutter build web --release --no-web-resources-cdn --web-content-hash
+          flutter build web --release --wasm --no-web-resources-cdn --web-content-hash
           --base-href "/${{ github.event.repository.name }}/"
           --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
           --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
@@ -68,6 +70,15 @@ jobs:
         shell: bash
         env:
           OWNER: ${{ github.repository_owner }}
+      # Bildirim eklentisi kendi service worker dosyasını özetsiz adıyla arar;
+      # --web-content-hash adını değiştirdiği için özetsiz bir kopyası konur.
+      - name: Bildirim dosyası kopyası
+        run: |
+          d=build/web/assets/packages/flutter_local_notifications_web/web
+          for f in "$d"/notifications_service_worker.*.js; do
+            [ -e "$f" ] && cp "$f" "$d/notifications_service_worker.js"
+          done
+          true
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

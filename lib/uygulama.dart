@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/renkler.dart';
 import 'core/tema.dart';
 import 'ozellikler/acilis/acilis_ekrani.dart';
 import 'ozellikler/ana_sayfa/ana_sayfa.dart';
@@ -15,6 +17,7 @@ import 'ozellikler/hesap/hesap_ekrani.dart';
 import 'ozellikler/istatistik/istatistik_ekrani.dart';
 import 'ozellikler/kabuk/kabuk.dart';
 import 'ozellikler/kabuk/arka_plan_isleri.dart';
+import 'ozellikler/kabuk/sekme_gecisi.dart';
 import 'ozellikler/kaynaklar/kaynak_detay_ekrani.dart';
 import 'ozellikler/kaynaklar/kaynaklar_ekrani.dart';
 import 'ozellikler/konular/konular_ekrani.dart';
@@ -24,20 +27,34 @@ import 'ozellikler/soru_kaydi/soru_kaydi_ekrani.dart';
 import 'ozellikler/takvim/programlar_ekrani.dart';
 import 'ozellikler/takvim/takvim_ekrani.dart';
 import 'ozellikler/uyku/uyku_ekrani.dart';
+import 'servisler/web_kabugu.dart';
 import 'veri/saglayicilar.dart';
 
 final _kokAnahtar = GlobalKey<NavigatorState>();
 
 /// Sayfa geçişleri (go_router). Alt menüdeki dört sekme StatefulShellRoute ile
-/// durumunu korur: sekme değişince sayfalar baştan kurulmaz.
+/// durumunu korur: sekme değişince sayfalar baştan kurulmaz, SekmeKabi geçişi
+/// yumuşak bir solma ve kaymayla gösterir.
 final yonlendiriciProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: _kokAnahtar,
-    initialLocation: '/acilis',
+    // Web'de açılış ekranını index.html gösterir; Flutter doğrudan ana sayfayla başlar.
+    initialLocation: kIsWeb ? '/ana' : '/acilis',
     routes: [
       GoRoute(path: '/acilis', builder: (_, _) => const AcilisEkrani()),
-      StatefulShellRoute.indexedStack(
-        builder: (_, _, kabuk) => AnaKabuk(kabuk: kabuk),
+      StatefulShellRoute(
+        // Açılış ekranından ana sayfaya yumuşak bir solmayla geçilir.
+        pageBuilder: (_, d, kabuk) => CustomTransitionPage(
+          key: d.pageKey,
+          transitionDuration: const Duration(milliseconds: 280),
+          transitionsBuilder: (_, a, _, c) => FadeTransition(
+            opacity: CurvedAnimation(parent: a, curve: Curves.easeOut),
+            child: c,
+          ),
+          child: AnaKabuk(kabuk: kabuk),
+        ),
+        navigatorContainerBuilder: (_, kabuk, sekmeler) =>
+            SekmeKabi(seciliIndex: kabuk.currentIndex, sekmeler: sekmeler),
         branches: [
           StatefulShellBranch(
             routes: [
@@ -116,6 +133,11 @@ class KizilelmaUygulamasi extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ayar = ref.watch(ayarProvider);
+    // Web: tarayıcının üst çubuğu ve sayfa zemini temayla aynı renkte olsun.
+    temaBildir(
+      koyu: ayar.koyuMod,
+      zeminRengi: (ayar.koyuMod ? Renkler.koyuZemin : Renkler.zemin).toARGB32(),
+    );
     return ArkaPlanIsleri(
       child: MaterialApp.router(
         title: 'Kızılelma',

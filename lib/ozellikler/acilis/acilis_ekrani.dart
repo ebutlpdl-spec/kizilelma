@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/logo.dart';
 
-/// Açılış ekranı: logo + "Kızılelma" + slogan.
+/// Açılış ekranı (Android): logo + "Kızılelma" + slogan. Web'de bunun yerine
+/// index.html'deki açılış ekranı görünür.
 class AcilisEkrani extends StatefulWidget {
   const AcilisEkrani({super.key});
 
@@ -15,7 +16,7 @@ class _AcilisEkraniState extends State<AcilisEkrani> {
   @override
   void initState() {
     super.initState();
-    Future<void>.delayed(const Duration(milliseconds: 700), () {
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
       if (mounted) context.go('/ana');
     });
   }

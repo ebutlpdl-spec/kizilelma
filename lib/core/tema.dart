@@ -1,3 +1,5 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransitionsBuilder;
 import 'package:material_ui/material_ui.dart';
 
 import 'renkler.dart';
@@ -123,6 +125,17 @@ ThemeData temaOlustur({required bool koyu, required TemaRengi renk}) {
 
   final kose = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
   return ThemeData(
+    // Her platformda iPhone tarzı geçiş: yeni sayfa sağdan kayar, soldan
+    // kaydırarak geri dönülür.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+      },
+    ),
     useMaterial3: true,
     colorScheme: sema,
     fontFamily: govde,

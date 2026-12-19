@@ -93,9 +93,16 @@ final ayarlarProvider = StreamProvider<AyarDegerleri>((ref) {
       );
 });
 
-/// Ayarlar yüklenene kadar varsayılanlar kullanılır.
+/// Uygulama açılmadan önce okunan ayarlar (main.dart doldurur). İlk karede
+/// koyu mod, tema rengi gibi değerlerin doğru gelmesini sağlar; böylece açılışta
+/// açık temadan koyuya "yanıp sönme" olmaz.
+final ilkAyarlarProvider = Provider<AyarDegerleri>(
+  (ref) => const AyarDegerleri({}),
+);
+
+/// Ayarlar veritabanından gelene kadar açılışta okunan değerler kullanılır.
 final ayarProvider = Provider<AyarDegerleri>(
-  (ref) => ref.watch(ayarlarProvider).value ?? const AyarDegerleri({}),
+  (ref) => ref.watch(ayarlarProvider).value ?? ref.watch(ilkAyarlarProvider),
 );
 
 extension AyarYazma on Veritabani {
