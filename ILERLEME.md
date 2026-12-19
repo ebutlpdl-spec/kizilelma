@@ -106,3 +106,4 @@ Her oturumun başında bu dosyadan devam edilir.
 - 19 Aralık 2026: kullanıcı kurulumu bilgisayardan yapacağını söyledi (talimattaki "bilgisayarım yok" kuralının yerine). Rehberdeki kurulum adımları masaüstü tarayıcıya göre yazıldı (tıkla, Ctrl+A/C/V); telefona kurma bölümleri (9–11) telefona göre kaldı. Bölüm 16 (kodu bilgisayarda çalıştırma) genişletildi.
 - Claude depo ayarlarını değiştiremiyor (görünürlük, Pages, Secrets); bu adımlar kullanıcıda.
 - Dışa aktarma sadece yedek alır; geri yükleme hesap/senkron üzerinden yapılır (dosyadan geri yükleme yok).
+- 19 Aralık 2026: compileSdk 37 yapıldı (flutter_local_notifications ve androidx.core 1.19 istiyor); targetSdk Flutter'ın varsayılanında kaldı. İlk APK (v1.0.9) Releases'te, web sürümü Pages'te yayında.
