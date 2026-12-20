@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><clipPath id="k"><rect width="512" height="512" rx="112"/></clipPath></defs>
+  <g clip-path="url(#k)">
+  <rect width="512" height="512" fill="#1B1F3B"/>
+  <g transform="translate(250 266) rotate(-40) scale(1.12)">
+    <polyline points="-4,-160 -112,0 -4,160" fill="none" stroke="#C9CEDA" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M-4 -160 C-34 -152 -56 -124 -48 -94 C-38 -48 4 -32 8 0 C4 32 -38 48 -48 94 C-56 124 -34 152 -4 160" fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round"/>
+    <rect x="-112" y="-9" width="212" height="18" rx="9" fill="#E5383B"/>
+    <path d="M164 0 L96 -38 L108 0 L96 38 Z" fill="#E5383B" stroke="#E5383B" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M-112 -8 L-74 -8 L-90 -40 L-124 -40 Z" fill="#E5383B"/>
+    <path d="M-112 8 L-74 8 L-90 40 L-124 40 Z" fill="#E5383B"/>
+  </g>
+  </g>
+</svg>
