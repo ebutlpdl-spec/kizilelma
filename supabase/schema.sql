@@ -91,10 +91,9 @@ create index if not exists odak_seanslari_cekme on public.odak_seanslari (user_i
 -- Soru kayıtları, defterler, denemeler, görevler, uyku... Hepsi sadece sahibine görünür.
 create table if not exists public.kayitlar (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  tablo text not null check (tablo in (
-    'soru_kayitlari', 'gorevler', 'sablonlar', 'aylik_hedefler', 'defter_kayitlari',
-    'fotograflar', 'kaynaklar', 'denemeler', 'konu_durumlari', 'uyku_kayitlari'
-  )),
+  -- Uygulamadaki tablo adı (küçük harf ve alt çizgi). Yeni bir tablo
+  -- eklendiğinde bu dosyayı yeniden çalıştırmak gerekmesin diye liste değil.
+  tablo text not null constraint kayitlar_tablo_check check (tablo ~ '^[a-z_]{1,40}$'),
   id text not null check (char_length(id) <= 200),
   veri jsonb not null default '{}'::jsonb check (pg_column_size(veri) < 65536),
   silindi boolean not null default false,
@@ -103,6 +102,12 @@ create table if not exists public.kayitlar (
   primary key (user_id, tablo, id)
 );
 create index if not exists kayitlar_cekme on public.kayitlar (user_id, sunucu_zamani);
+
+-- Eski kurulumlarda tablo adı sabit bir listeyle sınırlıydı; yeni tablolar
+-- (ör. defter klasörleri) gönderilebilsin diye kural genişletilir.
+alter table public.kayitlar drop constraint if exists kayitlar_tablo_check;
+alter table public.kayitlar add constraint kayitlar_tablo_check
+  check (tablo ~ '^[a-z_]{1,40}$');
 
 -- Her yazışta sunucu saatini koy: cihazlar "en son ne zaman çektim"e göre
 -- sadece yenileri indirir (trafik tasarrufu). Daha eski bir düzenleme,

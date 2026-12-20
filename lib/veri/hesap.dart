@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'saglayicilar.dart';
+import 'senkron.dart' show KayitOkunamadi;
 import 'uzak_depo.dart';
 import 'veritabani.dart';
 
@@ -55,6 +56,10 @@ final senkronDurumuProvider =
 
 /// Supabase hata mesajlarını Türkçeye çevirir.
 String hataMetni(Object e) {
+  if (e is KayitOkunamadi) {
+    return '${e.sayi} kayıt bu cihaza alınamadı (${e.tablo}). Diğerleri alındı; '
+        'uygulama güncellenince yeniden denenir.';
+  }
   final m = switch (e) {
     AuthException(:final message) => message,
     PostgrestException(:final message) => message,
@@ -65,6 +70,11 @@ String hataMetni(Object e) {
   if (k.contains('permission denied for table')) {
     return 'Sunucuda tablo izinleri eksik. Supabase SQL Editor\'da schema.sql '
         'dosyasını yeniden çalıştır (kurulum rehberi 5.4 ve 5.5).';
+  }
+  if (k.contains('kayitlar_tablo_check')) {
+    return 'Defter klasörleri sunucuya gönderilemedi. Supabase SQL Editor\'da '
+        'schema.sql dosyasını yeniden çalıştır (kurulum rehberi 5.4 ve 5.5). '
+        'Klasörler bu telefonda çalışmaya devam eder.';
   }
   if (k.contains('invalid login credentials')) {
     return 'E-posta ya da şifre yanlış.';
@@ -131,3 +141,25 @@ class SenkronIstegi extends Notifier<int> {
 final senkronIstegiProvider = NotifierProvider<SenkronIstegi, int>(
   SenkronIstegi.new,
 );
+
+/// Bu cihazda olup henüz sunucuya gitmemiş kayıt sayısı (ayarlar hariç).
+/// Hesap ekranında gösterilir: 0 değilse bu telefondaki bazı kayıtlar
+/// diğer cihazlarda ve odada henüz görünmez.
+final bekleyenKayitProvider = StreamProvider<int>((ref) {
+  final db = ref.watch(veritabaniProvider);
+  return bekleyenKayitSayisi(db);
+});
+
+Stream<int> bekleyenKayitSayisi(Veritabani db) {
+  final tablolar = [
+    for (final t in db.allTables)
+      if (t.columnsByName.containsKey('kirli') && t != db.ayarlar) t,
+  ];
+  final sql = tablolar
+      .map((t) => '(SELECT COUNT(*) FROM ${t.actualTableName} WHERE kirli = 1)')
+      .join(' + ');
+  return db
+      .customSelect('SELECT $sql AS n', readsFrom: tablolar.toSet())
+      .watchSingle()
+      .map((r) => r.read<int>('n'));
+}

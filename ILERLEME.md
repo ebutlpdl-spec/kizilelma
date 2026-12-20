@@ -155,6 +155,27 @@ Her oturumun başında bu dosyadan devam edilir.
   - Flutter: `flutter analyze` temiz, `flutter test` 118 test geçti (bu bulut bilgisayarında Flutter kuruldu).
   - Sınırlar: veri, uygulamanın sunucuya son gönderdiği kadar günceldir (web uygulaması sadece açıkken gönderir); iPhone widget'ları 15-60 dakikada bir yenilenir; widget'tan görev işaretlenemez.
   - Rehber: `docs/Kizilelma_iPhone_Kisisel_Widget.pdf` (araclar/rehber/kisisel_widget_rehberi.py ile üretilir), `docs/iPhone_Widget.md`.
+
+- 20 Aralık 2026: Yeni telefonda senkron "Runtime type check failed" verdi. Sebep: veritabanı sürüm 4'te görevlere eklenen
+  "etkinlik" alanı, eski sürümün sunucuya gönderdiği görevlerde yok; yeni cihaz bu görevleri okurken hata verdi ve
+  seanslara hiç sıra gelmedi. Düzeltme: inen kayıtta eksik alanlar yereldeki kayıttan ya da sütunun varsayılanından
+  doldurulur; seanslar önce alınır; okunamayan tek kayıt diğerlerini engellemez (imleç ilerlemez, sonra yeniden denenir).
+  Hesap ekranında "gönderilmeyi bekleyen kayıt" sayısı gösteriliyor.
+  Kural: yeni zorunlu sütun eklenirse varsayılan değeri olmalı (withDefault), yoksa eski kayıtlar okunamaz.
+
+- 20 Aralık 2026: Defterlerde iç içe klasörler (veritabanı sürüm 5: `klasorler` tablosu, `defter_kayitlari.klasor_id`).
+  Her defterin kendi klasörleri var; sınırsız derinlik. Klasör aç/yeniden adlandır/taşı/sil (silinince içindekiler bir
+  üst klasöre geçer, kayıt silinmez). Kayıt ekranında "Klasör" alanı; listede basılı tutup çoklu seçim ve "Taşı".
+  Arama bütün defterde yapılır ve sonuçta klasör yolu görünür; kaynak/etiket filtresi açık klasör ve altlarında çalışır.
+  İki cihazda çakışan değişikliklerde (silinmiş üst klasör, birbirinin içine taşınan klasörler) klasör ana sayfada
+  gösterilir; hiçbir şey kaybolmaz (`klasor_agaci.dart`, testleri `test/klasor_test.dart`).
+  Sunucu: `kayitlar.tablo` kuralı sabit listeden `^[a-z_]{1,40}$` kalıbına geçti; eski kurulumlarda schema.sql bir kez
+  yeniden çalıştırılmalı (çalıştırılmazsa klasörler sadece o cihazda kalır, Hesap ekranında açıklayıcı uyarı çıkar).
+  Karar: klasör silmek içindekileri silmez (yanlışlıkla veri kaybı olmasın).
+
+- 20 Aralık 2026: Logo değişmiyor; kullanıcı mevcut logoda (ilk setin 2 numarası, optik form) kalmaya karar verdi.
+  logo_onerileri/v2, v3, v4 klasörleri sadece arşiv; uygulamada kullanılmıyor.
+
 - 20 Aralık 2026 — iPhone widget'ları: takvim, uyku, YKS sayacı renkleri, tek PDF (kullanıcı isteği):
   - Yeni script'ler: `scriptable/Kizilelma_Takvim.js` (hafta şeridi ve durum noktaları, sıradaki görev, bugün ve yarın; küçük, orta, büyük, kilit ekranı) ve `scriptable/Kizilelma_Uyku.js` (yatış hedefi, seri, son 5 ya da 7 gecenin çubukları; küçük, orta, büyük, kilit ekranı). Hedef ve Görevler script'leriyle aynı ortak koddan üretilir: parçalar `araclar/scriptable/`, üretici `uret.py` (ortak kısmı değiştirince çalıştır).
   - Sunucu: `widget_takvim()` ve `widget_uyku()` eklendi (aynı widget koduyla); `widget_kullanici()` ve `widget_zaman()` yardımcıları dışarıya kapalı. Uyku kaydındaki zaman damgaları milisaniye ya da metin olabilir, ikisi de okunur; saatler İstanbul saatiyle hesaplanır. Şema testleri geçti (takvim ve uyku sayıları, yanlış kod, başka kullanıcının verisi sızmıyor).

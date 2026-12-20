@@ -87,6 +87,11 @@ void main() {
     await db.customStatement(
       'ALTER TABLE defter_kayitlari DROP COLUMN mufredat',
     );
+    // Sürüm 5'te gelen klasörler de yoktu.
+    await db.customStatement(
+      'ALTER TABLE defter_kayitlari DROP COLUMN klasor_id',
+    );
+    await db.customStatement('DROP TABLE klasorler');
     // Sürüm 3'te gelen takvim sütunları da sürüm 1'de yoktu.
     await db.customStatement('DROP INDEX IF EXISTS gorev_seri');
     for (final c in [
@@ -116,6 +121,11 @@ void main() {
       gorevSutunlari.map((r) => r.data['name']),
       containsAll(['renk', 'seri_id', 'hatirlatma_dk', 'etkinlik']),
     );
+    final defterSutunlari = await db
+        .customSelect('PRAGMA table_info(defter_kayitlari)')
+        .get();
+    expect(defterSutunlari.map((r) => r.data['name']), contains('klasor_id'));
+    expect(await db.select(db.klasorler).get(), isEmpty);
     await db.close();
     await klasor.delete(recursive: true);
   });

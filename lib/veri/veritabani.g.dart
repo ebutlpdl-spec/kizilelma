@@ -3994,6 +3994,17 @@ class $DefterKayitlariTable extends DefterKayitlari
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _klasorIdMeta = const VerificationMeta(
+    'klasorId',
+  );
+  @override
+  late final GeneratedColumn<String> klasorId = GeneratedColumn<String>(
+    'klasor_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4014,6 +4025,7 @@ class $DefterKayitlariTable extends DefterKayitlari
     tekrarAsama,
     tekrarTarihi,
     olusturuldu,
+    klasorId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4152,6 +4164,12 @@ class $DefterKayitlariTable extends DefterKayitlari
     } else if (isInserting) {
       context.missing(_olusturulduMeta);
     }
+    if (data.containsKey('klasor_id')) {
+      context.handle(
+        _klasorIdMeta,
+        klasorId.isAcceptableOrUnknown(data['klasor_id']!, _klasorIdMeta),
+      );
+    }
     return context;
   }
 
@@ -4233,6 +4251,10 @@ class $DefterKayitlariTable extends DefterKayitlari
         DriftSqlType.dateTime,
         data['${effectivePrefix}olusturuldu'],
       )!,
+      klasorId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}klasor_id'],
+      ),
     );
   }
 
@@ -4269,6 +4291,9 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
   final int tekrarAsama;
   final String? tekrarTarihi;
   final DateTime olusturuldu;
+
+  /// Sürüm 5: kaydın durduğu klasör (boşsa defterin ana sayfasında).
+  final String? klasorId;
   const DefterKaydi({
     required this.id,
     required this.guncellendi,
@@ -4288,6 +4313,7 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
     required this.tekrarAsama,
     this.tekrarTarihi,
     required this.olusturuldu,
+    this.klasorId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4330,6 +4356,9 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
       map['tekrar_tarihi'] = Variable<String>(tekrarTarihi);
     }
     map['olusturuldu'] = Variable<DateTime>(olusturuldu);
+    if (!nullToAbsent || klasorId != null) {
+      map['klasor_id'] = Variable<String>(klasorId);
+    }
     return map;
   }
 
@@ -4367,6 +4396,9 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
           ? const Value.absent()
           : Value(tekrarTarihi),
       olusturuldu: Value(olusturuldu),
+      klasorId: klasorId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(klasorId),
     );
   }
 
@@ -4394,6 +4426,7 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
       tekrarAsama: serializer.fromJson<int>(json['tekrarAsama']),
       tekrarTarihi: serializer.fromJson<String?>(json['tekrarTarihi']),
       olusturuldu: serializer.fromJson<DateTime>(json['olusturuldu']),
+      klasorId: serializer.fromJson<String?>(json['klasorId']),
     );
   }
   @override
@@ -4418,6 +4451,7 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
       'tekrarAsama': serializer.toJson<int>(tekrarAsama),
       'tekrarTarihi': serializer.toJson<String?>(tekrarTarihi),
       'olusturuldu': serializer.toJson<DateTime>(olusturuldu),
+      'klasorId': serializer.toJson<String?>(klasorId),
     };
   }
 
@@ -4440,6 +4474,7 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
     int? tekrarAsama,
     Value<String?> tekrarTarihi = const Value.absent(),
     DateTime? olusturuldu,
+    Value<String?> klasorId = const Value.absent(),
   }) => DefterKaydi(
     id: id ?? this.id,
     guncellendi: guncellendi ?? this.guncellendi,
@@ -4459,6 +4494,7 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
     tekrarAsama: tekrarAsama ?? this.tekrarAsama,
     tekrarTarihi: tekrarTarihi.present ? tekrarTarihi.value : this.tekrarTarihi,
     olusturuldu: olusturuldu ?? this.olusturuldu,
+    klasorId: klasorId.present ? klasorId.value : this.klasorId,
   );
   DefterKaydi copyWithCompanion(DefterKayitlariCompanion data) {
     return DefterKaydi(
@@ -4488,6 +4524,7 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
       olusturuldu: data.olusturuldu.present
           ? data.olusturuldu.value
           : this.olusturuldu,
+      klasorId: data.klasorId.present ? data.klasorId.value : this.klasorId,
     );
   }
 
@@ -4511,7 +4548,8 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
           ..write('fotoVar: $fotoVar, ')
           ..write('tekrarAsama: $tekrarAsama, ')
           ..write('tekrarTarihi: $tekrarTarihi, ')
-          ..write('olusturuldu: $olusturuldu')
+          ..write('olusturuldu: $olusturuldu, ')
+          ..write('klasorId: $klasorId')
           ..write(')'))
         .toString();
   }
@@ -4536,6 +4574,7 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
     tekrarAsama,
     tekrarTarihi,
     olusturuldu,
+    klasorId,
   );
   @override
   bool operator ==(Object other) =>
@@ -4558,7 +4597,8 @@ class DefterKaydi extends DataClass implements Insertable<DefterKaydi> {
           other.fotoVar == this.fotoVar &&
           other.tekrarAsama == this.tekrarAsama &&
           other.tekrarTarihi == this.tekrarTarihi &&
-          other.olusturuldu == this.olusturuldu);
+          other.olusturuldu == this.olusturuldu &&
+          other.klasorId == this.klasorId);
 }
 
 class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
@@ -4580,6 +4620,7 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
   final Value<int> tekrarAsama;
   final Value<String?> tekrarTarihi;
   final Value<DateTime> olusturuldu;
+  final Value<String?> klasorId;
   final Value<int> rowid;
   const DefterKayitlariCompanion({
     this.id = const Value.absent(),
@@ -4600,6 +4641,7 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
     this.tekrarAsama = const Value.absent(),
     this.tekrarTarihi = const Value.absent(),
     this.olusturuldu = const Value.absent(),
+    this.klasorId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DefterKayitlariCompanion.insert({
@@ -4621,6 +4663,7 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
     this.tekrarAsama = const Value.absent(),
     this.tekrarTarihi = const Value.absent(),
     required DateTime olusturuldu,
+    this.klasorId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        guncellendi = Value(guncellendi),
@@ -4645,6 +4688,7 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
     Expression<int>? tekrarAsama,
     Expression<String>? tekrarTarihi,
     Expression<DateTime>? olusturuldu,
+    Expression<String>? klasorId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -4666,6 +4710,7 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
       if (tekrarAsama != null) 'tekrar_asama': tekrarAsama,
       if (tekrarTarihi != null) 'tekrar_tarihi': tekrarTarihi,
       if (olusturuldu != null) 'olusturuldu': olusturuldu,
+      if (klasorId != null) 'klasor_id': klasorId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -4689,6 +4734,7 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
     Value<int>? tekrarAsama,
     Value<String?>? tekrarTarihi,
     Value<DateTime>? olusturuldu,
+    Value<String?>? klasorId,
     Value<int>? rowid,
   }) {
     return DefterKayitlariCompanion(
@@ -4710,6 +4756,7 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
       tekrarAsama: tekrarAsama ?? this.tekrarAsama,
       tekrarTarihi: tekrarTarihi ?? this.tekrarTarihi,
       olusturuldu: olusturuldu ?? this.olusturuldu,
+      klasorId: klasorId ?? this.klasorId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4771,6 +4818,9 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
     if (olusturuldu.present) {
       map['olusturuldu'] = Variable<DateTime>(olusturuldu.value);
     }
+    if (klasorId.present) {
+      map['klasor_id'] = Variable<String>(klasorId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4797,6 +4847,525 @@ class DefterKayitlariCompanion extends UpdateCompanion<DefterKaydi> {
           ..write('fotoVar: $fotoVar, ')
           ..write('tekrarAsama: $tekrarAsama, ')
           ..write('tekrarTarihi: $tekrarTarihi, ')
+          ..write('olusturuldu: $olusturuldu, ')
+          ..write('klasorId: $klasorId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $KlasorlerTable extends Klasorler
+    with TableInfo<$KlasorlerTable, Klasor> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $KlasorlerTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _guncellendiMeta = const VerificationMeta(
+    'guncellendi',
+  );
+  @override
+  late final GeneratedColumn<DateTime> guncellendi = GeneratedColumn<DateTime>(
+    'guncellendi',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _silindiMeta = const VerificationMeta(
+    'silindi',
+  );
+  @override
+  late final GeneratedColumn<bool> silindi = GeneratedColumn<bool>(
+    'silindi',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("silindi" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _kirliMeta = const VerificationMeta('kirli');
+  @override
+  late final GeneratedColumn<bool> kirli = GeneratedColumn<bool>(
+    'kirli',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("kirli" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _defterMeta = const VerificationMeta('defter');
+  @override
+  late final GeneratedColumn<String> defter = GeneratedColumn<String>(
+    'defter',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ustIdMeta = const VerificationMeta('ustId');
+  @override
+  late final GeneratedColumn<String> ustId = GeneratedColumn<String>(
+    'ust_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _adMeta = const VerificationMeta('ad');
+  @override
+  late final GeneratedColumn<String> ad = GeneratedColumn<String>(
+    'ad',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _olusturulduMeta = const VerificationMeta(
+    'olusturuldu',
+  );
+  @override
+  late final GeneratedColumn<DateTime> olusturuldu = GeneratedColumn<DateTime>(
+    'olusturuldu',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    guncellendi,
+    silindi,
+    kirli,
+    defter,
+    ustId,
+    ad,
+    olusturuldu,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'klasorler';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Klasor> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('guncellendi')) {
+      context.handle(
+        _guncellendiMeta,
+        guncellendi.isAcceptableOrUnknown(
+          data['guncellendi']!,
+          _guncellendiMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_guncellendiMeta);
+    }
+    if (data.containsKey('silindi')) {
+      context.handle(
+        _silindiMeta,
+        silindi.isAcceptableOrUnknown(data['silindi']!, _silindiMeta),
+      );
+    }
+    if (data.containsKey('kirli')) {
+      context.handle(
+        _kirliMeta,
+        kirli.isAcceptableOrUnknown(data['kirli']!, _kirliMeta),
+      );
+    }
+    if (data.containsKey('defter')) {
+      context.handle(
+        _defterMeta,
+        defter.isAcceptableOrUnknown(data['defter']!, _defterMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_defterMeta);
+    }
+    if (data.containsKey('ust_id')) {
+      context.handle(
+        _ustIdMeta,
+        ustId.isAcceptableOrUnknown(data['ust_id']!, _ustIdMeta),
+      );
+    }
+    if (data.containsKey('ad')) {
+      context.handle(_adMeta, ad.isAcceptableOrUnknown(data['ad']!, _adMeta));
+    } else if (isInserting) {
+      context.missing(_adMeta);
+    }
+    if (data.containsKey('olusturuldu')) {
+      context.handle(
+        _olusturulduMeta,
+        olusturuldu.isAcceptableOrUnknown(
+          data['olusturuldu']!,
+          _olusturulduMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_olusturulduMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Klasor map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Klasor(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      guncellendi: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}guncellendi'],
+      )!,
+      silindi: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}silindi'],
+      )!,
+      kirli: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}kirli'],
+      )!,
+      defter: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}defter'],
+      )!,
+      ustId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ust_id'],
+      ),
+      ad: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ad'],
+      )!,
+      olusturuldu: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}olusturuldu'],
+      )!,
+    );
+  }
+
+  @override
+  $KlasorlerTable createAlias(String alias) {
+    return $KlasorlerTable(attachedDatabase, alias);
+  }
+}
+
+class Klasor extends DataClass implements Insertable<Klasor> {
+  final String id;
+  final DateTime guncellendi;
+  final bool silindi;
+  final bool kirli;
+
+  /// Hangi defterde: yanlislar / iyi_sorular / notlar / onemli
+  final String defter;
+
+  /// Üst klasör (boşsa defterin ana sayfasında).
+  final String? ustId;
+  final String ad;
+  final DateTime olusturuldu;
+  const Klasor({
+    required this.id,
+    required this.guncellendi,
+    required this.silindi,
+    required this.kirli,
+    required this.defter,
+    this.ustId,
+    required this.ad,
+    required this.olusturuldu,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['guncellendi'] = Variable<DateTime>(guncellendi);
+    map['silindi'] = Variable<bool>(silindi);
+    map['kirli'] = Variable<bool>(kirli);
+    map['defter'] = Variable<String>(defter);
+    if (!nullToAbsent || ustId != null) {
+      map['ust_id'] = Variable<String>(ustId);
+    }
+    map['ad'] = Variable<String>(ad);
+    map['olusturuldu'] = Variable<DateTime>(olusturuldu);
+    return map;
+  }
+
+  KlasorlerCompanion toCompanion(bool nullToAbsent) {
+    return KlasorlerCompanion(
+      id: Value(id),
+      guncellendi: Value(guncellendi),
+      silindi: Value(silindi),
+      kirli: Value(kirli),
+      defter: Value(defter),
+      ustId: ustId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ustId),
+      ad: Value(ad),
+      olusturuldu: Value(olusturuldu),
+    );
+  }
+
+  factory Klasor.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Klasor(
+      id: serializer.fromJson<String>(json['id']),
+      guncellendi: serializer.fromJson<DateTime>(json['guncellendi']),
+      silindi: serializer.fromJson<bool>(json['silindi']),
+      kirli: serializer.fromJson<bool>(json['kirli']),
+      defter: serializer.fromJson<String>(json['defter']),
+      ustId: serializer.fromJson<String?>(json['ustId']),
+      ad: serializer.fromJson<String>(json['ad']),
+      olusturuldu: serializer.fromJson<DateTime>(json['olusturuldu']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'guncellendi': serializer.toJson<DateTime>(guncellendi),
+      'silindi': serializer.toJson<bool>(silindi),
+      'kirli': serializer.toJson<bool>(kirli),
+      'defter': serializer.toJson<String>(defter),
+      'ustId': serializer.toJson<String?>(ustId),
+      'ad': serializer.toJson<String>(ad),
+      'olusturuldu': serializer.toJson<DateTime>(olusturuldu),
+    };
+  }
+
+  Klasor copyWith({
+    String? id,
+    DateTime? guncellendi,
+    bool? silindi,
+    bool? kirli,
+    String? defter,
+    Value<String?> ustId = const Value.absent(),
+    String? ad,
+    DateTime? olusturuldu,
+  }) => Klasor(
+    id: id ?? this.id,
+    guncellendi: guncellendi ?? this.guncellendi,
+    silindi: silindi ?? this.silindi,
+    kirli: kirli ?? this.kirli,
+    defter: defter ?? this.defter,
+    ustId: ustId.present ? ustId.value : this.ustId,
+    ad: ad ?? this.ad,
+    olusturuldu: olusturuldu ?? this.olusturuldu,
+  );
+  Klasor copyWithCompanion(KlasorlerCompanion data) {
+    return Klasor(
+      id: data.id.present ? data.id.value : this.id,
+      guncellendi: data.guncellendi.present
+          ? data.guncellendi.value
+          : this.guncellendi,
+      silindi: data.silindi.present ? data.silindi.value : this.silindi,
+      kirli: data.kirli.present ? data.kirli.value : this.kirli,
+      defter: data.defter.present ? data.defter.value : this.defter,
+      ustId: data.ustId.present ? data.ustId.value : this.ustId,
+      ad: data.ad.present ? data.ad.value : this.ad,
+      olusturuldu: data.olusturuldu.present
+          ? data.olusturuldu.value
+          : this.olusturuldu,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Klasor(')
+          ..write('id: $id, ')
+          ..write('guncellendi: $guncellendi, ')
+          ..write('silindi: $silindi, ')
+          ..write('kirli: $kirli, ')
+          ..write('defter: $defter, ')
+          ..write('ustId: $ustId, ')
+          ..write('ad: $ad, ')
+          ..write('olusturuldu: $olusturuldu')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    guncellendi,
+    silindi,
+    kirli,
+    defter,
+    ustId,
+    ad,
+    olusturuldu,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Klasor &&
+          other.id == this.id &&
+          other.guncellendi == this.guncellendi &&
+          other.silindi == this.silindi &&
+          other.kirli == this.kirli &&
+          other.defter == this.defter &&
+          other.ustId == this.ustId &&
+          other.ad == this.ad &&
+          other.olusturuldu == this.olusturuldu);
+}
+
+class KlasorlerCompanion extends UpdateCompanion<Klasor> {
+  final Value<String> id;
+  final Value<DateTime> guncellendi;
+  final Value<bool> silindi;
+  final Value<bool> kirli;
+  final Value<String> defter;
+  final Value<String?> ustId;
+  final Value<String> ad;
+  final Value<DateTime> olusturuldu;
+  final Value<int> rowid;
+  const KlasorlerCompanion({
+    this.id = const Value.absent(),
+    this.guncellendi = const Value.absent(),
+    this.silindi = const Value.absent(),
+    this.kirli = const Value.absent(),
+    this.defter = const Value.absent(),
+    this.ustId = const Value.absent(),
+    this.ad = const Value.absent(),
+    this.olusturuldu = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  KlasorlerCompanion.insert({
+    required String id,
+    required DateTime guncellendi,
+    this.silindi = const Value.absent(),
+    this.kirli = const Value.absent(),
+    required String defter,
+    this.ustId = const Value.absent(),
+    required String ad,
+    required DateTime olusturuldu,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       guncellendi = Value(guncellendi),
+       defter = Value(defter),
+       ad = Value(ad),
+       olusturuldu = Value(olusturuldu);
+  static Insertable<Klasor> custom({
+    Expression<String>? id,
+    Expression<DateTime>? guncellendi,
+    Expression<bool>? silindi,
+    Expression<bool>? kirli,
+    Expression<String>? defter,
+    Expression<String>? ustId,
+    Expression<String>? ad,
+    Expression<DateTime>? olusturuldu,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (guncellendi != null) 'guncellendi': guncellendi,
+      if (silindi != null) 'silindi': silindi,
+      if (kirli != null) 'kirli': kirli,
+      if (defter != null) 'defter': defter,
+      if (ustId != null) 'ust_id': ustId,
+      if (ad != null) 'ad': ad,
+      if (olusturuldu != null) 'olusturuldu': olusturuldu,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  KlasorlerCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? guncellendi,
+    Value<bool>? silindi,
+    Value<bool>? kirli,
+    Value<String>? defter,
+    Value<String?>? ustId,
+    Value<String>? ad,
+    Value<DateTime>? olusturuldu,
+    Value<int>? rowid,
+  }) {
+    return KlasorlerCompanion(
+      id: id ?? this.id,
+      guncellendi: guncellendi ?? this.guncellendi,
+      silindi: silindi ?? this.silindi,
+      kirli: kirli ?? this.kirli,
+      defter: defter ?? this.defter,
+      ustId: ustId ?? this.ustId,
+      ad: ad ?? this.ad,
+      olusturuldu: olusturuldu ?? this.olusturuldu,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (guncellendi.present) {
+      map['guncellendi'] = Variable<DateTime>(guncellendi.value);
+    }
+    if (silindi.present) {
+      map['silindi'] = Variable<bool>(silindi.value);
+    }
+    if (kirli.present) {
+      map['kirli'] = Variable<bool>(kirli.value);
+    }
+    if (defter.present) {
+      map['defter'] = Variable<String>(defter.value);
+    }
+    if (ustId.present) {
+      map['ust_id'] = Variable<String>(ustId.value);
+    }
+    if (ad.present) {
+      map['ad'] = Variable<String>(ad.value);
+    }
+    if (olusturuldu.present) {
+      map['olusturuldu'] = Variable<DateTime>(olusturuldu.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KlasorlerCompanion(')
+          ..write('id: $id, ')
+          ..write('guncellendi: $guncellendi, ')
+          ..write('silindi: $silindi, ')
+          ..write('kirli: $kirli, ')
+          ..write('defter: $defter, ')
+          ..write('ustId: $ustId, ')
+          ..write('ad: $ad, ')
           ..write('olusturuldu: $olusturuldu, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -7672,6 +8241,7 @@ abstract class _$Veritabani extends GeneratedDatabase {
   late final $DefterKayitlariTable defterKayitlari = $DefterKayitlariTable(
     this,
   );
+  late final $KlasorlerTable klasorler = $KlasorlerTable(this);
   late final $FotograflarTable fotograflar = $FotograflarTable(this);
   late final $KaynaklarTable kaynaklar = $KaynaklarTable(this);
   late final $DenemelerTable denemeler = $DenemelerTable(this);
@@ -7689,6 +8259,7 @@ abstract class _$Veritabani extends GeneratedDatabase {
     sablonlar,
     aylikHedefler,
     defterKayitlari,
+    klasorler,
     fotograflar,
     kaynaklar,
     denemeler,
@@ -9549,6 +10120,7 @@ typedef $$DefterKayitlariTableCreateCompanionBuilder =
       Value<int> tekrarAsama,
       Value<String?> tekrarTarihi,
       required DateTime olusturuldu,
+      Value<String?> klasorId,
       Value<int> rowid,
     });
 typedef $$DefterKayitlariTableUpdateCompanionBuilder =
@@ -9571,6 +10143,7 @@ typedef $$DefterKayitlariTableUpdateCompanionBuilder =
       Value<int> tekrarAsama,
       Value<String?> tekrarTarihi,
       Value<DateTime> olusturuldu,
+      Value<String?> klasorId,
       Value<int> rowid,
     });
 
@@ -9670,6 +10243,11 @@ class $$DefterKayitlariTableFilterComposer
 
   ColumnFilters<DateTime> get olusturuldu => $composableBuilder(
     column: $table.olusturuldu,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get klasorId => $composableBuilder(
+    column: $table.klasorId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -9772,6 +10350,11 @@ class $$DefterKayitlariTableOrderingComposer
     column: $table.olusturuldu,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get klasorId => $composableBuilder(
+    column: $table.klasorId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$DefterKayitlariTableAnnotationComposer
@@ -9844,6 +10427,9 @@ class $$DefterKayitlariTableAnnotationComposer
     column: $table.olusturuldu,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get klasorId =>
+      $composableBuilder(column: $table.klasorId, builder: (column) => column);
 }
 
 class $$DefterKayitlariTableTableManager
@@ -9897,6 +10483,7 @@ class $$DefterKayitlariTableTableManager
                 Value<int> tekrarAsama = const Value.absent(),
                 Value<String?> tekrarTarihi = const Value.absent(),
                 Value<DateTime> olusturuldu = const Value.absent(),
+                Value<String?> klasorId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DefterKayitlariCompanion(
                 id: id,
@@ -9917,6 +10504,7 @@ class $$DefterKayitlariTableTableManager
                 tekrarAsama: tekrarAsama,
                 tekrarTarihi: tekrarTarihi,
                 olusturuldu: olusturuldu,
+                klasorId: klasorId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -9939,6 +10527,7 @@ class $$DefterKayitlariTableTableManager
                 Value<int> tekrarAsama = const Value.absent(),
                 Value<String?> tekrarTarihi = const Value.absent(),
                 required DateTime olusturuldu,
+                Value<String?> klasorId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DefterKayitlariCompanion.insert(
                 id: id,
@@ -9959,6 +10548,7 @@ class $$DefterKayitlariTableTableManager
                 tekrarAsama: tekrarAsama,
                 tekrarTarihi: tekrarTarihi,
                 olusturuldu: olusturuldu,
+                klasorId: klasorId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -9993,6 +10583,268 @@ typedef $$DefterKayitlariTableProcessedTableManager =
         BaseReferences<_$Veritabani, $DefterKayitlariTable, DefterKaydi>,
       ),
       DefterKaydi,
+      PrefetchHooks Function()
+    >;
+typedef $$KlasorlerTableCreateCompanionBuilder = KlasorlerCompanion Function({
+  required String id,
+  required DateTime guncellendi,
+  Value<bool> silindi,
+  Value<bool> kirli,
+  required String defter,
+  Value<String?> ustId,
+  required String ad,
+  required DateTime olusturuldu,
+  Value<int> rowid,
+});
+typedef $$KlasorlerTableUpdateCompanionBuilder = KlasorlerCompanion Function({
+  Value<String> id,
+  Value<DateTime> guncellendi,
+  Value<bool> silindi,
+  Value<bool> kirli,
+  Value<String> defter,
+  Value<String?> ustId,
+  Value<String> ad,
+  Value<DateTime> olusturuldu,
+  Value<int> rowid,
+});
+
+class $$KlasorlerTableFilterComposer
+    extends Composer<_$Veritabani, $KlasorlerTable> {
+  $$KlasorlerTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get guncellendi => $composableBuilder(
+    column: $table.guncellendi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get silindi => $composableBuilder(
+    column: $table.silindi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get kirli => $composableBuilder(
+    column: $table.kirli,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get defter => $composableBuilder(
+    column: $table.defter,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ustId => $composableBuilder(
+    column: $table.ustId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ad => $composableBuilder(
+    column: $table.ad,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get olusturuldu => $composableBuilder(
+    column: $table.olusturuldu,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$KlasorlerTableOrderingComposer
+    extends Composer<_$Veritabani, $KlasorlerTable> {
+  $$KlasorlerTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get guncellendi => $composableBuilder(
+    column: $table.guncellendi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get silindi => $composableBuilder(
+    column: $table.silindi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get kirli => $composableBuilder(
+    column: $table.kirli,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get defter => $composableBuilder(
+    column: $table.defter,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ustId => $composableBuilder(
+    column: $table.ustId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ad => $composableBuilder(
+    column: $table.ad,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get olusturuldu => $composableBuilder(
+    column: $table.olusturuldu,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$KlasorlerTableAnnotationComposer
+    extends Composer<_$Veritabani, $KlasorlerTable> {
+  $$KlasorlerTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get guncellendi => $composableBuilder(
+    column: $table.guncellendi,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get silindi =>
+      $composableBuilder(column: $table.silindi, builder: (column) => column);
+
+  GeneratedColumn<bool> get kirli =>
+      $composableBuilder(column: $table.kirli, builder: (column) => column);
+
+  GeneratedColumn<String> get defter =>
+      $composableBuilder(column: $table.defter, builder: (column) => column);
+
+  GeneratedColumn<String> get ustId =>
+      $composableBuilder(column: $table.ustId, builder: (column) => column);
+
+  GeneratedColumn<String> get ad =>
+      $composableBuilder(column: $table.ad, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get olusturuldu => $composableBuilder(
+    column: $table.olusturuldu,
+    builder: (column) => column,
+  );
+}
+
+class $$KlasorlerTableTableManager
+    extends
+        RootTableManager<
+          _$Veritabani,
+          $KlasorlerTable,
+          Klasor,
+          $$KlasorlerTableFilterComposer,
+          $$KlasorlerTableOrderingComposer,
+          $$KlasorlerTableAnnotationComposer,
+          $$KlasorlerTableCreateCompanionBuilder,
+          $$KlasorlerTableUpdateCompanionBuilder,
+          (Klasor, BaseReferences<_$Veritabani, $KlasorlerTable, Klasor>),
+          Klasor,
+          PrefetchHooks Function()
+        > {
+  $$KlasorlerTableTableManager(_$Veritabani db, $KlasorlerTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$KlasorlerTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$KlasorlerTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$KlasorlerTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> guncellendi = const Value.absent(),
+                Value<bool> silindi = const Value.absent(),
+                Value<bool> kirli = const Value.absent(),
+                Value<String> defter = const Value.absent(),
+                Value<String?> ustId = const Value.absent(),
+                Value<String> ad = const Value.absent(),
+                Value<DateTime> olusturuldu = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => KlasorlerCompanion(
+                id: id,
+                guncellendi: guncellendi,
+                silindi: silindi,
+                kirli: kirli,
+                defter: defter,
+                ustId: ustId,
+                ad: ad,
+                olusturuldu: olusturuldu,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime guncellendi,
+                Value<bool> silindi = const Value.absent(),
+                Value<bool> kirli = const Value.absent(),
+                required String defter,
+                Value<String?> ustId = const Value.absent(),
+                required String ad,
+                required DateTime olusturuldu,
+                Value<int> rowid = const Value.absent(),
+              }) => KlasorlerCompanion.insert(
+                id: id,
+                guncellendi: guncellendi,
+                silindi: silindi,
+                kirli: kirli,
+                defter: defter,
+                ustId: ustId,
+                ad: ad,
+                olusturuldu: olusturuldu,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$KlasorlerTable, Klasor>(table),
+                  BaseReferences<_$Veritabani, $KlasorlerTable, Klasor>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$KlasorlerTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Veritabani,
+      $KlasorlerTable,
+      Klasor,
+      $$KlasorlerTableFilterComposer,
+      $$KlasorlerTableOrderingComposer,
+      $$KlasorlerTableAnnotationComposer,
+      $$KlasorlerTableCreateCompanionBuilder,
+      $$KlasorlerTableUpdateCompanionBuilder,
+      (Klasor, BaseReferences<_$Veritabani, $KlasorlerTable, Klasor>),
+      Klasor,
       PrefetchHooks Function()
     >;
 typedef $$FotograflarTableCreateCompanionBuilder =
@@ -11514,6 +12366,8 @@ class $VeritabaniManager {
       $$AylikHedeflerTableTableManager(_db, _db.aylikHedefler);
   $$DefterKayitlariTableTableManager get defterKayitlari =>
       $$DefterKayitlariTableTableManager(_db, _db.defterKayitlari);
+  $$KlasorlerTableTableManager get klasorler =>
+      $$KlasorlerTableTableManager(_db, _db.klasorler);
   $$FotograflarTableTableManager get fotograflar =>
       $$FotograflarTableTableManager(_db, _db.fotograflar);
   $$KaynaklarTableTableManager get kaynaklar =>

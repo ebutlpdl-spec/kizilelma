@@ -4,6 +4,8 @@ import 'package:drift/drift.dart'
     show DatabaseConnection, Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kizilelma/ozellikler/defterler/defter_islemleri.dart';
+import 'package:kizilelma/veri/hesap.dart' show bekleyenKayitSayisi;
 import 'package:kizilelma/veri/saglayicilar.dart';
 import 'package:kizilelma/veri/senkron.dart';
 import 'package:kizilelma/veri/uzak_depo.dart';
@@ -369,5 +371,218 @@ void main() {
     // Görev gönderilemediği için kirli kalır, sonraki turda yeniden denenir.
     expect((await a.select(a.gorevler).getSingle()).kirli, isTrue);
     await a.close();
+  });
+
+  test('İki telefonda aynı gün çalışılınca ikisi de toplamı görür', () async {
+    final sunucu = SahteDepo();
+    final iphone = yeniDb(), android = yeniDb();
+    final t = DateTime.utc(2026, 12, 20, 7);
+    Future<void> seans(Veritabani db, String id, int dk, DateTime bas) => db
+        .into(db.odakSeanslari)
+        .insert(
+          OdakSeanslariCompanion.insert(
+            id: id,
+            guncellendi: bas,
+            baslangic: bas,
+            bitis: bas.add(Duration(minutes: dk)),
+            olculenSn: dk * 60,
+            gun: '2026-12-20',
+          ),
+        );
+    Future<int> bugunDk(Veritabani db) async =>
+        (await (db.select(
+          db.odakSeanslari,
+        )..where((s) => s.gun.equals('2026-12-20'))).get()).fold<int>(
+          0,
+          (t, s) => t + s.olculenSn ~/ 60,
+        );
+
+    await seans(iphone, 'i1', 75, t);
+    expect(await bekleyenKayitSayisi(iphone).first, 1);
+    // Android önce senkronize olur (iPhone henüz göndermemiş).
+    await seans(android, 'a1', 45, t.add(const Duration(hours: 3)));
+    await Senkron(android, sunucu).calistir();
+    expect(await bugunDk(android), 45);
+    // iPhone gönderir; Android bir sonraki turda iPhone'un süresini de alır.
+    await Senkron(iphone, sunucu).calistir();
+    expect(await bekleyenKayitSayisi(iphone).first, 0);
+    await Senkron(android, sunucu).calistir();
+    expect(await bugunDk(android), 120);
+    await Senkron(iphone, sunucu).calistir();
+    expect(await bugunDk(iphone), 120);
+    await iphone.close();
+    await android.close();
+  });
+
+  test(
+    'Eski sürümün gönderdiği görev (etkinlik alanı yok) yeni telefona iner',
+    () async {
+      final sunucu = SahteDepo();
+      final t = DateTime.utc(2026, 12, 19, 9);
+      // Sürüm 4'ten önceki uygulamanın gönderdiği görev: "etkinlik" yok.
+      await sunucu.kayitlariYaz([
+        {
+          'tablo': 'gorevler',
+          'id': 'g-eski',
+          'veri': {
+            'id': 'g-eski',
+            'guncellendi': t.millisecondsSinceEpoch,
+            'silindi': false,
+            'baslik': 'Paragraf',
+            'tarih': '2026-12-19',
+          },
+          'silindi': false,
+          'guncellendi': t.toIso8601String(),
+        },
+      ]);
+      await sunucu.seanslariYaz([
+        {
+          'id': 'o1',
+          'baslangic': t.toIso8601String(),
+          'bitis': t.add(const Duration(minutes: 75)).toIso8601String(),
+          'olculen_sn': 4500,
+          'elle': false,
+          'ders': null,
+          'gun': '2026-12-19',
+          'cikis_sayisi': 0,
+          'silindi': false,
+          'guncellendi': t.toIso8601String(),
+        },
+      ]);
+      final b = yeniDb();
+      await Senkron(b, sunucu).calistir();
+      final g = await b.select(b.gorevler).getSingle();
+      expect(g.baslik, 'Paragraf');
+      expect(g.etkinlik, isFalse);
+      expect((await b.select(b.odakSeanslari).getSingle()).olculenSn, 4500);
+      await b.close();
+    },
+  );
+
+  test(
+    'Okunamayan bir kayıt seansları ve diğer kayıtları engellemez',
+    () async {
+      final sunucu = SahteDepo();
+      final t = DateTime.utc(2026, 12, 19, 9);
+      await sunucu.kayitlariYaz([
+        {
+          'tablo': 'gorevler',
+          'id': 'bozuk',
+          'veri': {'id': 'bozuk'}, // başlık ve tarih yok: okunamaz
+          'silindi': false,
+          'guncellendi': t.toIso8601String(),
+        },
+        {
+          'tablo': 'gorevler',
+          'id': 'iyi',
+          'veri': {'id': 'iyi', 'baslik': 'Fizik', 'tarih': '2026-12-19'},
+          'silindi': false,
+          'guncellendi': t.toIso8601String(),
+        },
+      ]);
+      await sunucu.seanslariYaz([
+        {
+          'id': 'o1',
+          'baslangic': t.toIso8601String(),
+          'bitis': t.add(const Duration(minutes: 30)).toIso8601String(),
+          'olculen_sn': 1800,
+          'gun': '2026-12-19',
+          'silindi': false,
+          'guncellendi': t.toIso8601String(),
+        },
+      ]);
+      final b = yeniDb();
+      await expectLater(
+        Senkron(b, sunucu).calistir(),
+        throwsA(isA<KayitOkunamadi>()),
+      );
+      expect((await b.select(b.odakSeanslari).getSingle()).olculenSn, 1800);
+      expect((await b.select(b.gorevler).get()).map((g) => g.id), ['iyi']);
+      // İmleç ilerlemedi: bir sonraki turda yeniden denenir.
+      expect(await b.ayarOku('${AyarAnahtari.sonCekme}_kayit'), isNull);
+      await b.close();
+    },
+  );
+
+  test('JSON alan adı SQL adından doğru çıkar', () {
+    expect(Senkron.jsonAdi('not_metni'), 'notMetni');
+    expect(Senkron.jsonAdi('olculen_sn'), 'olculenSn');
+    expect(Senkron.jsonAdi('etkinlik'), 'etkinlik');
+    final db = yeniDb();
+    final t = DateTime.utc(2026, 12, 19, 9);
+    final g = Gorev.fromJson(
+      Senkron.eksikleriDoldur(db.gorevler, {
+        'id': 'g',
+        'guncellendi': t.millisecondsSinceEpoch,
+        'baslik': 'x',
+        'tarih': '2026-12-19',
+      }, null),
+    );
+    // Sütunlardan türetilen adlar toJson'daki anahtarlarla aynı olmalı.
+    expect(
+      db.gorevler.$columns.map((c) => Senkron.jsonAdi(c.$name)).toSet(),
+      g.toJson().keys.toSet(),
+    );
+    db.close();
+  });
+
+  test('Klasörler ve klasördeki kayıt diğer telefona geçer', () async {
+    final sunucu = SahteDepo();
+    final a = yeniDb(), b = yeniDb();
+    final m = await a.klasorEkle('yanlislar', null, 'Matematik');
+    final t = await a.klasorEkle('yanlislar', m, 'Türev');
+    await a.defterKaydet(
+      DefterKayitlariCompanion.insert(
+        id: 'd1',
+        guncellendi: DateTime.utc(2026, 12, 20),
+        defter: 'yanlislar',
+        olusturuldu: DateTime.utc(2026, 12, 20),
+        klasorId: Value(t),
+      ),
+    );
+    await Senkron(a, sunucu).calistir();
+    expect(sunucu.kayitlar.keys, containsAll(['klasorler/$m', 'klasorler/$t']));
+    await Senkron(b, sunucu).calistir();
+    final kl = await b.select(b.klasorler).get();
+    expect(kl.map((k) => k.ad).toSet(), {'Matematik', 'Türev'});
+    expect(kl.firstWhere((k) => k.id == t).ustId, m);
+    expect((await b.select(b.defterKayitlari).getSingle()).klasorId, t);
+    await a.close();
+    await b.close();
+  });
+
+  test('Eski sürümde düzenlenen kayıt klasöründen çıkmaz', () async {
+    final sunucu = SahteDepo();
+    final b = yeniDb();
+    await b.defterKaydet(
+      DefterKayitlariCompanion.insert(
+        id: 'd1',
+        guncellendi: DateTime.utc(2026, 12, 20),
+        defter: 'notlar',
+        olusturuldu: DateTime.utc(2026, 12, 20),
+        klasorId: const Value('k1'),
+      ),
+    );
+    await Senkron(b, sunucu).calistir();
+    // Klasörü bilmeyen eski uygulama aynı kaydı düzenleyip gönderir.
+    final eski = Map<String, dynamic>.from(
+      sunucu.kayitlar['defter_kayitlari/d1']!['veri'] as Map,
+    )..remove('klasorId');
+    final sonra = DateTime.now().toUtc().add(const Duration(minutes: 1));
+    eski['notMetni'] = 'eski sürümden';
+    await sunucu.kayitlariYaz([
+      {
+        'tablo': 'defter_kayitlari',
+        'id': 'd1',
+        'veri': eski,
+        'silindi': false,
+        'guncellendi': sonra.toIso8601String(),
+      },
+    ]);
+    await Senkron(b, sunucu).calistir();
+    final k = await b.select(b.defterKayitlari).getSingle();
+    expect(k.notMetni, 'eski sürümden');
+    expect(k.klasorId, 'k1');
+    await b.close();
   });
 }

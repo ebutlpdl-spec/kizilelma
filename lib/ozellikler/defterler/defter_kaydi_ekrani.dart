@@ -18,6 +18,7 @@ import '../kaynaklar/kaynak_islemleri.dart';
 import '../ortak/bilesenler.dart';
 import '../ortak/secici.dart';
 import 'defter_islemleri.dart';
+import 'klasor_bilesenleri.dart';
 
 /// Defter kaydı ekleme / düzenleme.
 class DefterKaydiEkrani extends ConsumerStatefulWidget {
@@ -29,6 +30,7 @@ class DefterKaydiEkrani extends ConsumerStatefulWidget {
     this.ders,
     this.konu,
     this.kaynakId,
+    this.klasorId,
   });
   final String defter;
   final String? id;
@@ -36,6 +38,9 @@ class DefterKaydiEkrani extends ConsumerStatefulWidget {
   final String? ders;
   final String? konu;
   final String? kaynakId;
+
+  /// Yeni kayıt hangi klasöre eklensin (defterde açık olan klasör).
+  final String? klasorId;
 
   @override
   ConsumerState<DefterKaydiEkrani> createState() => _DefterKaydiEkraniState();
@@ -47,6 +52,7 @@ class _DefterKaydiEkraniState extends ConsumerState<DefterKaydiEkrani> {
   late String? _ders = widget.ders;
   late String? _konu = widget.konu;
   late String? _kaynakId = widget.kaynakId;
+  late String? _klasorId = widget.klasorId;
   final _yer = TextEditingController();
   final _not = TextEditingController();
   String? _hataTuru;
@@ -78,6 +84,7 @@ class _DefterKaydiEkraniState extends ConsumerState<DefterKaydiEkrani> {
       _ders = k.ders;
       _konu = k.konu;
       _kaynakId = k.kaynakId;
+      _klasorId = k.klasorId;
       _yer.text = k.yer ?? '';
       _not.text = k.notMetni ?? '';
       _hataTuru = k.hataTuru;
@@ -157,6 +164,7 @@ class _DefterKaydiEkraniState extends ConsumerState<DefterKaydiEkrani> {
             _eski?.mufredat ?? ref.read(ayarProvider).mufredat.kod,
           ),
           kaynakId: Value(_kaynakId),
+          klasorId: Value(_klasorId),
           yer: Value(bos(_yer.text)),
           notMetni: Value(bos(_not.text)),
           hataTuru: Value(_defter == 'yanlislar' ? _hataTuru : null),
@@ -178,6 +186,35 @@ class _DefterKaydiEkraniState extends ConsumerState<DefterKaydiEkrani> {
     });
     ref.invalidate(fotoProvider(id));
     return true;
+  }
+
+  Widget _klasorSatiri() {
+    final agac = ref.watch(klasorAgaciProvider(_defter));
+    final yol = agac.yolMetni(agac.gecerli(_klasorId));
+    return Kutu(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        leading: Icon(Symbols.folder, fill: yol.isEmpty ? 0 : 1),
+        title: const Text('Klasör'),
+        subtitle: Text(
+          yol.isEmpty
+              ? '${defterTuru(_defter).ad} ana sayfası (klasörsüz)'
+              : yol,
+        ),
+        trailing: const Icon(Symbols.chevron_right),
+        onTap: () async {
+          final h = await klasorSec(
+            context,
+            defter: _defter,
+            baslik: 'Kaydın klasörü',
+            eylem: 'Bu klasöre koy',
+            baslangic: _klasorId,
+          );
+          if (h == null || !mounted) return;
+          setState(() => _klasorId = h.isEmpty ? null : h);
+        },
+      ),
+    );
   }
 
   @override
@@ -219,9 +256,15 @@ class _DefterKaydiEkraniState extends ConsumerState<DefterKaydiEkrani> {
           SecimCipleri<String>(
             secenekler: [for (final d in defterTurleri) d.kod],
             secili: _defter,
-            secildi: (v) => setState(() => _defter = v),
+            // Klasörler deftere özel: defter değişince klasör sıfırlanır.
+            secildi: (v) => setState(() {
+              if (v != _defter) _klasorId = null;
+              _defter = v;
+            }),
             yazi: (v) => defterTuru(v).ad,
           ),
+          const SizedBox(height: 8),
+          _klasorSatiri(),
           if (_eklenen > 0)
             Padding(
               padding: const EdgeInsets.only(top: 8),

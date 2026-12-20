@@ -100,6 +100,7 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
           ders: d.uri.queryParameters['ders'],
           konu: d.uri.queryParameters['konu'],
           kaynakId: d.uri.queryParameters['kaynak'],
+          klasorId: d.uri.queryParameters['klasor'],
         ),
       ),
       GoRoute(path: '/tekrar', builder: (_, _) => const TekrarEkrani()),
