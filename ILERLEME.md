@@ -246,6 +246,16 @@ Her oturumun başında bu dosyadan devam edilir.
   - Veri: `denemeler.tur = 'ozel'`, satırlar `sonuclar` JSON'unda `konu` ve `soru` alanlarıyla. Yeni sütun
     `denemeler.not_metni` (sürüm 7; bütün deneme türlerinde not alanı). Sunucuda değişiklik gerekmez.
   - Oda "son deneme neti" sadece genel denemelerden gelir (değişmedi).
+- 20 Aralık 2026: İstatistik grafikleri (kullanıcı isteği: "daha profesyonel görünsün").
+  - Üstte "Son 7 gün / Son 30 gün" seçimi; özet kutuları: toplam (önceki aralığa göre fark), günde ortalama,
+    hedef tutan gün sayısı.
+  - Grafikler: günlük çalışma (sütun; arkasındaki gri iz o günün hedefi), derslere göre süre (yatay çubuk),
+    günlük sorular (doğru/yanlış/boş üst üste, anahtarda toplamlar), yanlış sebepleri, haftalık doğru oranı
+    (son 8 hafta, %0–100). Altında eski aylık ısı haritası ve 7 günlük rapor duruyor.
+  - Kararlar: uygulamanın ilk kaydından önceki günlerde hedef izi çizilmez ve ortalamaya girmez. Seri renkleri
+    renk körlüğü denetiminden geçti (açık: #3B5BDB, #F47230, #00B894; koyu: #748FFC, #E76624, #00A888);
+    yazılar seri renginde değil. Tek eksen, grafikte her noktaya sayı yazılmaz (dokununca kutucuk çıkar).
+  - Hesaplar `lib/core/kurallar/istatistik.dart` (test: `test/istatistik_test.dart`).
 
 ### Bildirim düzeltmeleri (20 Aralık 2026)
 - Ayarlar'da iki "Bildirimler" başlığı vardı. Eski "Bildirimlere izin ver" bölümü artık sadece Android uygulamasında görünüyor; web sürümünde tek bölüm "Kapalıyken de bildirim al".

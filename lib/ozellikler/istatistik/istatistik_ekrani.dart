@@ -14,8 +14,10 @@ import '../../veri/saglayicilar.dart';
 import '../../veri/sorgular.dart';
 import '../ortak/bilesenler.dart';
 import '../soru_kaydi/soru_islemleri.dart';
+import 'grafik_bolumu.dart';
 
-/// İstatistik: aylık ısı haritası, haftalık rapor, (Android) ekran süresi.
+/// İstatistik: grafikler (7/30 gün), aylık ısı haritası, haftalık rapor,
+/// (Android) ekran süresi.
 /// Tahmini puan kartı bilerek yok: kesin katsayılar elimizde değil.
 class IstatistikEkrani extends ConsumerStatefulWidget {
   const IstatistikEkrani({super.key});
@@ -35,32 +37,35 @@ class _IstatistikEkraniState extends ConsumerState<IstatistikEkrani> {
     final sureler = ref.watch(gunlukSurelerProvider).value ?? const {};
     final sorular = ref.watch(tumSorularProvider).value ?? const [];
     final ay = _ay ?? ayAnahtari(bugun);
+    final ozetler = [
+      for (final s in sorular)
+        SoruOzeti(
+          gun: s.gun,
+          ders: s.ders,
+          konu: s.konu,
+          dogru: s.dogru,
+          yanlis: s.yanlis,
+          bos: s.bos,
+          hatalar: {
+            'Bilgi eksiği': s.bilgiEksigi,
+            'İşlem hatası': s.islemHatasi,
+            'Dikkat': s.dikkat,
+            'Süre yetmedi': s.sureYetmedi,
+          },
+        ),
+    ];
     final rapor = haftalikRapor(
       bugun: bugun,
       sureler: sureler.map((g, s) => MapEntry(g, s.toplamDk)),
-      sorular: [
-        for (final s in sorular)
-          SoruOzeti(
-            gun: s.gun,
-            ders: s.ders,
-            konu: s.konu,
-            dogru: s.dogru,
-            yanlis: s.yanlis,
-            bos: s.bos,
-            hatalar: {
-              'Bilgi eksiği': s.bilgiEksigi,
-              'İşlem hatası': s.islemHatasi,
-              'Dikkat': s.dikkat,
-              'Süre yetmedi': s.sureYetmedi,
-            },
-          ),
-      ],
+      sorular: ozetler,
     );
     return Scaffold(
       appBar: AppBar(title: const Text('İstatistik')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
         children: [
+          GrafikBolumu(sorular: ozetler),
+          const Baslik('Aylık görünüm'),
           Kutu(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

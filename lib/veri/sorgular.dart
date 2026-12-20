@@ -110,6 +110,30 @@ final uykuTamamGunlerProvider = Provider<Set<String>>((ref) {
   };
 });
 
+/// İki gün arasındaki (ikisi de dahil) çalışma süresi, derse göre (saniye).
+/// Dersi seçilmemiş seanslar null anahtarında.
+final dersSureleriProvider =
+    StreamProvider.family<Map<String?, int>, (String, String)>((ref, aralik) {
+      final db = ref.watch(veritabaniProvider);
+      return db
+          .customSelect(
+            'SELECT ders, SUM(olculen_sn) AS sn FROM odak_seanslari '
+            'WHERE silindi = 0 AND gun BETWEEN ? AND ? GROUP BY ders',
+            variables: [
+              Variable.withString(aralik.$1),
+              Variable.withString(aralik.$2),
+            ],
+            readsFrom: {db.odakSeanslari},
+          )
+          .watch()
+          .map(
+            (l) => {
+              for (final r in l)
+                r.read<String?>('ders'): r.read<int?>('sn') ?? 0,
+            },
+          );
+    });
+
 /// Günlerin çalışma hedefleri (gün → dakika). Silinenler hariç.
 final gunlukHedeflerProvider = StreamProvider<Map<String, int>>((ref) {
   final db = ref.watch(veritabaniProvider);
