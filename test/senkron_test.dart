@@ -4,6 +4,7 @@ import 'package:drift/drift.dart'
     show DatabaseConnection, Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kizilelma/veri/hesap.dart' show bekleyenKayitSayisi;
 import 'package:kizilelma/veri/saglayicilar.dart';
 import 'package:kizilelma/veri/senkron.dart';
 import 'package:kizilelma/veri/uzak_depo.dart';
@@ -351,5 +352,46 @@ void main() {
     // Görev gönderilemediği için kirli kalır, sonraki turda yeniden denenir.
     expect((await a.select(a.gorevler).getSingle()).kirli, isTrue);
     await a.close();
+  });
+
+  test('İki telefonda aynı gün çalışılınca ikisi de toplamı görür', () async {
+    final sunucu = SahteDepo();
+    final iphone = yeniDb(), android = yeniDb();
+    final t = DateTime.utc(2026, 12, 20, 7);
+    Future<void> seans(Veritabani db, String id, int dk, DateTime bas) => db
+        .into(db.odakSeanslari)
+        .insert(
+          OdakSeanslariCompanion.insert(
+            id: id,
+            guncellendi: bas,
+            baslangic: bas,
+            bitis: bas.add(Duration(minutes: dk)),
+            olculenSn: dk * 60,
+            gun: '2026-12-20',
+          ),
+        );
+    Future<int> bugunDk(Veritabani db) async =>
+        (await (db.select(
+          db.odakSeanslari,
+        )..where((s) => s.gun.equals('2026-12-20'))).get()).fold<int>(
+          0,
+          (t, s) => t + s.olculenSn ~/ 60,
+        );
+
+    await seans(iphone, 'i1', 75, t);
+    expect(await bekleyenKayitSayisi(iphone).first, 1);
+    // Android önce senkronize olur (iPhone henüz göndermemiş).
+    await seans(android, 'a1', 45, t.add(const Duration(hours: 3)));
+    await Senkron(android, sunucu).calistir();
+    expect(await bugunDk(android), 45);
+    // iPhone gönderir; Android bir sonraki turda iPhone'un süresini de alır.
+    await Senkron(iphone, sunucu).calistir();
+    expect(await bekleyenKayitSayisi(iphone).first, 0);
+    await Senkron(android, sunucu).calistir();
+    expect(await bugunDk(android), 120);
+    await Senkron(iphone, sunucu).calistir();
+    expect(await bugunDk(iphone), 120);
+    await iphone.close();
+    await android.close();
   });
 }

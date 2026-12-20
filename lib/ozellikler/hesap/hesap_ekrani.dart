@@ -702,10 +702,12 @@ class _HesapBilgisiState extends ConsumerState<_HesapBilgisi> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  'Kayıtların önce bu telefona yazılır; internet olunca arka planda sunucuya gider.',
-                  style: ikincil,
-                ),
+                Text(switch (ref.watch(bekleyenKayitProvider).value) {
+                  null => 'Kayıtların önce bu telefona yazılır; internet olunca arka planda sunucuya gider.',
+                  0 => 'Bu telefondaki bütün kayıtlar sunucuda. Diğer cihazların da senkronize olunca aynısını gösterir.',
+                  final n =>
+                    'Sunucuya gönderilmeyi bekleyen $n kayıt var. Bunlar diğer cihazlarda ve odada henüz görünmez.',
+                }, style: ikincil),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: durum.calisiyor
