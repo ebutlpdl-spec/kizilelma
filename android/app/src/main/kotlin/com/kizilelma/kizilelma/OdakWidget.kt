@@ -109,6 +109,31 @@ class OdakWidget : AppWidgetProvider() {
                     v.setViewVisibility(R.id.seri, View.GONE)
                     yenileme = molaBitis
                 }
+                "serbest" -> {
+                    // Serbest seans: telefon sayacı ileri sayar, bitişi yok.
+                    v.setTextViewText(R.id.ust, if (ders.isEmpty()) "Serbest odak" else "$ders · serbest")
+                    val bas = p.getLong("serbestBaslangicMs", simdi)
+                    v.setViewVisibility(R.id.buyuk, View.GONE)
+                    v.setViewVisibility(R.id.sayac, View.VISIBLE)
+                    v.setChronometer(
+                        R.id.sayac,
+                        SystemClock.elapsedRealtime() - maxOf(0L, simdi - bas),
+                        null,
+                        true
+                    )
+                    if (Build.VERSION.SDK_INT >= 24) {
+                        v.setChronometerCountDown(R.id.sayac, false)
+                    }
+                    v.setTextViewText(R.id.alt, "geçen süre")
+                    v.setViewVisibility(R.id.seri, View.GONE)
+                }
+                "serbest_duraklatildi" -> {
+                    v.setTextViewText(R.id.ust, "Serbest odak duraklatıldı")
+                    sayaciGizle(v)
+                    v.setTextViewText(R.id.buyuk, dakikaSaniye(p.getLong("gecenSn", 0L)))
+                    v.setTextViewText(R.id.alt, "devam etmek için dokun")
+                    v.setViewVisibility(R.id.seri, View.GONE)
+                }
                 "duraklatildi" -> {
                     v.setTextViewText(R.id.ust, "Odak duraklatıldı")
                     sayaciGizle(v)

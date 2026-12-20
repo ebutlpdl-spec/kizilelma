@@ -24,18 +24,28 @@ final widgetVerisiProvider = Provider<Map<String, Object?>>((ref) {
   var durum = 'bos';
   if (h != null) {
     durum = switch (odak.asama(simdi)) {
+      OdakAsamasi.odak when h.serbest =>
+        h.duraklatilmis ? 'serbest_duraklatildi' : 'serbest',
       OdakAsamasi.odak => h.duraklatilmis ? 'duraklatildi' : 'odak',
       OdakAsamasi.mola => 'mola',
       OdakAsamasi.hazir => 'bos',
     };
   }
   // Seans uygulama kapalıyken biterse bugünkü süre bu olur.
-  final bitince = h != null && !odak.kaydedildi ? h.planSn ~/ 60 : 0;
+  final bitince = h != null && !odak.kaydedildi && !h.serbest
+      ? h.planSn ~/ 60
+      : 0;
   return {
     'durum': durum,
     'bitisMs': h?.bitis().millisecondsSinceEpoch ?? 0,
     'molaBitisMs': odak.molaBitis?.millisecondsSinceEpoch ?? 0,
     'kalanSn': durum == 'duraklatildi' ? h!.kalanSn(simdi) : 0,
+    // Serbest seans: sayacın başladığı (dışarıda/duraklatılmış süre düşülmüş) an
+    // ve şu ana kadar geçen süre.
+    'serbestBaslangicMs': h != null && h.serbest
+        ? simdi.millisecondsSinceEpoch - h.olculenSn(simdi) * 1000
+        : 0,
+    'gecenSn': h != null && h.serbest ? h.olculenSn(simdi) : 0,
     'ders': odak.ders ?? '',
     'gun': bugun,
     'bugunDk': sure.toplamDk,

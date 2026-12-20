@@ -212,3 +212,11 @@ Her oturumun başında bu dosyadan devam edilir.
   - Karar: derssiz görevin varsayılanı maviden griye geçti; mavi artık "Matematik" adını taşıyor, karışmasın diye.
   - Tarayıcıda dokunmatik taklidiyle denendi: 3 gün/hafta kaydırma, tutamaçla uzatma, gövdeyi günler arası taşıma,
     kenarda sayfa kaydırma; kaydırmada kare süresi 16,7 ms (düşen kare yok).
+
+- 20 Aralık 2026 — Serbest odak (kullanıcı isteği):
+  - Odak ekranında "Süreli / Serbest" seçimi (seçim telefonda hatırlanır, sunucuya gitmez). Serbest seans ileri sayar,
+    kullanıcı "Bitir" diyene kadar sürer; ölçülen süre günlük hedefe, seriye ve odaya süreli seanslar gibi sayılır.
+  - Kararlar: mola yok; bitiş bildirimi yok; unutulursa 12 saatte kendiliğinden kaydedilir (`serbestEnCokSn`).
+    Odaktan çıkış kuralı aynen geçerli. Odadaki "şu an çalışıyor" durumu için bitiş 30 dk ileri yazılır, ara
+    kayıtlarla yenilenir. Android bildirimi ve widget'ı ileri sayan kronometre gösterir (gerçek cihazda denenmedi).
+  - Halka saatte bir dolar; ortada geçen süre (01:05 / 1:02:05) ve başlangıç saati yazar.

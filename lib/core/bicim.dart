@@ -76,6 +76,17 @@ String geriSayimYaz(int saniye) {
   return '${dk.toString().padLeft(2, '0')}:${sn.toString().padLeft(2, '0')}';
 }
 
+/// İleri sayan süre: 65 sn -> "01:05", 3725 sn -> "1:02:05".
+String kronometreYaz(int saniye) {
+  final s = saniye < 0 ? 0 : saniye;
+  final sa = s ~/ 3600;
+  final dk = (s % 3600) ~/ 60;
+  final sn = s % 60;
+  final ds =
+      '${dk.toString().padLeft(2, '0')}:${sn.toString().padLeft(2, '0')}';
+  return sa > 0 ? '$sa:$ds' : ds;
+}
+
 /// Yüzde: 0.72 -> "%72"
 String yuzdeYaz(double oran) => '%${(oran * 100).round()}';
 

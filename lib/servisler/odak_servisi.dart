@@ -166,20 +166,26 @@ class OdakServisi extends Notifier<OdakDurumu> {
     }
   }
 
-  /// Odak seansı başlat.
+  /// Odak seansı başlat. [serbest]: süre yok, sayaç ileri sayar, kişi
+  /// bitirene kadar sürer (mola yok).
   Future<void> baslat({
     required int odakDk,
     required int molaDk,
     String? ders,
     String? ortakSeansId,
     int? planSn,
+    bool serbest = false,
     @visibleForTesting DateTime? baslangic,
   }) async {
     final simdi = baslangic ?? DateTime.now();
     state = OdakDurumu(
-      hesap: OdakHesap(baslangic: simdi, planSn: planSn ?? odakDk * 60),
+      hesap: OdakHesap(
+        baslangic: simdi,
+        planSn: serbest ? serbestEnCokSn : (planSn ?? odakDk * 60),
+        serbest: serbest,
+      ),
       ders: ders,
-      molaDk: molaDk,
+      molaDk: serbest ? 0 : molaDk,
       ortakSeansId: ortakSeansId,
       seansId: yeniId(),
     );
@@ -187,7 +193,7 @@ class OdakServisi extends Notifier<OdakDurumu> {
     await _bildirimleriZamanla();
     _zamanlayiciKur();
     await _canliGuncelle();
-    if (!kIsWeb) await _bildirim.izinIste(kesinAlarm: true);
+    if (!kIsWeb) await _bildirim.izinIste(kesinAlarm: !serbest);
     try {
       await WakelockPlus.enable();
     } catch (_) {}
@@ -289,6 +295,21 @@ class OdakServisi extends Notifier<OdakDurumu> {
     final simdi = DateTime.now();
     final ders = state.ders;
     switch (state.asama(simdi)) {
+      case OdakAsamasi.odak when h!.serbest:
+        final sn = h.olculenSn(simdi);
+        if (h.duraklatilmis) {
+          await _bildirim.canliSayac(
+            baslik: 'Serbest odak duraklatıldı',
+            govde:
+                '${sn ~/ 60} dk çalıştın. Devam etmek için Kızılelma\'yı aç.',
+          );
+        } else {
+          await _bildirim.canliSayac(
+            baslik: ders == null ? 'Serbest odak' : '$ders · serbest odak',
+            govde: 'Geçen süre',
+            baslangic: simdi.subtract(Duration(seconds: sn)),
+          );
+        }
       case OdakAsamasi.odak:
         if (h!.duraklatilmis) {
           final dk = (h.kalanSn(simdi) / 60).ceil();
@@ -359,7 +380,8 @@ class OdakServisi extends Notifier<OdakDurumu> {
 
   Future<void> _bildirimleriZamanla() async {
     final h = state.hesap;
-    if (h == null || h.duraklatilmis) return;
+    // Serbest seansın bitiş anı yok: bildirim zamanlanmaz.
+    if (h == null || h.duraklatilmis || h.serbest) return;
     if (!state.kaydedildi) {
       await _bildirim.zamanla(
         no: BildirimNo.odakBitti,
