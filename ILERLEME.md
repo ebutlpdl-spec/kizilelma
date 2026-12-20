@@ -173,3 +173,6 @@ Her oturumun başında bu dosyadan devam edilir.
   yeniden çalıştırılmalı (çalıştırılmazsa klasörler sadece o cihazda kalır, Hesap ekranında açıklayıcı uyarı çıkar).
   Karar: klasör silmek içindekileri silmez (yanlışlıkla veri kaybı olmasın).
 
+- 20 Aralık 2026: Logo değişmiyor; kullanıcı mevcut logoda (ilk setin 2 numarası, optik form) kalmaya karar verdi.
+  logo_onerileri/v2, v3, v4 klasörleri sadece arşiv; uygulamada kullanılmıyor.
+
