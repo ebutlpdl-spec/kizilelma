@@ -76,6 +76,12 @@ class SahteDepo implements UzakDepo {
   Future<Map<String, dynamic>?> ayarlariCek() async => ayarlar;
   @override
   Future<void> durumYaz(Map<String, dynamic> s) async {}
+
+  @override
+  Future<String> widgetKoduYenile() async => 'sahte-kod';
+
+  @override
+  Future<void> widgetKoduIptal() async {}
   @override
   Future<void> fotoYukle(String id, Uint8List v) async => fotolar[id] = v;
   @override

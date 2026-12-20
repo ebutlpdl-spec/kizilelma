@@ -51,9 +51,14 @@ create table if not exists public.durum (
   cikis_gunu date,
   calisma_serisi integer not null default 0 check (calisma_serisi between 0 and 10000),
   uyku_serisi integer not null default 0 check (uyku_serisi between 0 and 10000),
+  kalan_hak integer not null default 0 check (kalan_hak between 0 and 10),
   son_deneme_net numeric(6, 2),
   guncellendi timestamptz not null default now()
 );
+
+-- Eski kurulumlar için (tablo zaten varsa sütun sonradan eklenir).
+alter table public.durum add column if not exists kalan_hak integer not null default 0
+  check (kalan_hak between 0 and 10);
 
 -- ---------------------------------------------------------------------
 -- 2) KİŞİSEL KAYITLAR
@@ -535,6 +540,112 @@ grant execute on function public.odalarim() to authenticated;
 grant execute on function public.oda_tablosu(uuid) to authenticated;
 grant execute on function public.ortak_seans_baslat(uuid, integer, text) to authenticated;
 grant execute on function public.hesabimi_sil() to authenticated;
+
+-- ---------------------------------------------------------------------
+-- 6b) iPHONE WIDGET'I (Scriptable): kişisel özet, widget koduyla
+-- Widget giriş yapamaz, bu yüzden kişiye özel uzun bir "widget kodu" verilir.
+-- Sunucuda kodun kendisi değil, SHA-256 özeti saklanır. Kod sızarsa Kızılelma'da
+-- "Kodu yenile" ile eskisi iptal olur. Kodla SADECE widget_ozeti() çağrılabilir:
+-- bugünkü süre, hedef, seri, dondurma hakkı ve bugünün görevleri döner.
+-- Soru sayıları, defterler, notlar, uyku saatleri, denemeler dönmez.
+-- ---------------------------------------------------------------------
+create table if not exists public.widget_kodlari (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  kod_ozeti text not null unique,
+  olusturuldu timestamptz not null default now()
+);
+alter table public.widget_kodlari enable row level security;
+-- Politika yok ve izin yok: tabloya sadece aşağıdaki fonksiyonlar dokunur.
+revoke all on public.widget_kodlari from anon, authenticated;
+
+-- Yeni kod üretir (eskisi iptal olur). Kodun kendisi sadece bu çağrının cevabında görünür.
+create or replace function public.widget_kodu_yenile()
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_ben uuid := (select auth.uid());
+  v_kod text;
+begin
+  if v_ben is null then
+    raise exception 'Giriş yapmalısın.' using errcode = '28000';
+  end if;
+  v_kod := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+  insert into public.widget_kodlari (user_id, kod_ozeti)
+  values (v_ben, encode(sha256(convert_to(v_kod, 'utf8')), 'hex'))
+  on conflict (user_id) do update set kod_ozeti = excluded.kod_ozeti, olusturuldu = now();
+  return v_kod;
+end;
+$$;
+
+-- Kodu iptal eder (widget'lar çalışmaz olur).
+create or replace function public.widget_kodu_iptal()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Giriş yapmalısın.' using errcode = '28000';
+  end if;
+  delete from public.widget_kodlari where user_id = (select auth.uid());
+end;
+$$;
+
+-- Widget'ın okuduğu özet. Giriş gerekmez, kod gerekir.
+create or replace function public.widget_ozeti(p_kod text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_k uuid;
+  v_bugun date := public.istanbul_bugun();
+begin
+  select w.user_id into v_k from public.widget_kodlari w
+    where w.kod_ozeti = encode(sha256(convert_to(coalesce(p_kod, ''), 'utf8')), 'hex');
+  if v_k is null then
+    raise exception 'Widget kodu geçersiz.' using errcode = '28000';
+  end if;
+  return jsonb_build_object(
+    'gun', v_bugun,
+    'bugun_olculen_dk', coalesce((
+      select sum(o.olculen_sn) from public.odak_seanslari o
+      where o.user_id = v_k and o.gun = v_bugun and not o.silindi), 0) / 60,  -- ölçülen + elle eklenen
+    'hedef_dk', (select a.gunluk_minimum_dk from public.ayarlar a where a.user_id = v_k),
+    'seri', coalesce((select d.calisma_serisi from public.durum d where d.user_id = v_k), 0),
+    'kalan_hak', coalesce((select d.kalan_hak from public.durum d where d.user_id = v_k), 0),
+    'gorevler', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'baslik', g.veri ->> 'baslik',
+        'ders', g.veri ->> 'ders',
+        'saat_dk', (g.veri ->> 'saatDk')::integer,
+        'sure_dk', (g.veri ->> 'sureDk')::integer,
+        'yapildi', coalesce((g.veri ->> 'yapildi') = 'true', false),
+        'aktarildi', coalesce(nullif(g.veri ->> 'ilkTarih', ''), g.veri ->> 'tarih') <> (g.veri ->> 'tarih')
+      ) order by (g.veri ->> 'saatDk')::integer nulls last, g.veri ->> 'baslik')
+      from (
+        select k.veri from public.kayitlar k
+        where k.user_id = v_k and k.tablo = 'gorevler' and not k.silindi
+          and k.veri ->> 'tarih' = v_bugun::text
+          and coalesce((k.veri ->> 'etkinlik') = 'true', false) = false
+        order by (k.veri ->> 'saatDk')::integer nulls last, k.veri ->> 'baslik'
+        limit 40) g), '[]'::jsonb)
+  );
+end;
+$$;
+
+revoke all on function public.widget_kodu_yenile() from public, anon;
+revoke all on function public.widget_kodu_iptal() from public, anon;
+revoke all on function public.widget_ozeti(text) from public;
+grant execute on function public.widget_kodu_yenile() to authenticated;
+grant execute on function public.widget_kodu_iptal() to authenticated;
+grant execute on function public.widget_ozeti(text) to anon, authenticated;
 
 -- ---------------------------------------------------------------------
 -- 7) CANLI GÜNCELLEME (Realtime): sadece birlikte seanslar

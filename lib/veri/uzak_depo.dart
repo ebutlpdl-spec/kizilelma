@@ -27,6 +27,12 @@ abstract class UzakDepo {
 
   Future<void> durumYaz(Map<String, dynamic> satir);
 
+  /// iPhone widget'ı için yeni kod üretir; eski kod iptal olur.
+  Future<String> widgetKoduYenile();
+
+  /// Widget koduyla okumayı kapatır.
+  Future<void> widgetKoduIptal();
+
   Future<void> fotoYukle(String id, Uint8List veri);
   Future<void> fotoSil(String id);
   Future<Uint8List?> fotoIndir(String id);
@@ -109,6 +115,17 @@ class SupabaseDepo implements UzakDepo {
       ...satir,
       'user_id': kullaniciId,
     }, onConflict: 'user_id');
+  }
+
+  @override
+  Future<String> widgetKoduYenile() async {
+    final kod = await _c.rpc('widget_kodu_yenile');
+    return kod as String;
+  }
+
+  @override
+  Future<void> widgetKoduIptal() async {
+    await _c.rpc('widget_kodu_iptal');
   }
 
   @override

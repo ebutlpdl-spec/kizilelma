@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<!-- Widget fikirlerinin önizleme görselleri. Örnek verilerle çizilir; gerçek veri değildir.
+     PNG üretmek için: node araclar/widget_onizleme/cek.js -->
+<style>
+@font-face { font-family: Inter; src: url('../../assets/fonts/Inter-Regular.ttf'); font-weight: 400; }
+@font-face { font-family: Inter; src: url('../../assets/fonts/Inter-Medium.ttf'); font-weight: 500; }
+@font-face { font-family: Inter; src: url('../../assets/fonts/Inter-SemiBold.ttf'); font-weight: 600; }
+@font-face { font-family: Inter; src: url('../../assets/fonts/Inter-Bold.ttf'); font-weight: 700; }
+@font-face { font-family: SG; src: url('../../assets/fonts/SpaceGrotesk-Medium.ttf'); font-weight: 500; }
+@font-face { font-family: SG; src: url('../../assets/fonts/SpaceGrotesk-Bold.ttf'); font-weight: 700; }
+:root { --lac: #1B1F3B; --lac2: #262B52; --kiz: #E5383B; --mer: #FF7A7C; --mavi: #3B5BDB; --yesil: #2B8A3E; --yesil2: #51CF66;
+  --tur: #E8590C; --tur2: #FFA94D; --ink: #14161F; --gri: #5B6070; --zemin: #F4F5F9; --kenar: #E6E8EF; }
+* { box-sizing: border-box; margin: 0; }
+body { font-family: Inter, sans-serif; background: #fff; width: 820px; color: var(--ink); }
+.kart { width: 820px; padding: 28px 30px 30px; background: #fff; }
+.ust { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+.no { font-family: SG; font-weight: 700; font-size: 15px; color: #fff; background: var(--kiz); border-radius: 14px; min-width: 28px; height: 28px;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; transform: translateY(-3px); }
+h1 { font-family: SG; font-weight: 700; font-size: 28px; }
+.aciklama { color: var(--gri); font-size: 15px; margin: 4px 0 16px; line-height: 1.45; }
+.ornek { display: inline-block; font-size: 12px; font-weight: 600; color: var(--tur); background: #FFF4E6; border-radius: 8px; padding: 2px 8px; margin-left: 4px; }
+h2 { font-size: 13px; font-weight: 600; color: var(--gri); text-transform: none; margin: 18px 0 8px; letter-spacing: .2px; }
+.duvar { border-radius: 24px; padding: 22px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;
+  background: linear-gradient(135deg, #8FA3D6 0%, #C9B8E0 50%, #F2C6C2 100%); }
+.duvar.koyu { background: linear-gradient(160deg, #0B1026 0%, #1E2A5A 55%, #3A2D5C 100%); }
+.duvar.android { background: linear-gradient(150deg, #2F4858 0%, #33658A 60%, #86BBD8 100%); }
+.etiketli { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.etiketli > .ad { font-size: 11px; color: rgba(255,255,255,.92); font-weight: 600; }
+.not { margin-top: 14px; font-size: 13.5px; color: var(--gri); line-height: 1.5; background: var(--zemin); border-radius: 12px; padding: 10px 14px; }
+.not b { color: var(--ink); }
+
+/* iPhone widget boyutları (pt) */
+.w { border-radius: 22px; padding: 16px; overflow: hidden; position: relative; color: #fff; background: var(--lac); }
+.s { width: 170px; height: 170px; } .m { width: 364px; height: 170px; } .l { width: 364px; height: 382px; }
+.acik { background: #fff; color: var(--ink); }
+.t13 { font-size: 13px; } .t15 { font-size: 15px; } .t17 { font-size: 17px; }
+.g { color: rgba(255,255,255,.74); } .acik .g { color: var(--gri); }
+.b { font-weight: 700; } .sb { font-weight: 600; }
+.sayi { font-family: SG; font-weight: 700; letter-spacing: -.5px; }
+.satir { display: flex; align-items: center; gap: 8px; }
+.ara { justify-content: space-between; }
+.dikey { display: flex; flex-direction: column; }
+.ic { width: 17px; height: 17px; flex: none; }
+.ic20 { width: 20px; height: 20px; flex: none; }
+svg.ic, svg.ic20 { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Kilit ekranı */
+.kilit { width: 100%; border-radius: 24px; padding: 18px 22px 26px; color: #fff; text-align: center;
+  background: linear-gradient(170deg, #0F1430 0%, #25305E 60%, #5B3F6E 100%); }
+.inline { font-size: 15px; font-weight: 600; opacity: .9; }
+.saat { font-family: SG; font-weight: 700; font-size: 92px; line-height: 1; margin: 2px 0 14px; letter-spacing: -2px; }
+.kilitsira { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.yuvarlak { width: 76px; height: 76px; border-radius: 50%; background: rgba(255,255,255,.16); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; position: relative; }
+.yuvarlak svg.halka { position: absolute; inset: 0; }
+.dortgen { width: 172px; height: 76px; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 1px; }
+.dortgen .t15 { line-height: 1.25; }
+.kilitler { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+.kilitparca { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.kilitparca .ad { font-size: 11px; opacity: .8; font-weight: 600; }
+
+.cubuk { height: 8px; border-radius: 4px; background: rgba(255,255,255,.2); overflow: hidden; }
+.cubuk > i { display: block; height: 100%; border-radius: 4px; }
+.kutu { width: 18px; height: 18px; border-radius: 6px; border: 2px solid rgba(255,255,255,.55); flex: none; }
+.kutu.dolu { background: var(--yesil2); border-color: var(--yesil2); position: relative; }
+.kutu.dolu::after { content: ""; position: absolute; left: 4px; top: 0px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.etk { font-size: 11px; font-weight: 600; color: #fff; background: var(--tur); border-radius: 6px; padding: 1px 6px; }
+.nokta { width: 8px; height: 8px; border-radius: 4px; flex: none; }
+.cizgi { text-decoration: line-through; opacity: .55; }
+.yuzde { font-size: 11px; }
+
+/* Android */
+.aw { border-radius: 28px; padding: 18px; background: #F3F1F8; color: #1C1B1F; }
+.aw.koyu { background: var(--lac); color: #fff; }
+.abtn { border-radius: 20px; height: 40px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 15px; }
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="alev" viewBox="0 0 24 24"><path d="M12 2.5c.8 3.2 4.5 5 4.5 9.6A4.5 4.5 0 0 1 12 16.6a4.5 4.5 0 0 1-4.5-4.5c0-2.1 1-3.6 2.3-4.6 0 2 .9 3.3 2.2 3.3 0-3.2-1.1-5.4 0-8.3z" transform="translate(0 3)"/></symbol>
+ <symbol id="ay" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"/></symbol>
+ <symbol id="kar" viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2.5L15 4M9 20l3-2.5 3 2.5"/></symbol>
+ <symbol id="takvim" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+ <symbol id="tekrar" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M4 12v-1.5A4.5 4.5 0 0 1 8.5 6H20M7 21l-3-3 3-3M20 12v1.5a4.5 4.5 0 0 1-4.5 4.5H4"/></symbol>
+ <symbol id="grafik" viewBox="0 0 24 24"><path d="M4 19h16M5 15l4.5-4.5 3.5 3L19.5 7"/></symbol>
+ <symbol id="kisiler" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></symbol>
+ <symbol id="bayrak" viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2.5 4.5L17 13H5"/></symbol>
+ <symbol id="gorev" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+ <symbol id="oynat" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+ <symbol id="saat" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+</svg>
+
+<!-- =========================================================== 1 -->
+<section class="kart" id="k1">
+ <div class="ust"><span class="no">1</span><h1>Günlük hedef ve seri</h1></div>
+ <p class="aciklama">Bugün ölçülen odak süresi / günlük minimum, çalışma serisi ve kalan dondurma hakkı. <span class="ornek">Örnek veriler</span></p>
+ <h2>Ana ekran</h2>
+ <div class="duvar">
+  <div class="etiketli"><div class="w s dikey">
+    <div class="satir t13 g sb">Bugün</div>
+    <div style="position:relative;width:92px;height:92px;margin:8px auto 0">
+      <svg width="92" height="92" viewBox="0 0 92 92"><circle cx="46" cy="46" r="39" stroke="rgba(255,255,255,.18)" stroke-width="10" fill="none"/>
+      <circle cx="46" cy="46" r="39" stroke="#FF7A7C" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="176.4 245" transform="rotate(-90 46 46)"/></svg>
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><span class="sayi" style="font-size:22px">%72</span></div>
+    </div>
+    <div class="t13 g" style="text-align:center;margin-top:6px">2s 10dk / 3s</div>
+  </div><div class="ad">Küçük</div></div>
+  <div class="etiketli"><div class="w m satir" style="gap:18px">
+    <div style="position:relative;width:118px;height:118px;flex:none">
+      <svg width="118" height="118" viewBox="0 0 118 118"><circle cx="59" cy="59" r="51" stroke="rgba(255,255,255,.18)" stroke-width="12" fill="none"/>
+      <circle cx="59" cy="59" r="51" stroke="#FF7A7C" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="230.7 320.4" transform="rotate(-90 59 59)"/></svg>
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><span class="sayi" style="font-size:22px">2s 10dk</span><span class="t13 g">/ 3s</span></div>
+    </div>
+    <div class="dikey" style="gap:10px;flex:1">
+      <div class="t15 g">Bugün hedefin %72'si</div>
+      <div class="satir"><svg class="ic20" style="color:var(--tur2)"><use href="#alev"/></svg><span class="t17 b">12 gün</span><span class="t13 g">çalışma serisi</span></div>
+      <div class="satir"><svg class="ic20" style="color:#74C0FC"><use href="#kar"/></svg><span class="t15 sb">2 hak</span><span class="t13 g">dondurma</span></div>
+    </div>
+  </div><div class="ad">Orta</div></div>
+ </div>
+ <h2>Kilit ekranı</h2>
+ <div class="kilit"><div class="kilitler" style="justify-content:center">
+  <div class="kilitparca"><div class="yuvarlak">
+    <svg class="halka" width="76" height="76" viewBox="0 0 76 76"><circle cx="38" cy="38" r="32" stroke="rgba(255,255,255,.3)" stroke-width="6" fill="none"/>
+    <circle cx="38" cy="38" r="32" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="144.8 201" transform="rotate(-90 38 38)"/></svg>
+    <span class="sayi" style="font-size:17px">%72</span></div><div class="ad">Yuvarlak</div></div>
+  <div class="kilitparca"><div class="dortgen">
+    <div class="t15 b">Bugün 2s 10dk</div><div class="t15" style="opacity:.8">Hedef 3s · seri 12</div>
+    <div class="cubuk" style="margin-top:5px"><i style="width:72%;background:#fff"></i></div></div><div class="ad">Dikdörtgen</div></div>
+  <div class="kilitparca"><div class="inline" style="height:76px;display:flex;align-items:center">Hedef %72 · seri 12</div><div class="ad">Saatin üstündeki satır</div></div>
+ </div></div>
+ <div class="not"><b>iPhone:</b> Kızılelma hesabı ve bir kez "widget kodu" yapıştırmak gerekir. iOS 15–60 dakikada bir yeniler.
+ <b>Android:</b> bunun bir benzeri zaten var.</div>
+</section>
+
+<!-- =========================================================== 2 -->
+<section class="kart" id="k2">
+ <div class="ust"><span class="no">2</span><h1>Bugünün görevleri</h1></div>
+ <p class="aciklama">Takvimden gelen bugünkü görevler. Yapılanlar işaretli, önceki günden kalanlarda "dünden aktarıldı" etiketi. <span class="ornek">Örnek veriler</span></p>
+ <h2>Ana ekran</h2>
+ <div class="duvar">
+  <div class="etiketli"><div class="w m dikey" style="gap:9px">
+    <div class="satir ara"><span class="t15 sb">Bugün · 2 / 5 görev</span><svg class="ic" style="color:var(--mer)"><use href="#gorev"/></svg></div>
+    <div class="satir t15"><span class="kutu dolu"></span><span class="cizgi">Paragraf 40 soru</span></div>
+    <div class="satir t15"><span class="kutu"></span><span>Fizik: Kuvvet ve hareket</span><span class="g t13" style="margin-left:auto">16:00</span></div>
+    <div class="satir t15"><span class="kutu"></span><span>Kimya tekrar</span><span class="etk" style="margin-left:auto">dünden aktarıldı</span></div>
+  </div><div class="ad">Orta</div></div>
+  <div class="etiketli"><div class="w l dikey" style="gap:11px">
+    <div class="dikey"><span class="t15 g">Cumartesi, 19 Aralık</span><span class="sayi" style="font-size:30px">2 / 5 görev</span></div>
+    <div class="cubuk"><i style="width:40%;background:var(--yesil2)"></i></div>
+    <div class="satir t15" style="margin-top:4px"><span class="kutu dolu"></span><div class="dikey"><span class="cizgi">Paragraf 40 soru</span><span class="t13 g">Türkçe</span></div></div>
+    <div class="satir t15"><span class="kutu dolu"></span><div class="dikey"><span class="cizgi">Türev testi</span><span class="t13 g">Matematik</span></div></div>
+    <div class="satir t15"><span class="kutu"></span><div class="dikey"><span>Fizik: Kuvvet ve hareket</span><span class="t13 g">16:00 · 50 dk</span></div></div>
+    <div class="satir t15"><span class="kutu"></span><div class="dikey"><span>Kimya tekrar</span><span class="t13 g">18:00 · 30 dk</span></div><span class="etk" style="margin-left:auto">dünden aktarıldı</span></div>
+    <div class="satir t15"><span class="kutu"></span><div class="dikey"><span>Deneme analizi</span><span class="t13 g">20:30</span></div></div>
+  </div><div class="ad">Büyük</div></div>
+ </div>
+ <h2>Kilit ekranı</h2>
+ <div class="kilit"><div class="kilitler" style="justify-content:center">
+  <div class="kilitparca"><div class="yuvarlak"><svg class="ic20"><use href="#gorev"/></svg><span class="sayi" style="font-size:17px;margin-top:2px">2/5</span></div><div class="ad">Yuvarlak</div></div>
+  <div class="kilitparca"><div class="dortgen"><div class="t15 b">Görevler 2 / 5</div><div class="t15" style="opacity:.85">Sıradaki: Fizik 16:00</div><div class="t15" style="opacity:.7">1 tanesi dünden</div></div><div class="ad">Dikdörtgen</div></div>
+  <div class="kilitparca"><div class="inline" style="height:76px;display:flex;align-items:center">2 / 5 görev · Fizik 16:00</div><div class="ad">Saatin üstündeki satır</div></div>
+ </div></div>
+ <div class="not"><b>iPhone:</b> görev listeyi gösterir ama widget'tan işaretlenemez (Scriptable widget'ına düğme konamıyor), dokununca Scriptable açılır.
+ İşaretleme Android'de mümkün (9. fikir).</div>
+</section>
+
+<!-- =========================================================== 3 -->
+<section class="kart" id="k3">
+ <div class="ust"><span class="no">3</span><h1>Takvim</h1></div>
+ <p class="aciklama">Haftanın günleri durum noktalarıyla (yeşil: hepsi yapıldı, turuncu: yapılmayan var) ve sıradaki görevler. <span class="ornek">Örnek veriler</span></p>
+ <h2>Ana ekran</h2>
+ <div class="duvar">
+  <div class="etiketli"><div class="w s dikey" style="gap:4px">
+    <div class="t13 sb" style="color:var(--mer)">CUMARTESİ</div>
+    <div class="sayi" style="font-size:40px;line-height:1">19</div>
+    <div class="t13 g" style="margin-bottom:4px">Aralık</div>
+    <div class="satir t13"><span class="nokta" style="background:var(--mavi)"></span><span class="sb">16:00</span><span class="g">Fizik</span></div>
+    <div class="satir t13"><span class="nokta" style="background:var(--tur2)"></span><span class="sb">18:00</span><span class="g">Kimya</span></div>
+  </div><div class="ad">Küçük</div></div>
+  <div class="etiketli"><div class="w m dikey" style="gap:12px">
+    <div class="satir ara"><span class="t15 sb">Aralık 2026</span><svg class="ic" style="color:var(--mer)"><use href="#takvim"/></svg></div>
+    <div class="satir ara" style="padding:0 2px">
+      <div class="dikey" style="align-items:center;gap:4px"><span class="t13 g">Pzt</span><span class="t15 sb">14</span><span class="nokta" style="background:var(--yesil2)"></span></div>
+      <div class="dikey" style="align-items:center;gap:4px"><span class="t13 g">Sal</span><span class="t15 sb">15</span><span class="nokta" style="background:var(--yesil2)"></span></div>
+      <div class="dikey" style="align-items:center;gap:4px"><span class="t13 g">Çar</span><span class="t15 sb">16</span><span class="nokta" style="background:var(--tur2)"></span></div>
+      <div class="dikey" style="align-items:center;gap:4px"><span class="t13 g">Per</span><span class="t15 sb">17</span><span class="nokta" style="background:var(--yesil2)"></span></div>
+      <div class="dikey" style="align-items:center;gap:4px"><span class="t13 g">Cum</span><span class="t15 sb">18</span><span class="nokta" style="background:var(--tur2)"></span></div>
+      <div class="dikey" style="align-items:center;gap:4px;background:var(--kiz);border-radius:10px;padding:2px 7px"><span class="t13">Cmt</span><span class="t15 b">19</span><span class="nokta" style="background:transparent"></span></div>
+      <div class="dikey" style="align-items:center;gap:4px"><span class="t13 g">Paz</span><span class="t15 sb">20</span><span class="nokta" style="background:transparent"></span></div>
+    </div>
+    <div class="satir t13"><span class="nokta" style="background:var(--mavi)"></span><span class="sb">16:00</span><span>Fizik: Kuvvet ve hareket</span><span class="g" style="margin-left:auto">50 dk</span></div>
+  </div><div class="ad">Orta</div></div>
+  <div class="etiketli"><div class="w l dikey" style="gap:10px">
+    <div class="satir ara"><span class="t17 sb">Bugün ve yarın</span><svg class="ic" style="color:var(--mer)"><use href="#takvim"/></svg></div>
+    <div class="t13 sb g">CUMARTESİ 19 ARALIK</div>
+    <div class="satir t15"><span style="width:4px;height:36px;border-radius:2px;background:var(--mavi)"></span><div class="dikey"><span class="sb">Fizik: Kuvvet ve hareket</span><span class="t13 g">16:00–16:50</span></div></div>
+    <div class="satir t15"><span style="width:4px;height:36px;border-radius:2px;background:var(--tur2)"></span><div class="dikey"><span class="sb">Kimya tekrar</span><span class="t13 g">18:00–18:30</span></div></div>
+    <div class="satir t15"><span style="width:4px;height:36px;border-radius:2px;background:#B197FC"></span><div class="dikey"><span class="sb">Deneme analizi</span><span class="t13 g">20:30–21:00</span></div></div>
+    <div class="t13 sb g" style="margin-top:4px">PAZAR 20 ARALIK</div>
+    <div class="satir t15"><span style="width:4px;height:36px;border-radius:2px;background:var(--kiz)"></span><div class="dikey"><span class="sb">TYT genel deneme</span><span class="t13 g">10:00–12:45</span></div></div>
+    <div class="satir t15"><span style="width:4px;height:36px;border-radius:2px;background:#63E6BE"></span><div class="dikey"><span class="sb">Biyoloji: Hücre</span><span class="t13 g">15:00–15:50</span></div></div>
+  </div><div class="ad">Büyük</div></div>
+ </div>
+ <h2>Kilit ekranı</h2>
+ <div class="kilit"><div class="kilitler" style="justify-content:center">
+  <div class="kilitparca"><div class="yuvarlak"><span class="t13 sb">16:00</span><span class="t13" style="opacity:.8">Fizik</span></div><div class="ad">Yuvarlak</div></div>
+  <div class="kilitparca"><div class="dortgen"><div class="t15 b">16:00 Fizik</div><div class="t15" style="opacity:.85">Kuvvet ve hareket</div><div class="t15" style="opacity:.7">50 dk · sonra Kimya</div></div><div class="ad">Dikdörtgen</div></div>
+  <div class="kilitparca"><div class="inline" style="height:76px;display:flex;align-items:center">Sıradaki: 16:00 Fizik</div><div class="ad">Saatin üstündeki satır</div></div>
+ </div></div>
+ <div class="not"><b>iPhone:</b> hesap ve widget kodu gerekir; takvim uygulamada değişince widget iOS'un bir sonraki yenilemesinde güncellenir.</div>
+</section>
+
+<!-- =========================================================== 4 -->
+<section class="kart" id="k4">
+ <div class="ust"><span class="no">4</span><h1>Tekrar listesi</h1></div>
+ <p class="aciklama">Bugün tekrar çözülecek yanlışlar (1 → 7 → 30 gün). <span class="ornek">Örnek veriler</span></p>
+ <h2>Ana ekran</h2>
+ <div class="duvar">
+  <div class="etiketli"><div class="w s dikey">
+    <div class="satir t13 g sb"><svg class="ic" style="color:var(--mer)"><use href="#tekrar"/></svg>Tekrar</div>
+    <div style="flex:1"></div>
+    <div class="sayi" style="font-size:40px;line-height:1.05">7 soru</div>
+    <div class="t13 g">bugün tekrar sırası</div>
+  </div><div class="ad">Küçük</div></div>
+  <div class="etiketli"><div class="w m dikey" style="gap:12px">
+    <div class="satir ara"><span class="t15 sb">Bugün tekrar: 7 soru</span><svg class="ic" style="color:var(--mer)"><use href="#tekrar"/></svg></div>
+    <div class="satir" style="gap:10px">
+      <div class="dikey" style="flex:1;background:var(--lac2);border-radius:14px;padding:10px 12px"><span class="sayi" style="font-size:26px">4</span><span class="t13 g">1. gün</span></div>
+      <div class="dikey" style="flex:1;background:var(--lac2);border-radius:14px;padding:10px 12px"><span class="sayi" style="font-size:26px">2</span><span class="t13 g">7. gün</span></div>
+      <div class="dikey" style="flex:1;background:var(--lac2);border-radius:14px;padding:10px 12px"><span class="sayi" style="font-size:26px">1</span><span class="t13 g">30. gün</span></div>
+    </div>
+    <div class="t13 g">En çok: Matematik 3 · Fizik 2</div>
+  </div><div class="ad">Orta</div></div>
+ </div>
+ <h2>Kilit ekranı</h2>
+ <div class="kilit"><div class="kilitler" style="justify-content:center">
+  <div class="kilitparca"><div class="yuvarlak"><svg class="ic20"><use href="#tekrar"/></svg><span class="sayi" style="font-size:20px">7</span></div><div class="ad">Yuvarlak</div></div>
+  <div class="kilitparca"><div class="dortgen"><div class="t15 b">Tekrar: 7 soru</div><div class="t15" style="opacity:.85">4 yeni · 2 haftalık</div><div class="t15" style="opacity:.7">1 aylık</div></div><div class="ad">Dikdörtgen</div></div>
+  <div class="kilitparca"><div class="inline" style="height:76px;display:flex;align-items:center">Bugün 7 tekrar</div><div class="ad">Saatin üstündeki satır</div></div>
+ </div></div>
+ <div class="not"><b>Not:</b> soru fotoğrafları widget'ta gösterilmez (yer ve kota için); sadece sayılar.</div>
+</section>
+
+<!-- =========================================================== 5 -->
+<section class="kart" id="k5">
+ <div class="ust"><span class="no">5</span><h1>Deneme gelişimi</h1></div>
+ <p class="aciklama">Son genel denemelerin netleri ve son denemenin ders dökümü. <span class="ornek">Örnek veriler</span></p>
+ <h2>Ana ekran</h2>
+ <div class="duvar">
+  <div class="etiketli"><div class="w m dikey" style="gap:6px">
+    <div class="satir ara"><span class="t15 g">Son TYT</span><span class="t13 sb" style="color:var(--yesil2)">+3,75</span></div>
+    <div class="sayi" style="font-size:30px;line-height:1.1">72,50 net</div>
+    <svg width="332" height="64" viewBox="0 0 332 64" style="margin-top:4px">
+      <polyline points="8,52 86,34 164,42 242,16 322,6" fill="none" stroke="#FF7A7C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <g fill="#FF7A7C"><circle cx="8" cy="52" r="3.5"/><circle cx="86" cy="34" r="3.5"/><circle cx="164" cy="42" r="3.5"/><circle cx="242" cy="16" r="3.5"/><circle cx="322" cy="6" r="5"/></g>
+    </svg>
+  </div><div class="ad">Orta</div></div>
+  <div class="etiketli"><div class="w l dikey" style="gap:8px">
+    <div class="satir ara"><span class="t15 g">Son TYT · 13 Aralık</span><svg class="ic" style="color:var(--mer)"><use href="#grafik"/></svg></div>
+    <div class="satir" style="align-items:baseline"><span class="sayi" style="font-size:34px">72,50 net</span><span class="t15 sb" style="color:var(--yesil2)">+3,75</span></div>
+    <svg width="332" height="96" viewBox="0 0 332 96">
+      <g stroke="rgba(255,255,255,.12)"><line x1="0" y1="20" x2="332" y2="20"/><line x1="0" y1="50" x2="332" y2="50"/><line x1="0" y1="80" x2="332" y2="80"/></g>
+      <polyline points="10,78 88,52 166,64 244,26 322,10" fill="none" stroke="#FF7A7C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <g fill="#FF7A7C"><circle cx="10" cy="78" r="3.5"/><circle cx="88" cy="52" r="3.5"/><circle cx="166" cy="64" r="3.5"/><circle cx="244" cy="26" r="3.5"/><circle cx="322" cy="10" r="5"/></g>
+    </svg>
+    <div class="satir ara t13 g" style="margin-top:-4px"><span>61,25</span><span>64,50</span><span>63,00</span><span>68,75</span><span>72,50</span></div>
+    <div class="t13 sb g" style="margin-top:6px">DERS DÖKÜMÜ</div>
+    <div class="satir ara t15"><span>Türkçe</span><span class="sb">31,25</span></div>
+    <div class="satir ara t15"><span>Matematik</span><span class="sb">22,50</span></div>
+    <div class="satir ara t15"><span>Fen</span><span class="sb">9,75</span></div>
+    <div class="satir ara t15"><span>Sosyal</span><span class="sb">9,00</span></div>
+  </div><div class="ad">Büyük</div></div>
+ </div>
+ <h2>Kilit ekranı</h2>
+ <div class="kilit"><div class="kilitler" style="justify-content:center">
+  <div class="kilitparca"><div class="yuvarlak"><span class="t13" style="opacity:.8">TYT</span><span class="sayi" style="font-size:18px">72,5</span></div><div class="ad">Yuvarlak</div></div>
+  <div class="kilitparca"><div class="dortgen"><div class="t15 b">Son TYT 72,50 net</div><div class="t15" style="opacity:.85">Öncekinden +3,75</div><div class="t15" style="opacity:.7">13 Aralık</div></div><div class="ad">Dikdörtgen</div></div>
+  <div class="kilitparca"><div class="inline" style="height:76px;display:flex;align-items:center">TYT 72,50 net · +3,75</div><div class="ad">Saatin üstündeki satır</div></div>
+ </div></div>
+ <div class="not"><b>Gizlilik:</b> netler sadece senin widget'ında görünür; odaya gönderilmez.</div>
+</section>
+
+<!-- =========================================================== 6 -->
+<section class="kart" id="k6">
+ <div class="ust"><span class="no">6</span><h1>Uyku</h1></div>
+ <p class="aciklama">Bu geceki yatış hedefi, uyku serisi ve son 5 gecenin çubukları (yeşil bant: hedef aralığı). <span class="ornek">Örnek veriler</span></p>
+ <h2>Ana ekran</h2>
+ <div class="duvar">
+  <div class="etiketli"><div class="w s dikey" style="background:#14183A">
+    <div class="satir t13 g sb"><svg class="ic" style="color:#A5B4FC"><use href="#ay"/></svg>Uyku</div>
+    <div style="flex:1"></div>
+    <div class="t13 g">Yatış hedefi</div>
+    <div class="sayi" style="font-size:36px;line-height:1.1">23:30</div>
+    <div class="t13 g">Seri 5 gece</div>
+  </div><div class="ad">Küçük</div></div>
+  <div class="etiketli"><div class="w m dikey" style="background:#14183A;gap:8px">
+    <div class="satir ara"><span class="t15 sb">Uyku · seri 5 gece</span><span class="t13 g">23:30–06:30</span></div>
+    <div class="dikey" style="gap:5px;position:relative">
+      <div style="position:absolute;left:72px;width:40px;top:0;bottom:0;background:rgba(81,207,102,.18);border-radius:4px"></div>
+      <div style="position:absolute;right:46px;width:40px;top:0;bottom:0;background:rgba(81,207,102,.18);border-radius:4px"></div>
+      <div class="satir t13"><span class="g" style="width:28px">Pzt</span><span style="margin-left:56px;width:224px;height:9px;border-radius:5px;background:var(--yesil2)"></span></div>
+      <div class="satir t13"><span class="g" style="width:28px">Sal</span><span style="margin-left:62px;width:216px;height:9px;border-radius:5px;background:var(--yesil2)"></span></div>
+      <div class="satir t13"><span class="g" style="width:28px">Çar</span><span style="margin-left:110px;width:172px;height:9px;border-radius:5px;background:var(--tur2)"></span></div>
+      <div class="satir t13"><span class="g" style="width:28px">Per</span><span style="margin-left:58px;width:222px;height:9px;border-radius:5px;background:var(--yesil2)"></span></div>
+      <div class="satir t13"><span class="g" style="width:28px">Cum</span><span style="margin-left:52px;width:230px;height:9px;border-radius:5px;background:var(--yesil2)"></span></div>
+    </div>
+  </div><div class="ad">Orta</div></div>
+ </div>
+ <h2>Kilit ekranı</h2>
+ <div class="kilit"><div class="kilitler" style="justify-content:center">
+  <div class="kilitparca"><div class="yuvarlak"><svg class="ic20"><use href="#ay"/></svg><span class="t15 b">23:30</span></div><div class="ad">Yuvarlak</div></div>
+  <div class="kilitparca"><div class="dortgen"><div class="t15 b">Uyku serisi 5 gece</div><div class="t15" style="opacity:.85">Hedef 23:30–06:30</div><div class="t15" style="opacity:.7">Dün gece hedefte</div></div><div class="ad">Dikdörtgen</div></div>
+  <div class="kilitparca"><div class="inline" style="height:76px;display:flex;align-items:center">Yatış 23:30 · seri 5</div><div class="ad">Saatin üstündeki satır</div></div>
+ </div></div>
+ <div class="not"><b>Gizlilik:</b> uyku saatleri sadece senin widget'ında; odada asla görünmez.</div>
+</section>
+
+<!-- =========================================================== 7 -->
+<section class="kart" id="k7">
+ <div class="ust"><span class="no">7</span><h1>Oda</h1></div>
+ <p class="aciklama">Şu an kim çalışıyor ve haftalık sıralama (sadece ölçülen odak süresi). Soru sayıları ve netler gizli. <span class="ornek">Örnek veriler</span></p>
+ <h2>Ana ekran</h2>
+ <div class="duvar">
+  <div class="etiketli"><div class="w s dikey">
+    <div class="satir t13 g sb"><svg class="ic" style="color:var(--mer)"><use href="#kisiler"/></svg>Oda</div>
+    <div style="flex:1"></div>
+    <div class="sayi" style="font-size:34px;line-height:1.1">2 kişi</div>
+    <div class="t13 g">şu an çalışıyor</div>
+    <div class="satir t13" style="margin-top:6px"><span class="nokta" style="background:var(--yesil2)"></span>Elif · Fizik</div>
+  </div><div class="ad">Küçük</div></div>
+  <div class="etiketli"><div class="w l dikey" style="gap:10px">
+    <div class="satir ara"><span class="t17 sb">YKS 2027 odası</span><span class="t13 g">bu hafta</span></div>
+    <div class="dikey" style="gap:6px;background:var(--lac2);border-radius:14px;padding:10px 12px">
+      <div class="satir t15"><span class="nokta" style="background:var(--yesil2)"></span><span class="sb">Elif</span><span class="g">Fizik çalışıyor · 18 dk</span></div>
+      <div class="satir t15"><span class="nokta" style="background:var(--yesil2)"></span><span class="sb">Mert</span><span class="g">Çalışıyor · 42 dk</span></div>
+    </div>
+    <div class="satir t15 ara"><span><b>1</b>&nbsp;&nbsp;Elif</span><span class="satir" style="gap:14px"><span class="g t13 satir" style="gap:3px"><svg class="ic" style="color:var(--tur2);width:14px;height:14px"><use href="#alev"/></svg>21</span><span class="sb">16s 40dk</span></span></div>
+    <div class="satir t15 ara" style="background:rgba(255,122,124,.16);border-radius:10px;padding:4px 6px;margin:0 -6px"><span><b>2</b>&nbsp;&nbsp;Sen</span><span class="satir" style="gap:14px"><span class="g t13 satir" style="gap:3px"><svg class="ic" style="color:var(--tur2);width:14px;height:14px"><use href="#alev"/></svg>12</span><span class="sb">14s 10dk</span></span></div>
+    <div class="satir t15 ara"><span><b>3</b>&nbsp;&nbsp;Mert</span><span class="satir" style="gap:14px"><span class="g t13 satir" style="gap:3px"><svg class="ic" style="color:var(--tur2);width:14px;height:14px"><use href="#alev"/></svg>8</span><span class="sb">11s 05dk</span></span></div>
+    <div class="satir t15 ara"><span><b>4</b>&nbsp;&nbsp;Zeynep</span><span class="satir" style="gap:14px"><span class="g t13 satir" style="gap:3px"><svg class="ic" style="color:var(--tur2);width:14px;height:14px"><use href="#alev"/></svg>3</span><span class="sb">9s 30dk</span></span></div>
+    <div class="satir t15 ara"><span><b>5</b>&nbsp;&nbsp;Kaan</span><span class="satir" style="gap:14px"><span class="g t13 satir" style="gap:3px"><svg class="ic" style="color:var(--tur2);width:14px;height:14px"><use href="#alev"/></svg>0</span><span class="sb">4s 15dk</span></span></div>
+    <div class="t13 g" style="margin-top:auto">Sadece odak modunda ölçülen süre sayılır.</div>
+  </div><div class="ad">Büyük</div></div>
+ </div>
+ <h2>Kilit ekranı</h2>
+ <div class="kilit"><div class="kilitler" style="justify-content:center">
+  <div class="kilitparca"><div class="yuvarlak"><svg class="ic20"><use href="#kisiler"/></svg><span class="t15 b">2</span></div><div class="ad">Yuvarlak</div></div>
+  <div class="kilitparca"><div class="dortgen"><div class="t15 b">Odada 2 kişi çalışıyor</div><div class="t15" style="opacity:.85">Elif · Fizik · 18 dk</div><div class="t15" style="opacity:.7">Sen 2. sıradasın</div></div><div class="ad">Dikdörtgen</div></div>
+  <div class="kilitparca"><div class="inline" style="height:76px;display:flex;align-items:center">Odada 2 kişi çalışıyor</div><div class="ad">Saatin üstündeki satır</div></div>
+ </div></div>
+ <div class="not"><b>Gizlilik:</b> oda tablosundaki kurallar aynen geçerli: kişi "şu an çalışıyor" durumunu kapattıysa widget'ta da görünmez.
+ <b>Sınır:</b> "şu an çalışıyor" bilgisi iOS yenileme aralığı yüzünden birkaç dakika–yarım saat geç görünebilir.</div>
+</section>
+
+<!-- =========================================================== 8 -->
+<section class="kart" id="k8">
+ <div class="ust"><span class="no">8</span><h1>YKS sayacı: yeni görünümler</h1></div>
+ <p class="aciklama">Aynı sayaç, beş farklı görünüm. Kişi widget ayarından birini seçebilir. <span class="ornek">19 Aralık 2026 için</span></p>
+ <h2>Ana ekran (küçük)</h2>
+ <div class="duvar">
+  <div class="etiketli"><div class="w s dikey">
+    <div class="satir t15 sb"><svg class="ic" style="color:var(--mer)"><use href="#bayrak"/></svg>2027 YKS</div>
+    <div style="flex:1"></div>
+    <div class="t15 g">Kalan</div><div class="sayi" style="font-size:30px">182 gün</div><div class="t13 g">TYT 19 Haziran</div>
+  </div><div class="ad">Lacivert (şimdiki)</div></div>
+  <div class="etiketli"><div class="w s dikey acik">
+    <div class="satir t15 sb"><svg class="ic" style="color:var(--kiz)"><use href="#bayrak"/></svg>2027 YKS</div>
+    <div style="flex:1"></div>
+    <div class="t15 g">Kalan</div><div class="sayi" style="font-size:30px;color:var(--kiz)">182 gün</div><div class="t13 g">26 hafta</div>
+  </div><div class="ad">Açık</div></div>
+  <div class="etiketli"><div class="w s dikey" style="background:var(--mavi)">
+    <div class="satir t15 sb"><svg class="ic"><use href="#bayrak"/></svg>2027 YKS</div>
+    <div style="flex:1"></div>
+    <div class="t15" style="opacity:.85">Kalan</div><div class="sayi" style="font-size:30px">182 gün</div><div class="t13" style="opacity:.85">TYT 19 Haziran</div>
+  </div><div class="ad">Mavi</div></div>
+  <div class="etiketli"><div class="w s dikey" style="align-items:center;justify-content:center;text-align:center">
+    <div class="sayi" style="font-size:62px;line-height:1">182</div>
+    <div class="t15 g" style="margin-top:4px">gün · YKS 2027</div>
+  </div><div class="ad">Sade</div></div>
+  <div class="etiketli"><div class="w m dikey" style="padding:0;background:var(--lac)">
+    <div style="display:flex;flex-wrap:wrap;gap:3px;padding:16px 16px 10px">
+      <!-- 52 hafta, geçenler soluk -->
+      <script>document.write(Array.from({length:52},(_,i)=>`<span style="width:9.6px;height:9.6px;border-radius:50%;background:${i<26?'rgba(255,255,255,.22)':'#E5383B'}"></span>`).join(''))</script>
+    </div>
+    <div class="satir ara" style="padding:4px 16px 0"><span class="sayi" style="font-size:30px">182 gün</span><span class="t15 sb" style="color:var(--mer)">26 hafta</span></div>
+    <div class="t13 g" style="padding:2px 16px">Her daire bir hafta · kızıllar kalan haftalar</div>
+    <div class="t13 g" style="padding:6px 16px 0">TYT 19 Haziran · AYT-YDT 20 Haziran</div>
+  </div><div class="ad">Optik form (logodaki gibi)</div></div>
+ </div>
+ <h2>Kilit ekranı</h2>
+ <div class="kilit"><div class="kilitler" style="justify-content:center">
+  <div class="kilitparca"><div class="yuvarlak"><span class="t13" style="opacity:.8">YKS</span><span class="sayi" style="font-size:20px">182</span><span class="t13" style="opacity:.8">gün</span></div><div class="ad">Yuvarlak</div></div>
+  <div class="kilitparca"><div class="dortgen"><div class="t15 b">2027 YKS</div><div class="t15" style="opacity:.85">182 gün kaldı</div><div class="t15" style="opacity:.7">TYT 19 Haziran</div></div><div class="ad">Dikdörtgen</div></div>
+  <div class="kilitparca"><div class="inline" style="height:76px;display:flex;align-items:center">YKS'ye 182 gün</div><div class="ad">Saatin üstündeki satır</div></div>
+ </div></div>
+ <div class="not"><b>Hesap gerekmez:</b> bu widget tarihten hesaplanır, herkes kullanabilir. Kilit ekranı hali şimdiki widget'ta zaten var.</div>
+</section>
+
+<!-- =========================================================== 9 -->
+<section class="kart" id="k9">
+ <div class="ust"><span class="no">9</span><h1>Android: dokunarak kullanma</h1></div>
+ <p class="aciklama">Widget'tan odak seansı başlatma ve görevi işaretleme. Uygulamayı açmadan. <span class="ornek">Örnek veriler</span></p>
+ <h2>Android ana ekranı</h2>
+ <div class="duvar android">
+  <div class="etiketli"><div class="aw koyu dikey" style="width:330px;height:190px;gap:10px">
+    <div class="satir ara"><span class="t15 sb">Kızılelma · bugün</span><span class="t13 g satir" style="gap:4px"><svg class="ic" style="color:var(--tur2);width:15px;height:15px"><use href="#alev"/></svg>12 gün</span></div>
+    <div class="satir" style="align-items:baseline;gap:8px"><span class="sayi" style="font-size:32px">2s 10dk</span><span class="t15 g">/ 3s</span></div>
+    <div class="cubuk"><i style="width:72%;background:var(--mer)"></i></div>
+    <div class="satir" style="gap:8px;margin-top:4px">
+      <div class="abtn" style="flex:1;background:var(--mavi);color:#fff"><svg class="ic"><use href="#oynat"/></svg>Odak başlat · 50 dk</div>
+      <div class="abtn" style="width:96px;background:rgba(255,255,255,.14);color:#fff">Fizik</div>
+    </div>
+  </div><div class="ad">Odak başlatma</div></div>
+  <div class="etiketli"><div class="aw koyu dikey" style="width:330px;height:190px;gap:12px">
+    <div class="satir ara"><span class="t15 sb">Görevler · 2 / 5</span><span class="t13 g">Cumartesi</span></div>
+    <div class="satir t15" style="min-height:28px"><span class="kutu"></span><span>Fizik: Kuvvet ve hareket</span><span class="g t13" style="margin-left:auto">16:00</span></div>
+    <div class="satir t15" style="min-height:28px"><span class="kutu"></span><span>Kimya tekrar</span><span class="etk" style="margin-left:auto">dünden</span></div>
+    <div class="satir t15" style="min-height:28px"><span class="kutu dolu"></span><span class="cizgi">Paragraf 40 soru</span></div>
+  </div><div class="ad">Kutuya dokun = işaretle</div></div>
+  <div class="etiketli"><div class="aw koyu dikey" style="width:330px;height:150px;gap:8px;background:#1F3B2C">
+    <div class="satir ara"><span class="t15 sb">Odak · Fizik</span><span class="t13" style="opacity:.8">Bitiş 16:50</span></div>
+    <div class="sayi" style="font-size:40px;line-height:1.05">32:14</div>
+    <div class="satir" style="gap:8px">
+      <div class="abtn" style="flex:1;background:rgba(255,255,255,.16);color:#fff;height:36px">Duraklat</div>
+      <div class="abtn" style="flex:1;background:rgba(255,255,255,.16);color:#fff;height:36px">Bitir</div>
+    </div>
+  </div><div class="ad">Seans sürerken</div></div>
+ </div>
+ <div class="not"><b>Sadece Android:</b> iPhone'da Scriptable widget'larına düğme konamıyor. Android'in kilit ekranında widget yok;
+ seans sürerken bildirimdeki canlı sayaç (zaten var) o işi görüyor.</div>
+</section>
+
+<!-- =========================================================== kilit ekranı bütün -->
+<section class="kart" id="k10">
+ <div class="ust"><span class="no">+</span><h1>iPhone kilit ekranı, hepsi bir arada</h1></div>
+ <p class="aciklama">Kilit ekranında saatin üstünde 1 satır, altında tek sıra yer var: 4 yuvarlak, 2 dikdörtgen ya da 2 yuvarlak + 1 dikdörtgen. Örnek bir düzen: <span class="ornek">Örnek veriler</span></p>
+ <div style="display:flex;gap:22px;justify-content:center">
+  <div class="kilit" style="width:370px;height:400px;padding:40px 14px 0;border-radius:44px">
+   <div class="inline">Cmt 19 Aralık · YKS'ye 182 gün</div>
+   <div class="saat">16:12</div>
+   <div class="kilitsira" style="gap:8px;flex-wrap:nowrap">
+    <div class="yuvarlak"><svg class="halka" width="76" height="76" viewBox="0 0 76 76"><circle cx="38" cy="38" r="32" stroke="rgba(255,255,255,.3)" stroke-width="6" fill="none"/><circle cx="38" cy="38" r="32" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="144.8 201" transform="rotate(-90 38 38)"/></svg><span class="sayi" style="font-size:17px">%72</span></div>
+    <div class="yuvarlak"><svg class="ic20"><use href="#tekrar"/></svg><span class="sayi" style="font-size:20px">7</span></div>
+    <div class="dortgen" style="width:158px"><div class="t15 b">16:00 Fizik</div><div class="t15" style="opacity:.85">Kuvvet ve hareket</div><div class="t15" style="opacity:.7">sonra Kimya</div></div>
+   </div>
+   <div class="t13" style="opacity:.7;margin-top:14px">2 yuvarlak + 1 dikdörtgen</div>
+  </div>
+  <div class="kilit" style="width:370px;height:400px;padding:40px 14px 0;border-radius:44px;background:linear-gradient(170deg,#1A1208 0%,#4A2A18 55%,#8A3B2E 100%)">
+   <div class="inline">Cmt 19 Aralık · Yatış 23:30</div>
+   <div class="saat">22:48</div>
+   <div class="kilitsira" style="gap:10px;flex-wrap:nowrap">
+    <div class="dortgen" style="width:158px"><div class="t15 b">Odada 2 kişi</div><div class="t15" style="opacity:.85">Elif · Fizik 18 dk</div><div class="t15" style="opacity:.7">Sen 2. sıradasın</div></div>
+    <div class="dortgen" style="width:158px"><div class="t15 b">2027 YKS</div><div class="t15" style="opacity:.85">182 gün kaldı</div><div class="t15" style="opacity:.7">TYT 19 Haziran</div></div>
+   </div>
+   <div class="t13" style="opacity:.7;margin-top:14px">2 dikdörtgen</div>
+  </div>
+ </div>
+ <div class="not">Kilit ekranında iOS renkleri kaldırır, her şey duvar kağıdının üzerinde beyaz görünür. Hangi widget'ın nereye konacağını kişi seçer.</div>
+</section>
+
+</body></html>

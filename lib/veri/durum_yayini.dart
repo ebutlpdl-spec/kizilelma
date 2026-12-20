@@ -35,6 +35,8 @@ final odaDurumuProvider = Provider<Map<String, Object?>>((ref) {
     'cikis_gunu': bugun,
     'calisma_serisi': seri.calisma,
     'uyku_serisi': seri.uyku,
+    // iPhone widget'ı için; odaya hiç gitmez (oda_tablosu bunu döndürmez).
+    'kalan_hak': seri.kalanHak.clamp(0, 10),
     'son_deneme_net': genel.isEmpty
         ? null
         : double.parse(
