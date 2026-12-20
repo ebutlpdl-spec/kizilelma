@@ -4,6 +4,7 @@ import 'package:drift/drift.dart'
     show DatabaseConnection, Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kizilelma/ozellikler/defterler/defter_islemleri.dart';
 import 'package:kizilelma/veri/hesap.dart' show bekleyenKayitSayisi;
 import 'package:kizilelma/veri/saglayicilar.dart';
 import 'package:kizilelma/veri/senkron.dart';
@@ -505,5 +506,65 @@ void main() {
       g.toJson().keys.toSet(),
     );
     db.close();
+  });
+
+  test('Klasörler ve klasördeki kayıt diğer telefona geçer', () async {
+    final sunucu = SahteDepo();
+    final a = yeniDb(), b = yeniDb();
+    final m = await a.klasorEkle('yanlislar', null, 'Matematik');
+    final t = await a.klasorEkle('yanlislar', m, 'Türev');
+    await a.defterKaydet(
+      DefterKayitlariCompanion.insert(
+        id: 'd1',
+        guncellendi: DateTime.utc(2026, 12, 20),
+        defter: 'yanlislar',
+        olusturuldu: DateTime.utc(2026, 12, 20),
+        klasorId: Value(t),
+      ),
+    );
+    await Senkron(a, sunucu).calistir();
+    expect(sunucu.kayitlar.keys, containsAll(['klasorler/$m', 'klasorler/$t']));
+    await Senkron(b, sunucu).calistir();
+    final kl = await b.select(b.klasorler).get();
+    expect(kl.map((k) => k.ad).toSet(), {'Matematik', 'Türev'});
+    expect(kl.firstWhere((k) => k.id == t).ustId, m);
+    expect((await b.select(b.defterKayitlari).getSingle()).klasorId, t);
+    await a.close();
+    await b.close();
+  });
+
+  test('Eski sürümde düzenlenen kayıt klasöründen çıkmaz', () async {
+    final sunucu = SahteDepo();
+    final b = yeniDb();
+    await b.defterKaydet(
+      DefterKayitlariCompanion.insert(
+        id: 'd1',
+        guncellendi: DateTime.utc(2026, 12, 20),
+        defter: 'notlar',
+        olusturuldu: DateTime.utc(2026, 12, 20),
+        klasorId: const Value('k1'),
+      ),
+    );
+    await Senkron(b, sunucu).calistir();
+    // Klasörü bilmeyen eski uygulama aynı kaydı düzenleyip gönderir.
+    final eski = Map<String, dynamic>.from(
+      sunucu.kayitlar['defter_kayitlari/d1']!['veri'] as Map,
+    )..remove('klasorId');
+    final sonra = DateTime.now().toUtc().add(const Duration(minutes: 1));
+    eski['notMetni'] = 'eski sürümden';
+    await sunucu.kayitlariYaz([
+      {
+        'tablo': 'defter_kayitlari',
+        'id': 'd1',
+        'veri': eski,
+        'silindi': false,
+        'guncellendi': sonra.toIso8601String(),
+      },
+    ]);
+    await Senkron(b, sunucu).calistir();
+    final k = await b.select(b.defterKayitlari).getSingle();
+    expect(k.notMetni, 'eski sürümden');
+    expect(k.klasorId, 'k1');
+    await b.close();
   });
 }

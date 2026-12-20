@@ -49,6 +49,11 @@ Future<Map<String, Object?>> veriBelgesi(
         db.defterKayitlari,
       )..where((t) => t.silindi.equals(false))).get(),
     ),
+    'klasorler': await tablo(
+      () => (db.select(
+        db.klasorler,
+      )..where((t) => t.silindi.equals(false))).get(),
+    ),
     'kaynaklar': await tablo(
       () => (db.select(
         db.kaynaklar,

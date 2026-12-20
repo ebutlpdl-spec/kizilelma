@@ -12,11 +12,13 @@ class Kutu extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.onTap,
+    this.onLongPress,
     this.renk,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final Color? renk;
 
   @override
@@ -25,7 +27,9 @@ class Kutu extends StatelessWidget {
     return Card(
       color: renk,
       clipBehavior: Clip.antiAlias,
-      child: onTap == null ? icerik : InkWell(onTap: onTap, child: icerik),
+      child: onTap == null && onLongPress == null
+          ? icerik
+          : InkWell(onTap: onTap, onLongPress: onLongPress, child: icerik),
     );
   }
 }

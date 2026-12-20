@@ -163,3 +163,13 @@ Her oturumun başında bu dosyadan devam edilir.
   Hesap ekranında "gönderilmeyi bekleyen kayıt" sayısı gösteriliyor.
   Kural: yeni zorunlu sütun eklenirse varsayılan değeri olmalı (withDefault), yoksa eski kayıtlar okunamaz.
 
+- 20 Aralık 2026: Defterlerde iç içe klasörler (veritabanı sürüm 5: `klasorler` tablosu, `defter_kayitlari.klasor_id`).
+  Her defterin kendi klasörleri var; sınırsız derinlik. Klasör aç/yeniden adlandır/taşı/sil (silinince içindekiler bir
+  üst klasöre geçer, kayıt silinmez). Kayıt ekranında "Klasör" alanı; listede basılı tutup çoklu seçim ve "Taşı".
+  Arama bütün defterde yapılır ve sonuçta klasör yolu görünür; kaynak/etiket filtresi açık klasör ve altlarında çalışır.
+  İki cihazda çakışan değişikliklerde (silinmiş üst klasör, birbirinin içine taşınan klasörler) klasör ana sayfada
+  gösterilir; hiçbir şey kaybolmaz (`klasor_agaci.dart`, testleri `test/klasor_test.dart`).
+  Sunucu: `kayitlar.tablo` kuralı sabit listeden `^[a-z_]{1,40}$` kalıbına geçti; eski kurulumlarda schema.sql bir kez
+  yeniden çalıştırılmalı (çalıştırılmazsa klasörler sadece o cihazda kalır, Hesap ekranında açıklayıcı uyarı çıkar).
+  Karar: klasör silmek içindekileri silmez (yanlışlıkla veri kaybı olmasın).
+

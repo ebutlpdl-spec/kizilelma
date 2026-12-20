@@ -118,6 +118,21 @@ class DefterKayitlari extends Table with Ortak {
   IntColumn get tekrarAsama => integer().withDefault(const Constant(0))();
   TextColumn get tekrarTarihi => text().nullable()();
   DateTimeColumn get olusturuldu => dateTime()();
+
+  /// Sürüm 5: kaydın durduğu klasör (boşsa defterin ana sayfasında).
+  TextColumn get klasorId => text().nullable()();
+}
+
+/// Sürüm 5: defterlerde iç içe klasörler (bilgisayardaki gibi).
+@DataClassName('Klasor')
+class Klasorler extends Table with Ortak {
+  /// Hangi defterde: yanlislar / iyi_sorular / notlar / onemli
+  TextColumn get defter => text()();
+
+  /// Üst klasör (boşsa defterin ana sayfasında).
+  TextColumn get ustId => text().nullable()();
+  TextColumn get ad => text()();
+  DateTimeColumn get olusturuldu => dateTime()();
 }
 
 /// Fotoğraflar ayrı tabloda: listeler hızlı kalsın.
@@ -190,6 +205,7 @@ class Ayarlar extends Table {
     Sablonlar,
     AylikHedefler,
     DefterKayitlari,
+    Klasorler,
     Fotograflar,
     Kaynaklar,
     Denemeler,
@@ -214,7 +230,7 @@ class Veritabani extends _$Veritabani {
 
   @override
   // 1: ilk sürüm. 2: soru ve defter kayıtlarına "mufredat" sütunu.
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -251,6 +267,10 @@ class Veritabani extends _$Veritabani {
       }
       if (eski < 4) {
         await m.addColumn(gorevler, gorevler.etkinlik);
+      }
+      if (eski < 5) {
+        await m.createTable(klasorler);
+        await m.addColumn(defterKayitlari, defterKayitlari.klasorId);
       }
     },
   );

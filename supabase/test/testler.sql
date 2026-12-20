@@ -34,6 +34,16 @@ insert into public.kayitlar (tablo, id, veri) values
   ('soru_kayitlari', 's1', '{"ders":"Matematik","dogru":17,"yanlis":3}'),
   ('defter_kayitlari', 'd1', '{"notMetni":"gizli not"}');
 select pg_temp.esit((select count(*) from public.kayitlar), 2::bigint, 'A kendi kayıtlarını görür');
+-- Defter klasörleri (yeni tablo adı) yazılabilir; geçersiz ad yazılamaz.
+insert into public.kayitlar (tablo, id, veri) values ('klasorler', 'k1', '{"ad":"Türev"}');
+select pg_temp.esit((select count(*) from public.kayitlar where tablo = 'klasorler'), 1::bigint, 'klasörler sunucuya yazılabilir');
+delete from public.kayitlar where tablo = 'klasorler';
+do $$
+begin
+  insert into public.kayitlar (tablo, id) values ('Kötü Ad!', 'x');
+  raise exception 'BAŞARISIZ: geçersiz tablo adı yazılabildi';
+exception when check_violation then raise notice 'tamam: geçersiz tablo adı yazılamaz';
+end $$;
 select pg_temp.esit((select sunucu_zamani is not null from public.kayitlar where id = 's1'), true, 'sunucu zamanı yazılır');
 update public.kayitlar set veri = '{"ders":"yeni"}', guncellendi = now() + interval '1 hour' where id = 's1';
 update public.kayitlar set veri = '{"ders":"eski"}', guncellendi = now() - interval '1 hour' where id = 's1';

@@ -71,6 +71,11 @@ String hataMetni(Object e) {
     return 'Sunucuda tablo izinleri eksik. Supabase SQL Editor\'da schema.sql '
         'dosyasını yeniden çalıştır (kurulum rehberi 5.4 ve 5.5).';
   }
+  if (k.contains('kayitlar_tablo_check')) {
+    return 'Defter klasörleri sunucuya gönderilemedi. Supabase SQL Editor\'da '
+        'schema.sql dosyasını yeniden çalıştır (kurulum rehberi 5.4 ve 5.5). '
+        'Klasörler bu telefonda çalışmaya devam eder.';
+  }
   if (k.contains('invalid login credentials')) {
     return 'E-posta ya da şifre yanlış.';
   }
