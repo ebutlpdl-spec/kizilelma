@@ -66,7 +66,6 @@ jobs:
           --base-href "/${{ github.event.repository.name }}/"
           --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
           --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
-          --dart-define=VAPID_PUBLIC_KEY=${{ secrets.VAPID_PUBLIC_KEY }}
           --dart-define=WEB_URL=https://${OWNER,,}.github.io/${{ github.event.repository.name }}/
         shell: bash
         env:

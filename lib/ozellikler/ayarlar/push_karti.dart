@@ -38,16 +38,32 @@ class _PushKartiState extends ConsumerState<PushKarti> {
   Future<void> _ac() async {
     final depo = ref.read(uzakDepoProvider);
     if (depo == null) return;
-    if (Ortam.vapidAnahtari.isEmpty) {
-      bilgiVer(
-        context,
-        'Bu sürümde bildirim anahtarı yok. Kurulum rehberindeki "Bildirim" bölümü yapılınca açılır.',
-      );
+    // İzin ilk iş istenir (iPhone sadece dokunuşun hemen ardından sorar).
+    if (!await pushIzinIste()) {
+      await _yukle();
+      if (mounted) {
+        bilgiVer(
+          context,
+          'Bildirim izni verilmedi. iPhone: Ayarlar > Bildirimler > Kızılelma\'dan açabilirsin.',
+        );
+      }
       return;
     }
     setState(() => _bekliyor = true);
     try {
-      final ab = await pushAboneOl(Ortam.vapidAnahtari);
+      // Sunucu hazırlığı: zamanlayıcı ve anahtar (ilk açan kişide bir kez olur).
+      await depo.pushHazirla(Ortam.supabaseUrl, Ortam.supabaseAnonKey);
+      final anahtar = await depo.pushGenelAnahtar();
+      if (anahtar == null) {
+        if (mounted) {
+          bilgiVer(
+            context,
+            'Sunucuda bildirim fonksiyonu yok. Bildirim kurulum rehberindeki 2. adım yapılınca açılır.',
+          );
+        }
+        return;
+      }
+      final ab = await pushAboneOl(anahtar);
       if (ab == null) {
         await _yukle();
         if (mounted) {

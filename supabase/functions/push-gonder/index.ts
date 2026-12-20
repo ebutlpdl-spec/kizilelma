@@ -1,8 +1,8 @@
 // Kızılelma: zamanı gelen bildirimleri iPhone/Android tarayıcılarına gönderir (Web Push).
 // pg_cron bu fonksiyonu dakikada bir çağırır. Kurulum: docs/Kizilelma_Bildirim_Kurulumu.pdf
 //
-// Gizli değerler Supabase'in "Secrets" bölümünde durur, depoda DEĞİL:
-//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_KONU (örn. https://kullanici.github.io/kizilelma/)
+// Elle girilecek gizli değer yok: bildirim anahtar çiftini (VAPID) ilk çalışmada kendisi
+// üretir ve push_anahtarlari tablosuna yazar (sadece service_role okur).
 // SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY Supabase tarafından kendiliğinden verilir.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
@@ -14,6 +14,8 @@ const IZINLI_SUNUCULAR = [
   /(^|\.)push\.services\.mozilla\.com$/,
   /(^|\.)notify\.windows\.com$/,
 ];
+// Apple, gönderenin bir adresini ister (https ya da mailto).
+const KONU = Deno.env.get("VAPID_KONU") ?? "https://github.com/ebutlpdl-spec/kizilelma";
 const COK_GEC_MS = 2 * 60 * 60 * 1000; // 2 saatten eski bildirimler gönderilmez
 const TEMIZLIK_MS = 24 * 60 * 60 * 1000;
 
@@ -29,14 +31,23 @@ function izinliMi(adres: string): boolean {
 Deno.serve(async () => {
   const url = Deno.env.get("SUPABASE_URL");
   const anahtar = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const vapidGenel = Deno.env.get("VAPID_PUBLIC_KEY");
-  const vapidOzel = Deno.env.get("VAPID_PRIVATE_KEY");
-  const konu = Deno.env.get("VAPID_KONU");
-  if (!url || !anahtar || !vapidGenel || !vapidOzel || !konu) {
-    return Response.json({ hata: "VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY ya da VAPID_KONU eksik." }, { status: 500 });
-  }
-  webpush.setVapidDetails(konu, vapidGenel, vapidOzel);
+  if (!url || !anahtar) return Response.json({ hata: "Supabase ortam değişkenleri yok." }, { status: 500 });
   const db = createClient(url, anahtar, { auth: { persistSession: false } });
+
+  // Anahtar çifti: yoksa üret (aynı anda iki çağrı gelirse ilk yazılan kalır).
+  const oku = () => db.from("push_anahtarlari").select("genel, ozel").eq("id", 1).maybeSingle();
+  let { data: vapid, error: vHata } = await oku();
+  if (vHata) return Response.json({ hata: vHata.message }, { status: 500 });
+  if (!vapid) {
+    const yeni = webpush.generateVAPIDKeys();
+    await db.from("push_anahtarlari").upsert(
+      { id: 1, genel: yeni.publicKey, ozel: yeni.privateKey },
+      { onConflict: "id", ignoreDuplicates: true },
+    );
+    ({ data: vapid } = await oku());
+    if (!vapid) return Response.json({ hata: "Anahtar yazılamadı (schema.sql çalıştırıldı mı?)." }, { status: 500 });
+  }
+  webpush.setVapidDetails(KONU, vapid.genel, vapid.ozel);
 
   const simdi = new Date();
   // Önce "gönderildi" işaretlenir (aynı bildirim iki kez gitmesin), sonra gönderilir.

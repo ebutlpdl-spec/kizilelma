@@ -90,6 +90,12 @@ class SahteDepo implements UzakDepo {
   Future<void> pushBirak(String e) async {}
 
   @override
+  Future<bool> pushHazirla(String s, String a) async => true;
+
+  @override
+  Future<String?> pushGenelAnahtar() async => null;
+
+  @override
   Future<void> bildirimPlanla(String a, DateTime z, String b, String g) async {}
 
   @override

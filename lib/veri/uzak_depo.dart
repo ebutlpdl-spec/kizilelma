@@ -37,6 +37,13 @@ abstract class UzakDepo {
   Future<void> pushKaydet(String endpoint, String p256dh, String auth);
   Future<void> pushBirak(String endpoint);
 
+  /// Sunucudaki dakikalık zamanlayıcıyı kurar (adres ve anon anahtar zaten uygulamada).
+  Future<bool> pushHazirla(String sunucu, String anon);
+
+  /// Abone olmak için herkese açık anahtar; yoksa gönderici fonksiyonu bir kez
+  /// çalıştırıp ürettirir. Fonksiyon kurulu değilse null.
+  Future<String?> pushGenelAnahtar();
+
   /// Web bildirimi: sunucuda zamanlanan bildirim (uygulama kapalıyken gider).
   Future<void> bildirimPlanla(
     String anahtar,
@@ -152,6 +159,29 @@ class SupabaseDepo implements UzakDepo {
   @override
   Future<void> pushBirak(String endpoint) async {
     await _c.rpc('push_birak', params: {'p_endpoint': endpoint});
+  }
+
+  @override
+  Future<bool> pushHazirla(String sunucu, String anon) async {
+    final r = await _c.rpc(
+      'push_hazirla',
+      params: {'p_sunucu': sunucu, 'p_anon': anon},
+    );
+    return r == true;
+  }
+
+  @override
+  Future<String?> pushGenelAnahtar() async {
+    var k = await _c.rpc('push_genel_anahtar') as String?;
+    if (k != null && k.isNotEmpty) return k;
+    // Anahtar henüz yok: gönderici fonksiyon ilk çalışmada üretir.
+    try {
+      await _c.functions.invoke('push-gonder', body: const {});
+    } catch (_) {
+      return null; // Fonksiyon Supabase'e eklenmemiş.
+    }
+    k = await _c.rpc('push_genel_anahtar') as String?;
+    return (k != null && k.isNotEmpty) ? k : null;
   }
 
   @override

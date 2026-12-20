@@ -786,6 +786,8 @@ grant execute on function public.widget_ozeti(text) to anon, authenticated;
 -- Telefon bir "abonelik" üretir (push_abonelikleri). Uygulama, gelecekteki bildirimleri
 -- (odak bitişi, görev hatırlatıcısı) bildirim_kuyrugu'na yazar. Zamanı gelenleri
 -- "push-gonder" Edge Function'ı dakikada bir gönderir (supabase/functions/push-gonder).
+-- Elle anahtar ya da zamanlayıcı girilmez: anahtarları fonksiyon üretir, zamanlayıcıyı
+-- uygulama ilk "bildirimleri aç"ta push_hazirla() ile kurar.
 -- Herkes sadece KENDİ cihazlarına bildirim planlayabilir. Tablolara doğrudan erişim yok;
 -- sadece aşağıdaki fonksiyonlar kullanılır.
 -- ---------------------------------------------------------------------
@@ -899,11 +901,86 @@ begin
 end;
 $$;
 
+-- Bildirim anahtar çifti (VAPID). Edge Function ilk çalışınca kendisi üretip buraya yazar;
+-- kimse elle anahtar girmez. Gizli anahtarı sadece service_role (Edge Function) okur.
+create table if not exists public.push_anahtarlari (
+  id integer primary key default 1 check (id = 1),
+  genel text not null,
+  ozel text not null,
+  olusturuldu timestamptz not null default now()
+);
+alter table public.push_anahtarlari enable row level security;
+revoke all on public.push_anahtarlari from anon, authenticated;
+grant select, insert, update on public.push_anahtarlari to service_role;
+
+-- Uygulamanın abone olurken kullandığı herkese açık anahtar (henüz üretilmediyse boş).
+create or replace function public.push_genel_anahtar()
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select genel from public.push_anahtarlari where id = 1;
+$$;
+
+-- Dakikalık zamanlayıcı (pg_cron + pg_net). Supabase'de bu eklentiler hazır gelir.
+-- Test veritabanında yoksa sessizce atlanır.
+do $$
+begin
+  create extension if not exists pg_cron;
+  create extension if not exists pg_net with schema extensions;
+exception when others then
+  raise notice 'pg_cron / pg_net kurulamadı (Supabase dışında normal): %', sqlerrm;
+end $$;
+
+-- Zamanlayıcıyı kurar: her dakika push-gonder fonksiyonunu çağırır. Sunucu adresi ve
+-- herkese açık (anon) anahtar uygulamadan gelir (ikisi de zaten uygulamanın içinde,
+-- gizli değil). Sadece *.supabase.co adresi kabul edilir. Eklenti yoksa bir şey yapmaz.
+create or replace function public.push_hazirla(p_sunucu text, p_anon text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Giriş yapmalısın.' using errcode = '28000';
+  end if;
+  if p_sunucu is null or p_sunucu !~ '^https://[a-z0-9-]+\.supabase\.co$' then
+    return false;
+  end if;
+  if p_anon is null or char_length(p_anon) not between 20 and 2000 or p_anon !~ '^[A-Za-z0-9._-]+$' then
+    return false;
+  end if;
+  if to_regnamespace('cron') is null or to_regnamespace('net') is null then
+    return false;
+  end if;
+  execute format(
+    'select cron.schedule(%L, %L, %L)',
+    'kizilelma-push',
+    '* * * * *',
+    format(
+      'select net.http_post(url := %L, headers := jsonb_build_object(%L, %L, %L, %L), body := %L::jsonb)',
+      p_sunucu || '/functions/v1/push-gonder',
+      'Authorization', 'Bearer ' || p_anon,
+      'Content-Type', 'application/json',
+      '{}'
+    )
+  );
+  return true;
+end;
+$$;
+
 revoke all on function public.push_kaydet(text, text, text) from public, anon;
 revoke all on function public.push_birak(text) from public, anon;
 revoke all on function public.bildirim_planla(text, timestamptz, text, text) from public, anon;
 revoke all on function public.bildirim_iptal(text) from public, anon;
 grant execute on function public.push_kaydet(text, text, text) to authenticated;
+revoke all on function public.push_genel_anahtar() from public, anon;
+revoke all on function public.push_hazirla(text, text) from public, anon;
+grant execute on function public.push_genel_anahtar() to authenticated;
+grant execute on function public.push_hazirla(text, text) to authenticated;
 grant execute on function public.push_birak(text) to authenticated;
 grant execute on function public.bildirim_planla(text, timestamptz, text, text) to authenticated;
 grant execute on function public.bildirim_iptal(text) to authenticated;

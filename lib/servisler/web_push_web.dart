@@ -68,10 +68,17 @@ Future<PushDurumu> pushDurumu() async {
   }
 }
 
-Future<PushAbonelik?> pushAboneOl(String vapidAnahtari) async {
-  if (!_destekVar) return null;
+/// İzin ister. iPhone bunu sadece dokunuşun hemen ardından kabul eder; bu yüzden
+/// düğmeye basılınca başka bir şey beklemeden ilk iş bu çağrılmalı.
+Future<bool> pushIzinIste() async {
+  if (!_destekVar) return false;
+  if (web.Notification.permission == 'granted') return true;
   final izin = (await web.Notification.requestPermission().toDart).toDart;
-  if (izin != 'granted') return null;
+  return izin == 'granted';
+}
+
+Future<PushAbonelik?> pushAboneOl(String vapidAnahtari) async {
+  if (!_destekVar || web.Notification.permission != 'granted') return null;
   final k = await web.window.navigator.serviceWorker.ready.toDart;
   final abone = await k.pushManager.getSubscription().toDart ??
       await k.pushManager

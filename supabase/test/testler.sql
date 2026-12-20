@@ -370,6 +370,25 @@ select pg_temp.giris('00000000-0000-0000-0000-00000000000a');
 select public.push_birak('https://web.push.apple.com/abc');
 reset role;
 select pg_temp.esit((select count(*) from public.push_abonelikleri), 1::bigint, 'A, B''ye geçmiş aboneliği silemez');
+set role authenticated;
+select pg_temp.giris('00000000-0000-0000-0000-00000000000a');
+select pg_temp.esit(public.push_genel_anahtar(), null::text, 'anahtar henüz üretilmedi');
+select pg_temp.esit(public.push_hazirla('https://kotu.example.com', 'anahtar-anahtar-anahtar-1'), false, 'zamanlayıcı yabancı adresi kabul etmez');
+select pg_temp.esit(public.push_hazirla('https://abcd.supabase.co', 'kötü anahtar; drop'), false, 'zamanlayıcı bozuk anahtarı kabul etmez');
+select pg_temp.esit(public.push_hazirla('https://abcd.supabase.co', 'eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiYW5vbiJ9.abc'), false, 'cron yoksa (test) zamanlayıcı kurulmaz, hata da vermez');
+do $$
+begin
+  perform count(*) from public.push_anahtarlari;
+  raise exception 'BAŞARISIZ: kullanıcı anahtar tablosunu okudu';
+exception when insufficient_privilege then raise notice 'tamam: gizli bildirim anahtarı kullanıcıya kapalı';
+end $$;
+reset role;
+set role service_role;
+insert into public.push_anahtarlari (genel, ozel) values ('GENEL', 'OZEL');
+reset role;
+set role authenticated;
+select pg_temp.esit(public.push_genel_anahtar(), 'GENEL', 'herkese açık anahtar okunur (gizli olan değil)');
+reset role;
 select pg_temp.esit((select (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'bildirim_planla' and has_function_privilege('anon', p.oid, 'execute'))), 0::bigint, 'anon bildirim planlayamaz');
 set role authenticated;
 
