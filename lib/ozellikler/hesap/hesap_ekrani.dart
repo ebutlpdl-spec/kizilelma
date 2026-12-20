@@ -9,6 +9,7 @@ import '../../core/logo.dart';
 import '../../core/ortam.dart';
 import '../../core/renkler.dart';
 import '../../core/tema.dart';
+import '../../servisler/web_push.dart';
 import '../../veri/hesap.dart';
 import '../../veri/saglayicilar.dart';
 import '../../veri/senkron.dart';
@@ -588,6 +589,14 @@ class _HesapBilgisiState extends ConsumerState<_HesapBilgisi> {
             'ortak_seans_id': null,
           });
         } catch (_) {}
+      }
+      // Web bildirimi: çıkış yapan kişinin bildirimleri bu cihaza gitmesin.
+      if (kIsWeb && depo != null) {
+        try {
+          final adres = await pushMevcutAdres();
+          if (adres != null) await depo.pushBirak(adres);
+        } catch (_) {}
+        await db.ayarBayrak(AyarAnahtari.pushAcik, false);
       }
       await _c.auth.signOut();
       if (secim == 'sil') await cihazVerileriniSil(db);

@@ -108,3 +108,32 @@ async function eskileriTemizle() {
     // Liste alınamazsa bir şey silme.
   }
 }
+
+// ---- Web bildirimi (Web Push) ----
+// Sunucu (supabase/functions/push-gonder) zamanı gelen bildirimi gönderir; uygulama
+// kapalıyken de burası çalışır. iPhone, her gönderilen bildirimin gösterilmesini ister.
+self.addEventListener('push', (olay) => {
+  let v = { baslik: 'Kızılelma', govde: '', anahtar: undefined };
+  try {
+    if (olay.data) v = Object.assign(v, olay.data.json());
+  } catch (e) {
+    // Bozuk veri gelirse varsayılan başlıkla göster.
+  }
+  olay.waitUntil(self.registration.showNotification(v.baslik || 'Kızılelma', {
+    body: v.govde || '',
+    tag: v.anahtar || undefined,
+    icon: new URL('icons/Icon-192.png', KAPSAM).href,
+    badge: new URL('icons/Icon-192.png', KAPSAM).href,
+  }));
+});
+
+self.addEventListener('notificationclick', (olay) => {
+  olay.notification.close();
+  olay.waitUntil((async () => {
+    const pencereler = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const p of pencereler) {
+      if (p.url.startsWith(KAPSAM.href) && 'focus' in p) return p.focus();
+    }
+    return self.clients.openWindow(KAPSAM.href);
+  })());
+});

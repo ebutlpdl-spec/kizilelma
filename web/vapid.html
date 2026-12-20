@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kızılelma bildirim anahtarı</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 0; padding: 20px; background: #F4F5F9; color: #14161F; line-height: 1.45; }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p { color: #5B6070; margin: 6px 0 14px; }
+  .kutu { background: #fff; border: 1px solid #E6E8EF; border-radius: 16px; padding: 14px; margin: 12px 0; }
+  label { font-weight: 600; display: block; margin-bottom: 6px; }
+  textarea { width: 100%; box-sizing: border-box; font: 13px ui-monospace, Menlo, monospace; border: 1px solid #E6E8EF; border-radius: 10px; padding: 10px; min-height: 64px; word-break: break-all; }
+  button { min-height: 48px; padding: 0 18px; border: 0; border-radius: 12px; background: #3B5BDB; color: #fff; font-size: 16px; font-weight: 600; margin-top: 8px; }
+  button.ikinci { background: #E6E8EF; color: #14161F; }
+  .uyari { background: #FFF4E6; border-left: 4px solid #E8590C; padding: 10px 12px; border-radius: 8px; color: #14161F; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bildirim anahtarı üretici</h1>
+  <p>Kızılelma bildirimleri için bir çift anahtar üretir. Anahtarlar bu sayfada, telefonunda üretilir; hiçbir yere gönderilmez.</p>
+  <button id="uret">Anahtar üret</button>
+  <div id="sonuc" hidden>
+    <div class="kutu">
+      <label for="genel">Herkese açık anahtar (VAPID_PUBLIC_KEY)</label>
+      <textarea id="genel" readonly></textarea>
+      <button class="ikinci" data-kopyala="genel">Kopyala</button>
+    </div>
+    <div class="kutu">
+      <label for="ozel">Gizli anahtar (VAPID_PRIVATE_KEY)</label>
+      <textarea id="ozel" readonly></textarea>
+      <button class="ikinci" data-kopyala="ozel">Kopyala</button>
+    </div>
+    <p class="uyari">Gizli anahtarı kimseyle paylaşma ve GitHub'a yazma. Sadece Supabase'in "Secrets" bölümüne gidecek. Bu sayfayı kapatınca anahtarlar kaybolur; yeniden üretirsen eski abonelikler çalışmaz.</p>
+  </div>
+</main>
+<script>
+  function b64url(bayt) {
+    let s = '';
+    for (const b of bayt) s += String.fromCharCode(b);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  document.getElementById('uret').addEventListener('click', async () => {
+    const cift = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const genel = new Uint8Array(await crypto.subtle.exportKey('raw', cift.publicKey));
+    const ozel = (await crypto.subtle.exportKey('jwk', cift.privateKey)).d;
+    document.getElementById('genel').value = b64url(genel);
+    document.getElementById('ozel').value = ozel;
+    document.getElementById('sonuc').hidden = false;
+  });
+  document.querySelectorAll('[data-kopyala]').forEach((d) => d.addEventListener('click', async () => {
+    const k = document.getElementById(d.dataset.kopyala);
+    k.select();
+    try { await navigator.clipboard.writeText(k.value); d.textContent = 'Kopyalandı'; } catch (e) { document.execCommand('copy'); d.textContent = 'Kopyalandı'; }
+  }));
+</script>
+</body>
+</html>

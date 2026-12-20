@@ -14,6 +14,7 @@ import '../../veri/disa_aktar.dart';
 import '../../veri/saglayicilar.dart';
 import '../../veri/sorgular.dart';
 import '../ortak/bilesenler.dart';
+import 'push_karti.dart';
 import 'widget_kodu_karti.dart';
 
 /// Ayarlar.
@@ -268,6 +269,7 @@ class AyarlarEkrani extends ConsumerWidget {
               ),
             ),
           ],
+          const PushKarti(),
           if (Ortam.hesapBagli) ...[
             const Baslik('iPhone widget\'ı'),
             const WidgetKoduKarti(),

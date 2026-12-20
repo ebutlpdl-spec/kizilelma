@@ -782,6 +782,133 @@ grant execute on function public.widget_kodu_iptal() to authenticated;
 grant execute on function public.widget_ozeti(text) to anon, authenticated;
 
 -- ---------------------------------------------------------------------
+-- 6c) WEB BİLDİRİMİ (iPhone'da uygulama kapalıyken de bildirim)
+-- Telefon bir "abonelik" üretir (push_abonelikleri). Uygulama, gelecekteki bildirimleri
+-- (odak bitişi, görev hatırlatıcısı) bildirim_kuyrugu'na yazar. Zamanı gelenleri
+-- "push-gonder" Edge Function'ı dakikada bir gönderir (supabase/functions/push-gonder).
+-- Herkes sadece KENDİ cihazlarına bildirim planlayabilir. Tablolara doğrudan erişim yok;
+-- sadece aşağıdaki fonksiyonlar kullanılır.
+-- ---------------------------------------------------------------------
+create table if not exists public.push_abonelikleri (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  endpoint text not null unique check (endpoint like 'https://%' and char_length(endpoint) <= 1000),
+  p256dh text not null check (char_length(p256dh) <= 200),
+  auth text not null check (char_length(auth) <= 100),
+  olusturuldu timestamptz not null default now()
+);
+create index if not exists push_abonelikleri_kullanici on public.push_abonelikleri (user_id);
+
+create table if not exists public.bildirim_kuyrugu (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  anahtar text not null check (char_length(anahtar) <= 64),
+  zaman timestamptz not null,
+  baslik text not null check (char_length(baslik) <= 80),
+  govde text not null default '' check (char_length(govde) <= 200),
+  gonderildi boolean not null default false,
+  primary key (user_id, anahtar)
+);
+create index if not exists bildirim_kuyrugu_zaman on public.bildirim_kuyrugu (zaman) where not gonderildi;
+
+alter table public.push_abonelikleri enable row level security;
+alter table public.bildirim_kuyrugu enable row level security;
+-- Politika yok: kullanıcılar tablolara doğrudan dokunamaz.
+revoke all on public.push_abonelikleri, public.bildirim_kuyrugu from anon, authenticated;
+-- Gönderen Edge Function service_role ile çalışır.
+grant select, insert, update, delete on public.push_abonelikleri, public.bildirim_kuyrugu to service_role;
+
+-- Bu cihazın aboneliğini kaydeder (aynı cihaz başka hesapla girerse hesap değişir).
+create or replace function public.push_kaydet(p_endpoint text, p_p256dh text, p_auth text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_ben uuid := (select auth.uid());
+begin
+  if v_ben is null then
+    raise exception 'Giriş yapmalısın.' using errcode = '28000';
+  end if;
+  insert into public.push_abonelikleri (user_id, endpoint, p256dh, auth)
+  values (v_ben, p_endpoint, p_p256dh, p_auth)
+  on conflict (endpoint) do update
+    set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, olusturuldu = now();
+  -- Bir kişi en çok 10 cihaz tutabilir; en eskiler silinir.
+  delete from public.push_abonelikleri
+  where user_id = v_ben and id in (
+    select id from public.push_abonelikleri where user_id = v_ben
+    order by olusturuldu desc offset 10);
+end;
+$$;
+
+-- Bu cihazın aboneliğini siler.
+create or replace function public.push_birak(p_endpoint text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Giriş yapmalısın.' using errcode = '28000';
+  end if;
+  delete from public.push_abonelikleri where user_id = (select auth.uid()) and endpoint = p_endpoint;
+end;
+$$;
+
+-- Bir bildirimi planlar ya da aynı anahtarla günceller. En çok 300 bekleyen bildirim,
+-- en fazla 60 gün ilerisi.
+create or replace function public.bildirim_planla(p_anahtar text, p_zaman timestamptz, p_baslik text, p_govde text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_ben uuid := (select auth.uid());
+begin
+  if v_ben is null then
+    raise exception 'Giriş yapmalısın.' using errcode = '28000';
+  end if;
+  if p_zaman > now() + interval '60 days' then
+    return;
+  end if;
+  if (select count(*) from public.bildirim_kuyrugu where user_id = v_ben and not gonderildi) >= 300
+     and not exists (select 1 from public.bildirim_kuyrugu where user_id = v_ben and anahtar = p_anahtar) then
+    return;
+  end if;
+  insert into public.bildirim_kuyrugu (user_id, anahtar, zaman, baslik, govde)
+  values (v_ben, p_anahtar, p_zaman, left(p_baslik, 80), left(coalesce(p_govde, ''), 200))
+  on conflict (user_id, anahtar) do update
+    set zaman = excluded.zaman, baslik = excluded.baslik, govde = excluded.govde, gonderildi = false;
+end;
+$$;
+
+create or replace function public.bildirim_iptal(p_anahtar text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Giriş yapmalısın.' using errcode = '28000';
+  end if;
+  delete from public.bildirim_kuyrugu where user_id = (select auth.uid()) and anahtar = p_anahtar;
+end;
+$$;
+
+revoke all on function public.push_kaydet(text, text, text) from public, anon;
+revoke all on function public.push_birak(text) from public, anon;
+revoke all on function public.bildirim_planla(text, timestamptz, text, text) from public, anon;
+revoke all on function public.bildirim_iptal(text) from public, anon;
+grant execute on function public.push_kaydet(text, text, text) to authenticated;
+grant execute on function public.push_birak(text) to authenticated;
+grant execute on function public.bildirim_planla(text, timestamptz, text, text) to authenticated;
+grant execute on function public.bildirim_iptal(text) to authenticated;
+
+-- ---------------------------------------------------------------------
 -- 7) CANLI GÜNCELLEME (Realtime): sadece birlikte seanslar
 -- Uygulama bunu sadece oda ekranı açıkken dinler.
 -- ---------------------------------------------------------------------

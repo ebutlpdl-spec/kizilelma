@@ -82,6 +82,18 @@ class SahteDepo implements UzakDepo {
 
   @override
   Future<void> widgetKoduIptal() async {}
+
+  @override
+  Future<void> pushKaydet(String e, String p, String a) async {}
+
+  @override
+  Future<void> pushBirak(String e) async {}
+
+  @override
+  Future<void> bildirimPlanla(String a, DateTime z, String b, String g) async {}
+
+  @override
+  Future<void> bildirimIptal(String a) async {}
   @override
   Future<void> fotoYukle(String id, Uint8List v) async => fotolar[id] = v;
   @override

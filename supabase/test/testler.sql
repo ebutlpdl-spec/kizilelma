@@ -333,6 +333,46 @@ select pg_temp.giris('00000000-0000-0000-0000-00000000000b');
 select pg_temp.esit((select jsonb_array_length(public.widget_uyku((select kod from wk_b)) -> 'geceler')), 0, 'B''nin uyku özetinde A''nın geceleri yok');
 select pg_temp.esit((select jsonb_array_length(public.widget_takvim((select kod from wk_b)) -> 'gorevler')), 0, 'B''nin takviminde A''nın görevleri yok');
 
+-- ---- Web bildirimi: abonelik ve kuyruk ----
+select pg_temp.giris('00000000-0000-0000-0000-00000000000a');
+select public.push_kaydet('https://web.push.apple.com/abc', 'p256-a', 'auth-a');
+select public.bildirim_planla('odak', now() + interval '10 minutes', 'Odak bitti', 'Mola zamanı');
+select public.bildirim_planla('odak', now() + interval '20 minutes', 'Odak bitti 2', 'Mola zamanı');
+select public.bildirim_planla('gorev:1', now() + interval '1 day', 'Görev', '');
+do $$
+begin
+  perform count(*) from public.bildirim_kuyrugu;
+  raise exception 'BAŞARISIZ: kullanıcı kuyruğu doğrudan okudu';
+exception when insufficient_privilege then raise notice 'tamam: kuyruğa doğrudan erişim yok';
+end $$;
+do $$
+begin
+  perform public.push_kaydet('http://kotu.example/x', 'p', 'a');
+  raise exception 'BAŞARISIZ: https olmayan adres kabul edildi';
+exception when check_violation then raise notice 'tamam: https olmayan abonelik adresi reddedilir';
+end $$;
+reset role;
+select pg_temp.esit((select count(*) from public.bildirim_kuyrugu where user_id = '00000000-0000-0000-0000-00000000000a'), 2::bigint, 'aynı anahtar güncellenir, yeni anahtar eklenir');
+select pg_temp.esit((select baslik from public.bildirim_kuyrugu where anahtar = 'odak'), 'Odak bitti 2', 'aynı anahtar son halini tutar');
+-- Başka kullanıcı aynı cihazla girerse abonelik ona geçer; kendi bildirimini iptal eder, başkasınınkini silemez
+set role authenticated;
+select pg_temp.giris('00000000-0000-0000-0000-00000000000b');
+select public.bildirim_iptal('odak');
+reset role;
+select pg_temp.esit((select count(*) from public.bildirim_kuyrugu where anahtar = 'odak'), 1::bigint, 'B, A''nın bildirimini iptal edemez');
+set role authenticated;
+select pg_temp.giris('00000000-0000-0000-0000-00000000000b');
+select public.push_kaydet('https://web.push.apple.com/abc', 'p256-b', 'auth-b');
+reset role;
+select pg_temp.esit((select user_id from public.push_abonelikleri where endpoint = 'https://web.push.apple.com/abc'), '00000000-0000-0000-0000-00000000000b'::uuid, 'aynı cihaz başka hesapla girince abonelik ona geçer');
+set role authenticated;
+select pg_temp.giris('00000000-0000-0000-0000-00000000000a');
+select public.push_birak('https://web.push.apple.com/abc');
+reset role;
+select pg_temp.esit((select count(*) from public.push_abonelikleri), 1::bigint, 'A, B''ye geçmiş aboneliği silemez');
+select pg_temp.esit((select (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'bildirim_planla' and has_function_privilege('anon', p.oid, 'execute'))), 0::bigint, 'anon bildirim planlayamaz');
+set role authenticated;
+
 -- ---- Odadan ayrılma ve hesap silme ----
 select pg_temp.giris('00000000-0000-0000-0000-00000000000b');
 select public.odadan_ayril((select id from oda));

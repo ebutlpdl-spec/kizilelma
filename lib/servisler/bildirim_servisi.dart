@@ -39,6 +39,18 @@ class BildirimServisi {
   /// Web'de zamanı gelen bildirim (sayfa açıkken ekranda uyarı için).
   final webUyari = StreamController<(String, String)>.broadcast();
 
+  /// Web bildirimi: açıksa bildirimler sunucuya da yazılır, uygulama kapalıyken
+  /// sunucu gönderir. Hesap ve izin varken uygulama bu iki işlevi bağlar.
+  Future<void> Function(int no, DateTime an, String baslik, String govde)?
+  uzakPlan;
+  Future<void> Function(int no)? uzakIptal;
+  final _uzakNolar = <int>{};
+
+  void _uzakSil(int no) {
+    final f = uzakIptal;
+    if (f != null && _uzakNolar.remove(no)) unawaited(f(no));
+  }
+
   late final tz.Location istanbul;
 
   Future<void> baslat() async {
@@ -189,8 +201,15 @@ class BildirimServisi {
     if (an.isBefore(DateTime.now())) return;
     if (kIsWeb) {
       _webZamanlayicilar.remove(no)?.cancel();
+      final plan = uzakPlan;
+      if (plan != null) {
+        _uzakNolar.add(no);
+        unawaited(plan(no, an, baslik, govde));
+      }
       _webZamanlayicilar[no] = Timer(an.difference(DateTime.now()), () {
         _webZamanlayicilar.remove(no);
+        // Sayfa açıkken bildirim burada gösterilir; sunucudan da gitmesin.
+        _uzakSil(no);
         webUyari.add((baslik, govde));
         goster(no: no, baslik: baslik, govde: govde, kanal: kanal);
       });
@@ -295,6 +314,7 @@ class BildirimServisi {
 
   Future<void> iptal(int no) async {
     _webZamanlayicilar.remove(no)?.cancel();
+    _uzakSil(no);
     if (!_hazir) return;
     try {
       await _eklenti.cancel(id: no);

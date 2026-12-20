@@ -33,6 +33,19 @@ abstract class UzakDepo {
   /// Widget koduyla okumayı kapatır.
   Future<void> widgetKoduIptal();
 
+  /// Web bildirimi: bu cihazın bildirim adresini kaydeder / siler.
+  Future<void> pushKaydet(String endpoint, String p256dh, String auth);
+  Future<void> pushBirak(String endpoint);
+
+  /// Web bildirimi: sunucuda zamanlanan bildirim (uygulama kapalıyken gider).
+  Future<void> bildirimPlanla(
+    String anahtar,
+    DateTime zaman,
+    String baslik,
+    String govde,
+  );
+  Future<void> bildirimIptal(String anahtar);
+
   Future<void> fotoYukle(String id, Uint8List veri);
   Future<void> fotoSil(String id);
   Future<Uint8List?> fotoIndir(String id);
@@ -126,6 +139,42 @@ class SupabaseDepo implements UzakDepo {
   @override
   Future<void> widgetKoduIptal() async {
     await _c.rpc('widget_kodu_iptal');
+  }
+
+  @override
+  Future<void> pushKaydet(String endpoint, String p256dh, String auth) async {
+    await _c.rpc(
+      'push_kaydet',
+      params: {'p_endpoint': endpoint, 'p_p256dh': p256dh, 'p_auth': auth},
+    );
+  }
+
+  @override
+  Future<void> pushBirak(String endpoint) async {
+    await _c.rpc('push_birak', params: {'p_endpoint': endpoint});
+  }
+
+  @override
+  Future<void> bildirimPlanla(
+    String anahtar,
+    DateTime zaman,
+    String baslik,
+    String govde,
+  ) async {
+    await _c.rpc(
+      'bildirim_planla',
+      params: {
+        'p_anahtar': anahtar,
+        'p_zaman': zaman.toUtc().toIso8601String(),
+        'p_baslik': baslik,
+        'p_govde': govde,
+      },
+    );
+  }
+
+  @override
+  Future<void> bildirimIptal(String anahtar) async {
+    await _c.rpc('bildirim_iptal', params: {'p_anahtar': anahtar});
   }
 
   @override

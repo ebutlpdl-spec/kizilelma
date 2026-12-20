@@ -47,6 +47,7 @@ abstract final class AyarAnahtari {
   // Sadece bu cihazda kalanlar ("_" ile başlar)
   static const ekranSuresiGoster = '_ekran_suresi_goster';
   static const sabahAlarmi = '_sabah_alarmi';
+  static const pushAcik = '_push_acik';
   static const sonAlan = '_son_alan';
   static const sonDers = '_son_ders';
   static const sonKonu = '_son_konu';
@@ -83,6 +84,7 @@ class AyarDegerleri {
   int get uykuToleransDk => sayi(AyarAnahtari.uykuToleransDk, 30);
   String? get baslangicGunu => ham[AyarAnahtari.baslangicGunu];
   bool get ekranSuresiGoster => bayrak(AyarAnahtari.ekranSuresiGoster, false);
+  bool get pushAcik => bayrak(AyarAnahtari.pushAcik, false);
   bool get sabahAlarmi => bayrak(AyarAnahtari.sabahAlarmi, false);
   Mufredat get mufredat => Mufredat.koddan(ham[AyarAnahtari.mufredat]);
 }

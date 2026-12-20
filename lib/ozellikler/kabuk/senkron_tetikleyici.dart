@@ -8,6 +8,7 @@ import '../../veri/durum_yayini.dart';
 import '../../veri/hesap.dart';
 import '../../veri/saglayicilar.dart';
 import '../../veri/senkron.dart';
+import 'push_baglayici.dart';
 
 /// Giriş yapılmışsa senkronizasyonu arka planda çalıştırır:
 /// - uygulama açılınca ve öne gelince,
@@ -121,6 +122,11 @@ class _SenkronTetikleyiciState extends ConsumerState<SenkronTetikleyici> {
 
   @override
   Widget build(BuildContext context) {
+    // Web bildirimi: izin ve hesap varken zamanlanan bildirimler sunucuya da yazılır.
+    pushBaglantisiniAyarla(
+      ref.watch(uzakDepoProvider),
+      ref.watch(ayarlarProvider).value?.pushAcik ?? false,
+    );
     // Giriş yapılınca hemen bir tur; çıkışta durum sıfırlanır.
     ref.listen(uzakDepoProvider, (once, simdi) {
       _sonDurum = null;
