@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,7 +79,7 @@ const double _ust = 10; // ızgaranın üst ve alt boşluğu
 const double enAzSaat = 32;
 const double enCokSaat = 128;
 const _taban = 10000; // sonsuz sayfalama için orta sayfa
-const panelYuksekligi = 270.0; // hızlı ekleme paneli (tahmini)
+const panelYuksekligi = 300.0; // hızlı ekleme paneli (tahmini)
 
 /// Gün (1), 3 gün (3) ya da hafta (7) için saatlere bölünmüş takvim.
 class SaatIzgarasi extends ConsumerStatefulWidget {
@@ -107,17 +108,115 @@ class SaatIzgarasi extends ConsumerStatefulWidget {
   ConsumerState<SaatIzgarasi> createState() => SaatIzgarasiDurumu();
 }
 
-class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi> {
-  late final String _capa = _sayfaCapasi(widget.odak);
-  late final _yatay = PageController(initialPage: _taban);
-  late final _baslik = PageController(initialPage: _taban);
+/// Sürüklenirken bloğun parmağı izleyen (15 dakikaya yuvarlanmamış) yeri.
+/// gun: çapadan kaç gün sonra (ondalıklı), bas ve sure: dakika (ondalıklı).
+class _Canli {
+  const _Canli(this.gun, this.bas, this.sure);
+  final double gun;
+  final double bas;
+  final double sure;
+
+  static _Canli ara(_Canli a, _Canli b, double t) => _Canli(
+    a.gun + (b.gun - a.gun) * t,
+    a.bas + (b.bas - a.bas) * t,
+    a.sure + (b.sure - a.sure) * t,
+  );
+}
+
+/// Bir günün görevleri. Aynı haftanın günleri tek sorguyu paylaşır.
+List<Gorev> gununGorevleri(WidgetRef ref, String gun) {
+  final hepsi =
+      ref.watch(aralikGorevleriProvider(haftaAraligi(gun))).value ??
+      const <Gorev>[];
+  return [
+    for (final g in hepsi)
+      if (g.tarih == gun) g,
+  ];
+}
+
+/// Günün içinde olduğu hafta (pazartesi–pazar).
+(String, String) haftaAraligi(String gun) {
+  final b = haftaBasi(gun);
+  return (b, gunEkle(b, 6));
+}
+
+/// Seçili blokta sürükleme hemen başlasın (birkaç piksel). Yoksa sayfanın
+/// dikey kaydırması (18 piksel) önce davranır ve blok yerine sayfa kayar.
+const _kisaKayma = DeviceGestureSettings(touchSlop: 3);
+
+/// Uzun basma biraz kısa: blok daha çabuk tutulur.
+const _uzunBasma = Duration(milliseconds: 350);
+
+/// Izgaranın yatay kaydırması. Her öğe bir gün; bırakınca gün sınırına
+/// (3 gün ve gün görünümü) ya da pazartesiye (hafta) oturur.
+class _GunFizigi extends ScrollPhysics {
+  const _GunFizigi({required this.n, required this.adim, super.parent});
+  final int n; // ekranda görünen gün
+  final int adim; // bir kaydırmada en az kaç gün
+
+  @override
+  _GunFizigi applyTo(ScrollPhysics? ancestor) =>
+      _GunFizigi(n: n, adim: adim, parent: buildParent(ancestor));
+
+  @override
+  Simulation? createBallisticSimulation(ScrollMetrics p, double hiz) {
+    if ((hiz <= 0 && p.pixels <= p.minScrollExtent) ||
+        (hiz >= 0 && p.pixels >= p.maxScrollExtent)) {
+      return super.createBallisticSimulation(p, hiz);
+    }
+    final t = toleranceFor(p);
+    final oge = p.viewportDimension / n;
+    var no = (p.pixels / oge - _taban) / adim;
+    if (hiz < -t.velocity) {
+      no -= 0.5;
+    } else if (hiz > t.velocity) {
+      no += 0.5;
+    }
+    final hedef = (no.roundToDouble() * adim + _taban) * oge;
+    if ((hedef - p.pixels).abs() < t.distance) return null;
+    return ScrollSpringSimulation(spring, p.pixels, hedef, hiz, tolerance: t);
+  }
+
+  @override
+  bool get allowImplicitScrolling => false;
+}
+
+class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi>
+    with SingleTickerProviderStateMixin {
+  /// 0. öğenin (_taban) günü: haftada pazartesi, diğerlerinde odak günü.
+  late final String _capa = _n == 7 ? haftaBasi(widget.odak) : widget.odak;
+  late final _yatay = PageController(
+    initialPage: _taban,
+    viewportFraction: 1 / _n,
+  );
+  late final _baslik = PageController(
+    initialPage: _taban,
+    viewportFraction: 1 / _n,
+  );
   final _dikey = ScrollController();
   final _dikeyAnahtar = GlobalKey();
+  final _yatayAnahtar = GlobalKey();
+
+  /// Ekranın en solundaki günün öğe numarası.
   int _aktif = _taban;
   late double _h = widget.saatYuksekligi;
 
   /// Uzun basılıp sürüklenirken soluk gösterilen görevin kimliği.
   final _seciliId = ValueNotifier<String?>(null);
+
+  /// Sürüklenen bloğun parmağı izleyen yeri (sürükleme yoksa boş).
+  final _canli = ValueNotifier<_Canli?>(null);
+
+  /// Sürüklemenin başladığı gün sütunu: sayfa kaysa da kapanmasın diye.
+  final _kaynakGun = ValueNotifier<String?>(null);
+
+  // Bırakınca bloğun 15 dakikalık yerine yumuşakça oturması
+  late final _yerlesme = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 180),
+  );
+  _Canli? _yerlesBas;
+  _Canli? _yerlesSon;
 
   // İki parmakla yakınlaştırma
   final _parmaklar = <int, Offset>{};
@@ -127,32 +226,54 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi> {
   // Sürükleme
   SurukleTuru? _tur;
   Secim? _surukleIlk;
-  List<String> _surukleGunler = const [];
   double _surukleW = 1;
+  double _surukleSayfa = _taban.toDouble();
   Offset _isaretci = Offset.zero;
   double _kaydirmaFarki = 0;
   Timer? _kenarZamanlayici;
   double _kenarHiz = 0;
+  Timer? _yanZamanlayici;
+  int _yanYon = 0;
 
   int get _n => widget.gunSayisi;
 
-  String _sayfaCapasi(String gun) => _n == 7 ? haftaBasi(gun) : gun;
-  String sayfaBasi(int i) => gunEkle(_capa, (i - _taban) * _n);
-  List<String> sayfaGunleri(int i) {
-    final b = sayfaBasi(i);
-    return [for (var k = 0; k < _n; k++) gunEkle(b, k)];
+  /// Bir kaydırmada kaç gün: hafta bütün olarak, diğerleri gün gün.
+  int get _adim => _n == 7 ? 7 : 1;
+
+  /// i. öğenin günü (her öğe bir gün).
+  String gunu(int i) => gunEkle(_capa, i - _taban);
+  double _konum(String gun) => gunFarki(_capa, gun).toDouble();
+
+  /// i. öğeden başlayarak ekranda görünen günler.
+  List<String> sayfaGunleri(int i) => [
+    for (var k = 0; k < _n; k++) gunu(i + k),
+  ];
+
+  /// Günü gösteren ilk öğe: haftada o haftanın pazartesisi.
+  int _sayfaNo(String gun) {
+    final i = _taban + gunFarki(_capa, gun);
+    return _n == 7 ? i - (haftaGunu(gun) - 1) : i;
   }
 
-  int _sayfaNo(String gun) {
-    final f = gunFarki(_capa, gun);
-    return _taban + (f >= 0 ? f ~/ _n : -((-f + _n - 1) ~/ _n));
-  }
+  /// Yatay kaydırmanın şu anki yeri (öğe cinsinden, ondalıklı).
+  double get _sayfa => _yatay.hasClients && _yatay.position.haveDimensions
+      ? _yatay.page!
+      : _aktif.toDouble();
 
   @override
   void initState() {
     super.initState();
-    _yatay.addListener(_basligiEsitle);
+    _yatay.addListener(_yatayKaydi);
     widget.secim.addListener(_secimDegisti);
+    _yerlesme
+      ..addListener(_yerlesmeAdimi)
+      ..addStatusListener((d) {
+        if (d == AnimationStatus.completed) {
+          _yerlesBas = null;
+          _yerlesSon = null;
+          if (_tur == null) _canli.value = null;
+        }
+      });
     WidgetsBinding.instance.addPostFrameCallback((_) => _ilkKaydirma());
   }
 
@@ -161,6 +282,16 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi> {
   void _secimDegisti() {
     final s = widget.secim.value;
     if (s == null || s.taslak) _seciliId.value = null;
+    if (s == null && _tur == null) {
+      _yerlesme.stop();
+      _canli.value = null;
+    }
+  }
+
+  void _yatayKaydi() {
+    _basligiEsitle();
+    // Sürüklerken sayfa kenarda kaydıysa blok parmağın altında kalsın.
+    if (_tur == SurukleTuru.tasi) _hesapla();
   }
 
   void _basligiEsitle() {
@@ -202,7 +333,7 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi> {
         !sayfaGunleri(_aktif).contains(widget.odak) &&
         _yatay.hasClients) {
       final hedef = _sayfaNo(widget.odak);
-      if ((hedef - _aktif).abs() == 1) {
+      if ((hedef - _aktif).abs() <= _n) {
         _yatay.animateToPage(
           hedef,
           duration: const Duration(milliseconds: 300),
@@ -217,19 +348,28 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi> {
   @override
   void dispose() {
     _kenarZamanlayici?.cancel();
+    _yanZamanlayici?.cancel();
     widget.secim.removeListener(_secimDegisti);
+    _yerlesme.dispose();
     _yatay.dispose();
     _baslik.dispose();
     _dikey.dispose();
     _seciliId.dispose();
+    _canli.dispose();
+    _kaynakGun.dispose();
     super.dispose();
   }
 
   void _sayfaDegisti(int i) {
+    // Haftada sadece pazartesiye oturunca sayılır, aradaki günler değil.
+    if (_n == 7 && (i - _taban) % 7 != 0) return;
+    if (i == _aktif) return;
     _aktif = i;
     final gunler = sayfaGunleri(i);
     final s = widget.secim.value;
-    if (s != null && !s.taslak) _secimiBirak();
+    if (_tur == null && s != null && !s.taslak && !gunler.contains(s.gun)) {
+      _secimiBirak();
+    }
     if (!gunler.contains(widget.odak)) {
       // Haftada aynı gün seçili kalsın (Pazartesi → Pazartesi).
       final odak = _n == 7
@@ -266,7 +406,22 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi> {
         ? Secim(gun: gun, bas: bas, sure: 60)
         : s.kopya(gun: gun, bas: bas.clamp(0, 1440 - s.sure));
     HapticFeedback.selectionClick();
-    widget.secim.value = yeni;
+    if (s != null) {
+      // Taslak yeni yerine kayarak gider.
+      _yerlesBas =
+          _canli.value ??
+          _Canli(_konum(s.gun), s.bas.toDouble(), s.sure.toDouble());
+      _yerlesSon = _Canli(
+        _konum(yeni.gun),
+        yeni.bas.toDouble(),
+        yeni.sure.toDouble(),
+      );
+      _canli.value = _yerlesBas;
+      widget.secim.value = yeni;
+      _yerlesme.forward(from: 0);
+    } else {
+      widget.secim.value = yeni;
+    }
     _gorunurYap(yeni);
   }
 
@@ -303,21 +458,28 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi> {
 
   // ----------------------------------------------------------- Sürükleme
 
+  /// Sürükleme başlar. [kaynak]: hareket bir gün sütununun içinden
+  /// başladıysa o gün (sayfa kayarken sütun kapanmasın).
   void surukleBasla(
     Secim s,
     SurukleTuru tur,
-    List<String> gunler,
     double w, {
     bool titres = false,
+    String? kaynak,
   }) {
     if (titres) HapticFeedback.mediumImpact();
+    _yerlesme.stop();
+    _yerlesBas = null;
+    _yerlesSon = null;
     _tur = tur;
     _surukleIlk = s;
-    _surukleGunler = gunler;
     _surukleW = w;
+    _surukleSayfa = _sayfa;
     _isaretci = Offset.zero;
     _kaydirmaFarki = 0;
+    _kaynakGun.value = kaynak;
     widget.secim.value = s;
+    _canli.value = _Canli(_konum(s.gun), s.bas.toDouble(), s.sure.toDouble());
     if (!s.taslak) _seciliId.value = s.gorev!.id;
   }
 
@@ -333,46 +495,76 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi> {
   void surukleEkle(Offset fark, Offset global) =>
       surukleGuncelle(_isaretci + fark, global);
 
+  /// Parmağın yerinden bloğun canlı yerini ve 15 dakikaya yuvarlanmış
+  /// yerini hesaplar. Yuvarlanan yer değişince hafif titreşim.
   void _hesapla() {
-    final ilk = _surukleIlk!;
+    final ilk = _surukleIlk;
+    final tur = _tur;
+    if (ilk == null || tur == null) return;
     final dyDk = (_isaretci.dy + _kaydirmaFarki) / _h * 60;
-    final onceki = widget.secim.value;
-    Secim yeni;
-    switch (_tur!) {
+    final ilkGun = _konum(ilk.gun);
+    final Secim yeni;
+    final _Canli canli;
+    switch (tur) {
       case SurukleTuru.tasi:
+        final hamBas = (ilk.bas + dyDk).clamp(0.0, 1440.0 - ilk.sure);
         final bas = yuvarla(ilk.bas + dyDk).clamp(0, 1440 - ilk.sure);
-        final i0 = _surukleGunler.indexOf(ilk.gun);
-        final i = (i0 + (_isaretci.dx / _surukleW).round()).clamp(
-          0,
-          _surukleGunler.length - 1,
-        );
-        yeni = ilk.kopya(bas: bas, gun: _surukleGunler[i]);
+        // Görünen günlerin dışına çıkmaz; kenarda bekleyince sayfa kayar.
+        final sayfa = _sayfa;
+        final enAz = sayfa - _taban;
+        final enCok = enAz + _n - 1;
+        final hamGun =
+            (ilkGun + _isaretci.dx / _surukleW + sayfa - _surukleSayfa).clamp(
+              enAz,
+              enCok,
+            );
+        final gun = hamGun.round().clamp(enAz.ceil(), enCok.floor());
+        yeni = ilk.kopya(bas: bas, gun: gunEkle(_capa, gun));
+        canli = _Canli(hamGun, hamBas, ilk.sure.toDouble());
       case SurukleTuru.altKenar:
+        final hamSon = (ilk.bas + ilk.sure + dyDk).clamp(
+          ilk.bas + 15.0,
+          1440.0,
+        );
         final son = yuvarla(ilk.bas + ilk.sure + dyDk)
             .clamp(ilk.bas + 15, 1440);
         yeni = ilk.kopya(sure: son - ilk.bas);
+        canli = _Canli(ilkGun, ilk.bas.toDouble(), hamSon - ilk.bas);
       case SurukleTuru.ustKenar:
         final son = ilk.bas + ilk.sure;
+        final hamBas = (ilk.bas + dyDk).clamp(0.0, son - 15.0);
         final bas = yuvarla(ilk.bas + dyDk).clamp(0, son - 15);
         yeni = ilk.kopya(bas: bas, sure: son - bas);
+        canli = _Canli(ilkGun, hamBas, son - hamBas);
       case SurukleTuru.olustur:
         final capa = ilk.bas;
+        final ham = (capa + dyDk).clamp(0.0, 1440.0);
         final simdi = yuvarla(capa + dyDk);
         yeni = simdi >= capa
             ? ilk.kopya(sure: math.max(15, simdi - capa))
             : ilk.kopya(bas: simdi, sure: capa - simdi);
+        if (ham > capa - 7.5) {
+          canli = _Canli(ilkGun, capa.toDouble(), math.max(15.0, ham - capa));
+        } else {
+          final ust = math.min(ham, capa - 15.0);
+          canli = _Canli(ilkGun, ust, capa - ust);
+        }
     }
-    if (onceki != null &&
-        (onceki.bas != yeni.bas ||
-            onceki.sure != yeni.sure ||
-            onceki.gun != yeni.gun)) {
-      HapticFeedback.selectionClick();
+    _canli.value = canli;
+    final onceki = widget.secim.value;
+    if (onceki == null ||
+        onceki.bas != yeni.bas ||
+        onceki.sure != yeni.sure ||
+        onceki.gun != yeni.gun) {
+      if (onceki != null) HapticFeedback.selectionClick();
+      widget.secim.value = yeni;
     }
-    widget.secim.value = yeni;
   }
 
-  /// Parmak ekranın üst ya da alt kenarına gelince ızgara kendiliğinden kayar.
+  /// Parmak ekranın üst ya da alt kenarına gelince ızgara kendiliğinden
+  /// kayar; taşırken sol ya da sağ kenarda bekleyince sayfa değişir.
   void _kenarKontrol(Offset global) {
+    _yanKontrol(global);
     final kutu = _dikeyAnahtar.currentContext?.findRenderObject() as RenderBox?;
     if (kutu == null || !_dikey.hasClients) return;
     final ust = kutu.localToGlobal(Offset.zero).dy;
@@ -403,15 +595,73 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi> {
     });
   }
 
+  void _yanKontrol(Offset global) {
+    final kutu = _yatayAnahtar.currentContext?.findRenderObject() as RenderBox?;
+    var yon = 0;
+    if (_tur == SurukleTuru.tasi && kutu != null) {
+      final sol = kutu.localToGlobal(Offset.zero).dx;
+      final sag = sol + kutu.size.width;
+      yon = global.dx < sol + 24
+          ? -1
+          : global.dx > sag - 24
+          ? 1
+          : 0;
+    }
+    if (yon == _yanYon) return;
+    _yanYon = yon;
+    _yanZamanlayici?.cancel();
+    _yanZamanlayici = yon == 0
+        ? null
+        : Timer.periodic(const Duration(milliseconds: 700), (_) {
+            if (_tur != SurukleTuru.tasi || !_yatay.hasClients) return;
+            HapticFeedback.selectionClick();
+            _yatay.animateToPage(
+              _aktif + _yanYon * _adim,
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+            );
+          });
+  }
+
+  /// Bırakınca blok, canlı yerinden 15 dakikalık yerine kayar.
+  void _yerles() {
+    final c = _canli.value;
+    final s = widget.secim.value;
+    if (c == null || s == null) {
+      _canli.value = null;
+      return;
+    }
+    _yerlesBas = c;
+    _yerlesSon = _Canli(_konum(s.gun), s.bas.toDouble(), s.sure.toDouble());
+    _yerlesme.forward(from: 0);
+  }
+
+  void _yerlesmeAdimi() {
+    final a = _yerlesBas;
+    final b = _yerlesSon;
+    if (a == null || b == null || _tur != null) return;
+    _canli.value = _Canli.ara(
+      a,
+      b,
+      Curves.easeOutCubic.transform(_yerlesme.value),
+    );
+  }
+
   Future<void> surukleBitir() async {
     _kenarZamanlayici?.cancel();
     _kenarZamanlayici = null;
+    _yanZamanlayici?.cancel();
+    _yanZamanlayici = null;
+    _yanYon = 0;
     final tur = _tur;
     final ilk = _surukleIlk;
     _tur = null;
     _surukleIlk = null;
+    _kaynakGun.value = null;
+    if (tur == null) return;
+    _yerles();
     final s = widget.secim.value;
-    if (tur == null || ilk == null || s == null || s.taslak) return;
+    if (ilk == null || s == null || s.taslak) return;
     final g = s.gorev!;
     if (s.gun == ilk.gun && s.bas == ilk.bas && s.sure == ilk.sure) return;
     final sure = (s.sure == ilk.sure && g.sureDk == null) ? null : s.sure;
@@ -509,19 +759,17 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi> {
   @override
   Widget build(BuildContext context) {
     final aktifGunler = sayfaGunleri(_aktif);
-    final aktifGorevler =
-        ref
-            .watch(
-              aralikGorevleriProvider((aktifGunler.first, aktifGunler.last)),
-            )
-            .value ??
-        const <Gorev>[];
     var enCokTumGun = 0;
     for (final g in aktifGunler) {
-      final n = aktifGorevler
-          .where((x) => x.tarih == g && x.saatDk == null)
-          .length;
+      final n = gununGorevleri(ref, g).where((x) => x.saatDk == null).length;
       if (n > enCokTumGun) enCokTumGun = n;
+    }
+    // Yan haftaların görevleri önceden okunsun: kaydırınca boş görünmesin.
+    for (final g in [
+      gunEkle(aktifGunler.first, -_adim),
+      gunEkle(aktifGunler.last, _adim),
+    ]) {
+      ref.listen(aralikGorevleriProvider(haftaAraligi(g)), (_, _) {});
     }
     final tumGunSatir = math.min(enCokTumGun, 2);
     final gunEtiketi = _n == 1 ? 0.0 : 56.0;
@@ -560,11 +808,11 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi> {
                       Expanded(
                         child: PageView.builder(
                           controller: _baslik,
+                          padEnds: false,
                           physics: const NeverScrollableScrollPhysics(),
-                          itemBuilder: (_, i) => _BaslikSayfasi(
-                            gunler: sayfaGunleri(i),
+                          itemBuilder: (_, i) => _BaslikOgesi(
+                            gun: gunu(i),
                             bugun: widget.bugun,
-                            odak: widget.odak,
                             gunEtiketi: gunEtiketi > 0,
                             gunAc: widget.gunAc,
                           ),
@@ -606,17 +854,24 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi> {
                       ),
                     ),
                     Expanded(
-                      child: PageView.builder(
-                        controller: _yatay,
-                        physics: _ilkMesafe != null
-                            ? const NeverScrollableScrollPhysics()
-                            : null,
-                        onPageChanged: _sayfaDegisti,
-                        itemBuilder: (_, i) => _IzgaraSayfasi(
-                          ana: this,
-                          gunler: sayfaGunleri(i),
-                          h: _h,
-                        ),
+                      child: Stack(
+                        key: _yatayAnahtar,
+                        children: [
+                          PageView.builder(
+                            controller: _yatay,
+                            padEnds: false,
+                            pageSnapping: false,
+                            physics: _ilkMesafe != null
+                                ? const NeverScrollableScrollPhysics()
+                                : _GunFizigi(n: _n, adim: _adim),
+                            onPageChanged: _sayfaDegisti,
+                            itemBuilder: (_, i) =>
+                                _GunSutunu(ana: this, gun: gunu(i), h: _h),
+                          ),
+                          // Seçili blok sayfaların üstünde durur: günler
+                          // arasında taşınırken bir sütuna takılmaz.
+                          Positioned.fill(child: _SecimKatmani(ana: this)),
+                        ],
                       ),
                     ),
                   ],
@@ -630,45 +885,27 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi> {
   }
 }
 
-/// Üst kısım: gün adları ve tüm gün (saatsiz) görevler.
-class _BaslikSayfasi extends ConsumerWidget {
-  const _BaslikSayfasi({
-    required this.gunler,
+/// Üst kısımda bir gün: gün adı ve tüm gün (saatsiz) görevler.
+class _BaslikOgesi extends ConsumerWidget {
+  const _BaslikOgesi({
+    required this.gun,
     required this.bugun,
-    required this.odak,
     required this.gunEtiketi,
     required this.gunAc,
   });
-  final List<String> gunler;
+  final String gun;
   final String bugun;
-  final String odak;
   final bool gunEtiketi;
   final ValueChanged<String> gunAc;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final gorevler =
-        ref.watch(aralikGorevleriProvider((gunler.first, gunler.last))).value ??
-        const <Gorev>[];
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final g in gunler)
-          Expanded(
-            child: _BaslikGunu(
-              gun: g,
-              bugun: g == bugun,
-              gunEtiketi: gunEtiketi,
-              gorevler: [
-                for (final x in gorevler)
-                  if (x.tarih == g) x,
-              ],
-              gunAc: gunAc,
-            ),
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) => _BaslikGunu(
+    gun: gun,
+    bugun: gun == bugun,
+    gunEtiketi: gunEtiketi,
+    gorevler: gununGorevleri(ref, gun),
+    gunAc: gunAc,
+  );
 }
 
 class _BaslikGunu extends StatelessWidget {
@@ -706,6 +943,7 @@ class _BaslikGunu extends StatelessWidget {
       children: [
         if (gunEtiketi)
           Semantics(
+            container: true,
             button: true,
             label: '${tarihYaz(gun, gunAdi: true)} gününü aç',
             excludeSemantics: true,
@@ -784,6 +1022,7 @@ class _TumGunCipi extends StatelessWidget {
   Widget build(BuildContext context) {
     final renk = gorevRengi(renk: gorev.renk, ders: gorev.ders);
     return Semantics(
+      container: true,
       button: true,
       label: '${gorev.baslik}, tüm gün${gorev.yapildi ? ', tamamlandı' : ''}',
       excludeSemantics: true,
@@ -820,97 +1059,134 @@ class _TumGunCipi extends StatelessWidget {
   }
 }
 
-/// Izgaranın bir sayfası (1, 3 ya da 7 gün).
-class _IzgaraSayfasi extends ConsumerWidget {
-  const _IzgaraSayfasi({
-    required this.ana,
-    required this.gunler,
-    required this.h,
-  });
+/// Izgarada bir gün sütunu: saat çizgileri, görevler, şimdiki zaman.
+class _GunSutunu extends ConsumerStatefulWidget {
+  const _GunSutunu({required this.ana, required this.gun, required this.h});
   final SaatIzgarasiDurumu ana;
-  final List<String> gunler;
+  final String gun;
   final double h;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final gorevler =
-        ref.watch(aralikGorevleriProvider((gunler.first, gunler.last))).value ??
-        const <Gorev>[];
-    final bugunIndeks = gunler.indexOf(ana.widget.bugun);
+  ConsumerState<_GunSutunu> createState() => _GunSutunuState();
+}
+
+class _GunSutunuState extends ConsumerState<_GunSutunu>
+    with AutomaticKeepAliveClientMixin {
+  SaatIzgarasiDurumu get ana => widget.ana;
+
+  // Sürükleme bu sütundan başladıysa sayfa kayınca da açık kalır; yoksa
+  // parmağı izleyen hareket yarıda kesilirdi.
+  @override
+  bool get wantKeepAlive => ana._kaynakGun.value == widget.gun;
+
+  @override
+  void initState() {
+    super.initState();
+    ana._kaynakGun.addListener(updateKeepAlive);
+  }
+
+  @override
+  void dispose() {
+    ana._kaynakGun.removeListener(updateKeepAlive);
+    super.dispose();
+  }
+
+  int _dakika(double y) =>
+      (((y - _ust) / widget.h * 60) ~/ 15 * 15).clamp(0, 1440 - 15);
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final gun = widget.gun;
+    final h = widget.h;
+    final gorevler = gununGorevleri(ref, gun);
+    final bugun = gun == ana.widget.bugun;
     return LayoutBuilder(
       builder: (context, k) {
-        final w = k.maxWidth / gunler.length;
-        final bloklar = <(Gorev, Rect)>[];
-        for (var i = 0; i < gunler.length; i++) {
-          final gununkiler = [
-            for (final g in gorevler)
-              if (g.tarih == gunler[i] && g.saatDk != null) g,
-          ];
-          final yer = bloklariYerlestir([
-            for (final g in gununkiler)
-              Blok(g.id, g.saatDk!, gorunenSon(g.saatDk!, g.sureDk)),
-          ]);
-          for (final g in gununkiler) {
-            final y = yer[g.id]!;
-            final sutunW = w / y.sutunSayisi;
-            final ust = _ust + g.saatDk! / 60 * h;
-            final yuk = (gorunenSon(g.saatDk!, g.sureDk) - g.saatDk!) / 60 * h;
-            bloklar.add((
-              g,
-              Rect.fromLTWH(
-                i * w + y.sutun * sutunW,
-                ust,
-                sutunW - 2,
-                math.max(yuk - 2, 14),
-              ),
-            ));
-          }
-        }
+        final w = k.maxWidth;
+        final saatli = [
+          for (final g in gorevler)
+            if (g.saatDk != null) g,
+        ];
+        final yer = bloklariYerlestir([
+          for (final g in saatli)
+            Blok(g.id, g.saatDk!, gorunenSon(g.saatDk!, g.sureDk)),
+        ]);
+        final bloklar = <(Gorev, Rect)>[
+          for (final g in saatli)
+            () {
+              final y = yer[g.id]!;
+              final sutunW = w / y.sutunSayisi;
+              final ust = _ust + g.saatDk! / 60 * h;
+              final yuk =
+                  (gorunenSon(g.saatDk!, g.sureDk) - g.saatDk!) / 60 * h;
+              return (
+                g,
+                Rect.fromLTWH(
+                  y.sutun * sutunW,
+                  ust,
+                  sutunW - 2,
+                  math.max(yuk - 2, 14),
+                ),
+              );
+            }(),
+        ];
         return Stack(
           children: [
             Positioned.fill(
-              child: GestureDetector(
+              child: RawGestureDetector(
                 behavior: HitTestBehavior.opaque,
                 // Ekran okuyucu dokunuşu konum taşımaz; görev "Görev ekle"
                 // düğmesiyle eklenir. Böylece web'de dokunuş yeri doğru kalır.
                 excludeFromSemantics: true,
-                onTapUp: (d) => ana.bosDokun(
-                  gunler[(d.localPosition.dx / w).floor().clamp(
-                    0,
-                    gunler.length - 1,
-                  )],
-                  d.localPosition.dy - _ust,
-                ),
-                onLongPressStart: (d) {
-                  final gun =
-                      gunler[(d.localPosition.dx / w).floor().clamp(
-                        0,
-                        gunler.length - 1,
-                      )];
-                  final dk = (((d.localPosition.dy - _ust) / h * 60) ~/ 15 * 15)
-                      .clamp(0, 1440 - 15);
-                  ana.surukleBasla(
-                    Secim(gun: gun, bas: dk, sure: 15),
-                    SurukleTuru.olustur,
-                    gunler,
-                    w,
-                    titres: true,
-                  );
-                },
-                onLongPressMoveUpdate: (d) =>
-                    ana.surukleGuncelle(d.offsetFromOrigin, d.globalPosition),
-                onLongPressEnd: (_) {
-                  ana.surukleBitir();
-                  final s = ana.widget.secim.value;
-                  if (s != null) ana._gorunurYap(s);
+                gestures: {
+                  TapGestureRecognizer:
+                      GestureRecognizerFactoryWithHandlers<
+                        TapGestureRecognizer
+                      >(
+                        TapGestureRecognizer.new,
+                        (r) =>
+                            r.onTapUp = (d) =>
+                                ana.bosDokun(gun, d.localPosition.dy - _ust),
+                      ),
+                  LongPressGestureRecognizer:
+                      GestureRecognizerFactoryWithHandlers<
+                        LongPressGestureRecognizer
+                      >(
+                        () => LongPressGestureRecognizer(duration: _uzunBasma),
+                        (r) => r
+                          ..onLongPressStart = (d) {
+                            ana.surukleBasla(
+                              Secim(
+                                gun: gun,
+                                bas: _dakika(d.localPosition.dy),
+                                sure: 15,
+                              ),
+                              SurukleTuru.olustur,
+                              w,
+                              titres: true,
+                              kaynak: gun,
+                            );
+                          }
+                          ..onLongPressMoveUpdate = (d) {
+                            ana.surukleGuncelle(
+                              d.offsetFromOrigin,
+                              d.globalPosition,
+                            );
+                          }
+                          ..onLongPressEnd = (_) {
+                            ana.surukleBitir();
+                            final s = ana.widget.secim.value;
+                            if (s != null) ana._gorunurYap(s);
+                          },
+                      ),
                 },
                 child: RepaintBoundary(
                   child: CustomPaint(
                     painter: _IzgaraBoyasi(
                       h: h,
-                      gunSayisi: gunler.length,
                       cizgi: context.renk.outline,
-                      bugunSutunu: bugunIndeks,
+                      bugun: bugun && ana._n > 1,
                       bugunZemin: context.renk.primary.withValues(alpha: 0.04),
                     ),
                   ),
@@ -929,7 +1205,6 @@ class _IzgaraSayfasi extends ConsumerWidget {
                         child: _GorevBlogu(
                           gorev: g,
                           ana: ana,
-                          gunler: gunler,
                           w: w,
                           soluk: seciliId == g.id,
                         ),
@@ -938,33 +1213,12 @@ class _IzgaraSayfasi extends ConsumerWidget {
                 ),
               ),
             ),
-            if (bugunIndeks >= 0)
+            if (bugun)
               Positioned.fill(
                 child: IgnorePointer(
-                  child: _SimdiCizgisi(h: h, sutun: bugunIndeks, w: w),
+                  child: _SimdiCizgisi(h: h, sutun: 0, w: w),
                 ),
               ),
-            Positioned.fill(
-              child: ValueListenableBuilder<Secim?>(
-                valueListenable: ana.widget.secim,
-                builder: (_, s, _) {
-                  if (s == null || !gunler.contains(s.gun)) {
-                    return const SizedBox.shrink();
-                  }
-                  return Stack(
-                    children: [
-                      _SeciliBlok(
-                        secim: s,
-                        ana: ana,
-                        gunler: gunler,
-                        w: w,
-                        h: h,
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
           ],
         );
       },
@@ -972,18 +1226,16 @@ class _IzgaraSayfasi extends ConsumerWidget {
   }
 }
 
-/// Izgaradaki görev bloğu.
+/// Izgaradaki görev bloğu: dokununca ayrıntı, basılı tutunca taşınır.
 class _GorevBlogu extends StatelessWidget {
   const _GorevBlogu({
     required this.gorev,
     required this.ana,
-    required this.gunler,
     required this.w,
     required this.soluk,
   });
   final Gorev gorev;
   final SaatIzgarasiDurumu ana;
-  final List<String> gunler;
   final double w;
   final bool soluk;
 
@@ -992,25 +1244,44 @@ class _GorevBlogu extends StatelessWidget {
     final g = gorev;
     final renk = gorevRengi(renk: g.renk, ders: g.ders);
     return Semantics(
+      container: true,
       button: true,
       label:
           '${g.baslik}, ${saatAraligi(g.saatDk!, g.sureDk)}'
           '${g.yapildi ? ', tamamlandı' : ''}',
       hint: 'Taşımak için basılı tut',
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: () => ana.gorevDokun(g),
-        onLongPressStart: (_) => ana.surukleBasla(
-          Secim.gorevden(g),
-          SurukleTuru.tasi,
-          gunler,
-          w,
-          titres: true,
-        ),
-        onLongPressMoveUpdate: (d) =>
-            ana.surukleGuncelle(d.offsetFromOrigin, d.globalPosition),
-        onLongPressEnd: (_) => ana.surukleBitir(),
-        child: Opacity(
+      onTap: () => ana.gorevDokun(g),
+      child: RawGestureDetector(
+        gestures: {
+          TapGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                TapGestureRecognizer.new,
+                (r) => r.onTap = () => ana.gorevDokun(g),
+              ),
+          LongPressGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+                () => LongPressGestureRecognizer(duration: _uzunBasma),
+                (r) => r
+                  ..onLongPressStart = (_) {
+                    ana.surukleBasla(
+                      Secim.gorevden(g),
+                      SurukleTuru.tasi,
+                      w,
+                      titres: true,
+                      kaynak: g.tarih,
+                    );
+                  }
+                  ..onLongPressMoveUpdate = (d) {
+                    ana.surukleGuncelle(d.offsetFromOrigin, d.globalPosition);
+                  }
+                  ..onLongPressEnd = (_) {
+                    ana.surukleBitir();
+                  },
+              ),
+        },
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 120),
           opacity: soluk ? 0.3 : 1,
           child: _BlokGorunumu(
             baslik: g.baslik,
@@ -1108,44 +1379,98 @@ class _BlokGorunumu extends StatelessWidget {
   }
 }
 
+/// Seçili bloğun katmanı: sayfaların üstünde, yatay kaydırmayla birlikte
+/// kayar. Sürüklerken blok parmağı izler, bırakınca yerine oturur.
+class _SecimKatmani extends StatelessWidget {
+  const _SecimKatmani({required this.ana});
+  final SaatIzgarasiDurumu ana;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, k) {
+      final w = k.maxWidth / ana._n;
+      return ListenableBuilder(
+        listenable: Listenable.merge([
+          ana._yatay,
+          ana.widget.secim,
+          ana._canli,
+        ]),
+        builder: (context, _) {
+          final s = ana.widget.secim.value;
+          if (s == null) return const SizedBox.shrink();
+          final c =
+              ana._canli.value ??
+              _Canli(ana._konum(s.gun), s.bas.toDouble(), s.sure.toDouble());
+          final x = (_taban + c.gun - ana._sayfa) * w;
+          if (x <= -w || x >= k.maxWidth) return const SizedBox.shrink();
+          return _SeciliBlok(
+            secim: s,
+            ana: ana,
+            x: x,
+            ust: _ust + c.bas / 60 * ana._h,
+            yuk: math.max(c.sure / 60 * ana._h - 2, 14.0),
+            w: w,
+          );
+        },
+      );
+    },
+  );
+}
+
 /// Seçili blok (taslak ya da taşınan görev): gövdesi sürüklenir, üst ve alt
 /// tutamaçlarla süre değişir.
 class _SeciliBlok extends StatelessWidget {
   const _SeciliBlok({
     required this.secim,
     required this.ana,
-    required this.gunler,
+    required this.x,
+    required this.ust,
+    required this.yuk,
     required this.w,
-    required this.h,
   });
   final Secim secim;
   final SaatIzgarasiDurumu ana;
-  final List<String> gunler;
+  final double x;
+  final double ust;
+  final double yuk;
   final double w;
-  final double h;
 
   @override
   Widget build(BuildContext context) {
     final s = secim;
-    final i = gunler.indexOf(s.gun);
-    final ust = _ust + s.bas / 60 * h;
-    final yuk = math.max(s.sure / 60 * h - 2, 14.0);
     final zemin = context.renk.surface;
 
     Widget tutamac(SurukleTuru tur, {required bool ustte}) => Positioned(
-      left: i * w + w / 2 - 22,
+      left: x + w / 2 - 22,
       top: ustte ? ust - 22 : ust + yuk - 22,
       width: 44,
       height: 44,
       child: Semantics(
+        container: true,
         label: ustte ? 'Başlangıcı değiştir' : 'Bitişi değiştir',
-        child: GestureDetector(
+        child: RawGestureDetector(
           behavior: HitTestBehavior.opaque,
-          onVerticalDragStart: (_) => ana.surukleBasla(s, tur, gunler, w),
-          onVerticalDragUpdate: (d) =>
-              ana.surukleEkle(d.delta, d.globalPosition),
-          onVerticalDragEnd: (_) => ana.surukleBitir(),
-          onVerticalDragCancel: ana.surukleBitir,
+          gestures: {
+            VerticalDragGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<
+                  VerticalDragGestureRecognizer
+                >(
+                  VerticalDragGestureRecognizer.new,
+                  (r) => r
+                    ..gestureSettings = _kisaKayma
+                    ..dragStartBehavior = DragStartBehavior.down
+                    ..onStart = (_) {
+                      ana.surukleBasla(s, tur, w);
+                    }
+                    ..onUpdate = (d) {
+                      ana.surukleEkle(d.delta, d.globalPosition);
+                    }
+                    ..onEnd = (_) {
+                      ana.surukleBitir();
+                    }
+                    ..onCancel = ana.surukleBitir,
+                ),
+          },
           child: Center(
             child: Container(
               width: 14,
@@ -1165,16 +1490,37 @@ class _SeciliBlok extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Positioned(
-          left: i * w,
+          left: x,
           top: ust,
           width: w - 2,
           height: yuk,
-          child: GestureDetector(
-            onTap: s.taslak ? null : () => ana.gorevDokun(s.gorev!),
-            onPanStart: (_) => ana.surukleBasla(s, SurukleTuru.tasi, gunler, w),
-            onPanUpdate: (d) => ana.surukleEkle(d.delta, d.globalPosition),
-            onPanEnd: (_) => ana.surukleBitir(),
-            onPanCancel: ana.surukleBitir,
+          child: RawGestureDetector(
+            gestures: {
+              TapGestureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                    TapGestureRecognizer.new,
+                    (r) => r.onTap = s.taslak
+                        ? null
+                        : () => ana.gorevDokun(s.gorev!),
+                  ),
+              PanGestureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<PanGestureRecognizer>(
+                    PanGestureRecognizer.new,
+                    (r) => r
+                      ..gestureSettings = _kisaKayma
+                      ..dragStartBehavior = DragStartBehavior.down
+                      ..onStart = (_) {
+                        ana.surukleBasla(s, SurukleTuru.tasi, w);
+                      }
+                      ..onUpdate = (d) {
+                        ana.surukleEkle(d.delta, d.globalPosition);
+                      }
+                      ..onEnd = (_) {
+                        ana.surukleBitir();
+                      }
+                      ..onCancel = ana.surukleBitir,
+                  ),
+            },
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(6),
@@ -1271,28 +1617,23 @@ class _SimdiBoyasi extends CustomPainter {
       e.y != y || e.x != x || e.w != w || e.renk != renk;
 }
 
+/// Bir gün sütununun saat çizgileri; 3 gün ve haftada bugün hafif boyanır.
 class _IzgaraBoyasi extends CustomPainter {
   _IzgaraBoyasi({
     required this.h,
-    required this.gunSayisi,
     required this.cizgi,
-    required this.bugunSutunu,
+    required this.bugun,
     required this.bugunZemin,
   });
   final double h;
-  final int gunSayisi;
   final Color cizgi;
-  final int bugunSutunu;
+  final bool bugun;
   final Color bugunZemin;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width / gunSayisi;
-    if (bugunSutunu >= 0 && gunSayisi > 1) {
-      canvas.drawRect(
-        Rect.fromLTWH(bugunSutunu * w, 0, w, size.height),
-        Paint()..color = bugunZemin,
-      );
+    if (bugun) {
+      canvas.drawRect(Offset.zero & size, Paint()..color = bugunZemin);
     }
     final p = Paint()
       ..color = cizgi
@@ -1301,18 +1642,14 @@ class _IzgaraBoyasi extends CustomPainter {
       final y = _ust + s * h;
       canvas.drawLine(Offset(0, y), Offset(size.width, y), p);
     }
-    for (var i = 0; i <= gunSayisi - 1; i++) {
-      final x = i * w;
-      canvas.drawLine(Offset(x, _ust), Offset(x, size.height - _ust), p);
-    }
+    canvas.drawLine(const Offset(0, _ust), Offset(0, size.height - _ust), p);
   }
 
   @override
   bool shouldRepaint(_IzgaraBoyasi e) =>
       e.h != h ||
-      e.gunSayisi != gunSayisi ||
       e.cizgi != cizgi ||
-      e.bugunSutunu != bugunSutunu ||
+      e.bugun != bugun ||
       e.bugunZemin != bugunZemin;
 }
 

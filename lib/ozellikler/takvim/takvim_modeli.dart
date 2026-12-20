@@ -6,23 +6,34 @@ import '../../core/zaman.dart';
 /// Takvimin hesap kısmı: renkler, tekrar kuralları, çakışan görevlerin
 /// yerleşimi. Ekrandan bağımsız olduğu için testle denetlenir.
 
-/// Görev renkleri. Hepsi beyaz yazıyla en az 4,5:1 kontrast verir.
+/// Görev renkleri. Görevde sırası saklanır; bu yüzden yeni renk hep sona
+/// eklenir. Bir derse bağlı rengin adı dersin adıdır. Hepsi beyaz yazıyla
+/// en az 4,5:1 kontrast verir.
 const gorevRenkleri = <(String, Color)>[
-  ('Kızıl', Color(0xFFC92A2A)),
+  ('Türkçe · Edebiyat', Color(0xFFC92A2A)),
   ('Turuncu', Color(0xFFC2410C)),
   ('Hardal', Color(0xFF9A5B00)),
   ('Zeytin', Color(0xFF5C7A1F)),
-  ('Yeşil', Color(0xFF237032)),
-  ('Camgöbeği', Color(0xFF0B7285)),
-  ('Mavi', Color(0xFF1864AB)),
-  ('Çivit', Color(0xFF3B5BDB)),
-  ('Mor', Color(0xFF7048E8)),
+  ('Biyoloji', Color(0xFF237032)),
+  ('Kimya', Color(0xFF0B7285)),
+  ('Geometri', Color(0xFF1864AB)),
+  ('Matematik', Color(0xFF3B5BDB)),
+  ('Fizik', Color(0xFF7048E8)),
   ('Pembe', Color(0xFFC2255C)),
   ('Kahve', Color(0xFF8D5524)),
   ('Gri', Color(0xFF5B6070)),
+  ('Bordo', Color(0xFF8A1C2E)),
+  ('Fuşya', Color(0xFFA3238F)),
+  ('Üzüm', Color(0xFF6B2C91)),
+  ('Lacivert', Color(0xFF243B8A)),
+  ('Turkuaz', Color(0xFF0E7C66)),
+  ('Orman', Color(0xFF2F5233)),
+  ('Antrasit', Color(0xFF2E3440)),
 ];
 
 /// Ders seçilince kendiliğinden kullanılan renk (gorevRenkleri sırası).
+/// Sosyal dersler (Tarih, Coğrafya, Felsefe, Din Kültürü) kendi rengini
+/// almaz; onlarda varsayılan renk kullanılır.
 const _dersRenkSirasi = {
   'Türkçe': 0,
   'Edebiyat': 0,
@@ -31,17 +42,22 @@ const _dersRenkSirasi = {
   'Fizik': 8,
   'Kimya': 5,
   'Biyoloji': 4,
-  'Tarih': 10,
-  'Coğrafya': 3,
-  'Felsefe': 9,
-  'Felsefe Grubu': 9,
-  'Din Kültürü': 2,
 };
 
-/// Görevin renk sırası: elle seçilen, yoksa dersin rengi, yoksa çivit.
+/// Dersi olmayan ya da kendi rengi olmayan görevin rengi (gri).
+const varsayilanRenk = 11;
+
+/// Renk seçicide sıra: önce derslerin renkleri, sonra diğerleri.
+const dersRenkleri = [7, 6, 8, 5, 4, 0];
+const digerRenkler = [12, 1, 2, 3, 16, 17, 15, 14, 13, 9, 10, 18, 11];
+
+/// Dersin kendi rengi var mı? (Sosyal derslerde ve derssiz görevde yok.)
+bool dersRengiVar(String? ders) => _dersRenkSirasi.containsKey(ders);
+
+/// Görevin renk sırası: elle seçilen, yoksa dersin rengi, yoksa gri.
 int renkSirasi({int? renk, String? ders}) {
   if (renk != null && renk >= 0 && renk < gorevRenkleri.length) return renk;
-  return _dersRenkSirasi[ders] ?? 7;
+  return _dersRenkSirasi[ders] ?? varsayilanRenk;
 }
 
 Color gorevRengi({int? renk, String? ders}) =>
