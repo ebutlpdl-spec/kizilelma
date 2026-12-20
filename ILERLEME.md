@@ -194,6 +194,24 @@ Her oturumun başında bu dosyadan devam edilir.
   - Sadeleştirme (aynı gün, kullanıcı isteği "kurulumu sen yap"): elle anahtar ve zamanlayıcı adımları kaldırıldı. Edge Function bildirim anahtar çiftini ilk çalışmada kendisi üretip `push_anahtarlari` tablosuna yazar (sadece service_role okur; uygulama `push_genel_anahtar()` ile herkese açık olanı alır). Dakikalık zamanlayıcıyı uygulama, ilk "bildirimleri aç"ta `push_hazirla(sunucu adresi, anon anahtar)` ile kurar (sadece *.supabase.co adresi kabul edilir; pg_cron/pg_net yoksa bir şey yapmaz). `web/vapid.html` ve `VAPID_PUBLIC_KEY` GitHub Secret'ı kaldırıldı. Kullanıcıya kalan: schema.sql'i çalıştırmak ve Edge Function'ı panelden eklemek (Supabase hesabına erişim yok). Zamanlayıcı SQL'i taklit cron/net fonksiyonlarıyla denendi; gerçek Supabase'de denenmedi.
   - iPhone izni sadece dokunuşun hemen ardından sorar; bu yüzden izin, sunucu hazırlığından önce istenir.
 
+- 20 Aralık 2026 — Takvim akıcılığı, 3 gün kaydırma, renkler (kullanıcı isteği):
+  - Izgara yeniden kuruldu (`saat_izgarasi.dart`): her sayfa öğesi artık bir gün. 3 gün görünümünde kaydırma 1'er gün
+    ilerler (hızlı kaydırma 1 gün, yavaş sürükleme bırakıldığı yere en yakın gün); hafta görünümü pazartesi–pazar
+    sabit, bütün hafta kayar (`_GunFizigi`). Gün görünümü eskisi gibi.
+  - Sürükleme: blok parmağı piksel piksel izler, 15 dakikaya yuvarlanmış saat yazıda görünür; bırakınca 180 ms'de
+    yerine oturur. Seçili blokta ve tutamaçlarda sürükleme 6 pikselde başlar (önceden dikey kaydırma 18 pikselde
+    öne geçip bloğu değil sayfayı kaydırıyordu). Uzun basma 350 ms. Seçili blok sayfaların üstündeki katmanda
+    (`_SecimKatmani`); taşırken sol/sağ kenarda beklenirse sayfa kayar (3 gün ve günde 1 gün, haftada 1 hafta);
+    sürüklemenin başladığı sütun sayfa kaysa da kapanmaz (keep-alive), hareket yarıda kesilmez.
+  - Görevler hafta başına tek sorguyla okunur (`gununGorevleri`), yan haftalar önceden okunur.
+  - Renkler: 7 yeni renk (Bordo, Fuşya, Üzüm, Lacivert, Turkuaz, Orman, Antrasit; hepsi beyaz yazıyla ≥4,5:1).
+    Derse bağlı renklerin adı ders adı (Matematik, Geometri, Fizik, Kimya, Biyoloji, Türkçe · Edebiyat). Sosyal
+    derslerin (Tarih, Coğrafya, Felsefe, Din Kültürü) kendi rengi yok; onlar ve derssiz görevler gri. Eski renk
+    sıraları korunur (kayıtlı görevlerin rengi değişmez, yeni renkler sona eklendi). Seçicide "Ders renkleri" ve
+    "Diğer renkler" bölümleri.
+  - Karar: derssiz görevin varsayılanı maviden griye geçti; mavi artık "Matematik" adını taşıyor, karışmasın diye.
+  - Tarayıcıda dokunmatik taklidiyle denendi: 3 gün/hafta kaydırma, tutamaçla uzatma, gövdeyi günler arası taşıma,
+    kenarda sayfa kaydırma; kaydırmada kare süresi 16,7 ms (düşen kare yok).
 ### Bildirim düzeltmeleri (20 Aralık 2026)
 - Ayarlar'da iki "Bildirimler" başlığı vardı. Eski "Bildirimlere izin ver" bölümü artık sadece Android uygulamasında görünüyor; web sürümünde tek bölüm "Kapalıyken de bildirim al".
 - iPhone arka plandaki sayfanın zamanlayıcılarını dondurur; uygulamaya dönünce geç çalışıp sunucudan zaten gelmiş bildirimi ikinci kez gösteriyordu. Zamanlayıcı 45 saniyeden geç çalışırsa ve bildirim sunucuya da planlanmışsa artık gösterilmiyor (`gecKaldiMi`, test: `test/bildirim_gecikme_test.dart`). Gerçek iPhone'da denenmedi.

@@ -128,8 +128,24 @@ void main() {
   test('Renk: elle seçilen, yoksa ders rengi', () {
     expect(renkSirasi(ders: 'Fizik'), 8);
     expect(renkSirasi(renk: 2, ders: 'Fizik'), 2);
-    expect(renkSirasi(), 7);
-    expect(renkSirasi(renk: 99), 7);
+    expect(renkSirasi(), varsayilanRenk);
+    expect(renkSirasi(renk: 99), varsayilanRenk);
+    // Sosyal derslerin kendi rengi yok; renk adları ders adları.
+    for (final d in ['Tarih', 'Coğrafya', 'Felsefe', 'Din Kültürü']) {
+      expect(dersRengiVar(d), isFalse);
+      expect(renkSirasi(ders: d), varsayilanRenk);
+    }
+    for (final d in ['Matematik', 'Geometri', 'Fizik', 'Kimya', 'Biyoloji']) {
+      expect(gorevRenkleri[renkSirasi(ders: d)].$1, d);
+    }
+    expect(
+      gorevRenkleri[renkSirasi(ders: 'Edebiyat')].$1,
+      contains('Edebiyat'),
+    );
+    // Seçicide her renk bir kez görünür.
+    final sira = [...dersRenkleri, ...digerRenkler];
+    expect(sira.toSet().length, gorevRenkleri.length);
+    expect(sira.length, gorevRenkleri.length);
   });
 
   group('Tekrarlayan görevler', () {

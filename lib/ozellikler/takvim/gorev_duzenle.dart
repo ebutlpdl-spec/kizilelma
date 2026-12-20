@@ -506,7 +506,7 @@ class _GorevFormuState extends ConsumerState<_GorevFormu> {
               ),
               subtitle: Text(
                 _renk == null
-                    ? (_ders == null ? 'Varsayılan' : 'Ders rengi')
+                    ? (dersRengiVar(_ders) ? 'Ders rengi' : 'Varsayılan')
                     : gorevRenkleri[_renk!].$1,
               ),
               trailing: const Icon(Symbols.chevron_right),
@@ -541,60 +541,115 @@ class _GorevFormuState extends ConsumerState<_GorevFormu> {
 }
 
 /// Renk seçimi: -1 ders rengi (varsayılan), 0.. gorevRenkleri sırası.
-Future<int?> renkSecici(BuildContext context, {int? secili, String? ders}) =>
-    showModalBottomSheet<int>(
-      context: context,
-      useSafeArea: true,
-      builder: (c) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Renk', style: c.yazi.titleLarge),
-            const SizedBox(height: 8),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: RenkNoktasi(gorevRengi(ders: ders)),
-              title: Text(ders == null ? 'Varsayılan' : 'Ders rengi ($ders)'),
-              trailing: secili == null ? const Icon(Symbols.check) : null,
-              onTap: () => Navigator.pop(c, -1),
-            ),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                for (var i = 0; i < gorevRenkleri.length; i++)
-                  Tooltip(
-                    message: gorevRenkleri[i].$1,
-                    child: Semantics(
-                      button: true,
-                      label: gorevRenkleri[i].$1,
-                      selected: secili == i,
-                      child: InkResponse(
-                        radius: 26,
-                        onTap: () => Navigator.pop(c, i),
-                        child: SizedBox(
-                          width: 48,
-                          height: 48,
-                          child: Center(
-                            child: RenkNoktasi(
-                              gorevRenkleri[i].$2,
-                              boyut: 32,
-                              secili: secili == i,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+Future<int?> renkSecici(BuildContext context, {int? secili, String? ders}) {
+  Widget renkler(BuildContext c, List<int> sira) => Wrap(
+    spacing: 4,
+    runSpacing: 4,
+    children: [
+      for (final i in sira)
+        Tooltip(
+          message: gorevRenkleri[i].$1,
+          child: Semantics(
+            button: true,
+            label: gorevRenkleri[i].$1,
+            selected: secili == i,
+            child: InkResponse(
+              radius: 26,
+              onTap: () => Navigator.pop(c, i),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(
+                  child: RenkNoktasi(
+                    gorevRenkleri[i].$2,
+                    boyut: 32,
+                    secili: secili == i,
                   ),
-              ],
+                ),
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
+
+  Widget dersRengi(BuildContext c, int i) => Semantics(
+    button: true,
+    selected: secili == i,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => Navigator.pop(c, i),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        child: Row(
+          children: [
+            RenkNoktasi(gorevRenkleri[i].$2, boyut: 28, secili: secili == i),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                gorevRenkleri[i].$1,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
       ),
-    );
+    ),
+  );
+
+  return showModalBottomSheet<int>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: (c) => SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Renk', style: c.yazi.titleLarge),
+          const SizedBox(height: 8),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: RenkNoktasi(gorevRengi(ders: ders)),
+            title: Text(
+              dersRengiVar(ders) ? 'Ders rengi ($ders)' : 'Varsayılan',
+            ),
+            trailing: secili == null ? const Icon(Symbols.check) : null,
+            onTap: () => Navigator.pop(c, -1),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Ders renkleri',
+            style: c.yazi.labelLarge?.copyWith(color: c.renk.onSurfaceVariant),
+          ),
+          const SizedBox(height: 4),
+          LayoutBuilder(
+            builder: (_, k) {
+              final sutun = k.maxWidth >= 420 ? 3 : 2;
+              final w = (k.maxWidth - (sutun - 1) * 8) / sutun;
+              return Wrap(
+                spacing: 8,
+                children: [
+                  for (final i in dersRenkleri)
+                    SizedBox(width: w, child: dersRengi(c, i)),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Diğer renkler',
+            style: c.yazi.labelLarge?.copyWith(color: c.renk.onSurfaceVariant),
+          ),
+          const SizedBox(height: 4),
+          renkler(c, digerRenkler),
+        ],
+      ),
+    ),
+  );
+}
 
 /// Özel tekrar: aralık ve haftanın günleri.
 class _OzelTekrar extends StatefulWidget {
