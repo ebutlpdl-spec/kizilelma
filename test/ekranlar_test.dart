@@ -109,6 +109,43 @@ Future<Veritabani> ornekVeri() async {
           ),
         );
   }
+  // Özel (okul konu denemesi) örnekleri.
+  for (var i = 0; i < 3; i++) {
+    await db
+        .into(db.denemeler)
+        .insert(
+          DenemelerCompanion.insert(
+            id: 'o$i',
+            guncellendi: simdi,
+            tur: 'ozel',
+            alan: 'AYT',
+            gun: gunEkle(bugun, -15 + i * 5),
+            ad: Value(i == 0 ? 'Okul · Türev taraması' : null),
+            notMetni: Value(i == 2 ? 'Süre yetmedi' : null),
+            sonuclar: Value(
+              jsonEncode([
+                {
+                  'ders': 'Matematik',
+                  'konu': 'Türev',
+                  'soru': 10,
+                  'd': 5 + i,
+                  'y': 3,
+                  'b': 2 - (i > 2 ? 2 : i),
+                },
+                {
+                  'ders': 'Matematik',
+                  'konu': 'Limit ve Süreklilik',
+                  'soru': 6,
+                  'd': 4,
+                  'y': 1,
+                  'b': 1,
+                },
+                {'ders': 'Fizik', 'soru': 5, 'd': 2, 'y': 2, 'b': 1},
+              ]),
+            ),
+          ),
+        );
+  }
   final siralar = [
     ['Türkçe', 'Sosyal', 'Matematik', 'Fen'],
     ['Matematik', 'Fen', 'Türkçe', 'Sosyal'],
@@ -214,6 +251,8 @@ void main() {
     '/denemeler',
     '/deneme-ekle?id=n1&tur=genel&alan=TYT',
     '/deneme-ekle?tur=brans&alan=TYT&ders=Matematik',
+    '/deneme-ekle?tur=ozel&alan=AYT',
+    '/deneme-ekle?id=o1&tur=ozel&alan=AYT',
     '/konular',
     '/uyku',
     '/istatistik',

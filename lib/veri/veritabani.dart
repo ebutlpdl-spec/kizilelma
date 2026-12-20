@@ -153,7 +153,7 @@ class Kaynaklar extends Table with Ortak {
 
 @DataClassName('Deneme')
 class Denemeler extends Table with Ortak {
-  TextColumn get tur => text()(); // genel / brans
+  TextColumn get tur => text()(); // genel / brans / ozel
   TextColumn get alan => text()(); // TYT / AYT
   TextColumn get gun => text()();
   TextColumn get ad => text().nullable()();
@@ -168,6 +168,9 @@ class Denemeler extends Table with Ortak {
   TextColumn get sureler => text().nullable()();
   IntColumn get toplamSureDk => integer().nullable()();
   TextColumn get strateji => text().nullable()();
+
+  /// Sürüm 7: denemeye kısa not (özel denemede: hangi sınav, hangi konular).
+  TextColumn get notMetni => text().nullable()();
 }
 
 /// id = "TYT|Matematik|Problemler"
@@ -239,7 +242,7 @@ class Veritabani extends _$Veritabani {
 
   @override
   // 1: ilk sürüm. 2: soru ve defter kayıtlarına "mufredat" sütunu.
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -283,6 +286,9 @@ class Veritabani extends _$Veritabani {
       }
       if (eski < 6) {
         await m.createTable(gunlukHedefler);
+      }
+      if (eski < 7) {
+        await m.addColumn(denemeler, denemeler.notMetni);
       }
     },
   );

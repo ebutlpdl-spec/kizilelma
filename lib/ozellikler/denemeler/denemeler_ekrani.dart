@@ -14,6 +14,7 @@ import '../../veri/veritabani.dart';
 import '../ortak/bilesenler.dart';
 import '../ortak/grafikler.dart';
 import 'deneme_islemleri.dart';
+import 'ozel_denemeler.dart';
 
 /// Denemeler: genel / branş, TYT / AYT.
 class DenemelerEkrani extends ConsumerStatefulWidget {
@@ -32,8 +33,9 @@ class _DenemelerEkraniState extends ConsumerState<DenemelerEkrani> {
   Widget build(BuildContext context) {
     final tum = ref.watch(denemelerProvider).value;
     final genel = _tur == 'genel';
+    final ozel = _tur == 'ozel';
     final dersler = bransDersleri(_alan);
-    if (!genel && (_ders == null || !dersler.contains(_ders))) {
+    if (_tur == 'brans' && (_ders == null || !dersler.contains(_ders))) {
       // Varsayılan: en son branş denemesi yapılan ders, yoksa ilk ders.
       final son = tum
           ?.lastWhere(
@@ -57,7 +59,7 @@ class _DenemelerEkraniState extends ConsumerState<DenemelerEkrani> {
             queryParameters: {
               'tur': _tur,
               'alan': _alan,
-              if (!genel && _ders != null) 'ders': _ders!,
+              if (_tur == 'brans' && _ders != null) 'ders': _ders!,
             },
           ).toString(),
         ),
@@ -69,134 +71,144 @@ class _DenemelerEkraniState extends ConsumerState<DenemelerEkrani> {
         children: [
           SegmentedButton<String>(
             segments: const [
-              ButtonSegment(value: 'genel', label: Text('Genel deneme')),
-              ButtonSegment(value: 'brans', label: Text('Branş denemesi')),
+              ButtonSegment(value: 'genel', label: Text('Genel')),
+              ButtonSegment(value: 'brans', label: Text('Branş')),
+              ButtonSegment(value: 'ozel', label: Text('Özel')),
             ],
             selected: {_tur},
             onSelectionChanged: (s) => setState(() => _tur = s.first),
           ),
-          const SizedBox(height: 8),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'TYT', label: Text('TYT')),
-              ButtonSegment(value: 'AYT', label: Text('AYT')),
-            ],
-            selected: {_alan},
-            onSelectionChanged: (s) => setState(() => _alan = s.first),
-          ),
-          if (!genel) ...[
-            const SizedBox(height: 4),
-            SecimCipleri<String>(
-              secenekler: dersler,
-              secili: _ders,
-              secildi: (d) => setState(() => _ders = d),
-              yazi: (d) => d,
+          if (ozel)
+            OzelDenemeler(
+              tum: [
+                for (final d in tum ?? const <Deneme>[])
+                  if (d.tur == 'ozel') d,
+              ],
+            )
+          else ...[
+            const SizedBox(height: 8),
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'TYT', label: Text('TYT')),
+                ButtonSegment(value: 'AYT', label: Text('AYT')),
+              ],
+              selected: {_alan},
+              onSelectionChanged: (s) => setState(() => _alan = s.first),
             ),
-          ],
-          if (tum != null && liste.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Kutu(
-                child: BosDurum(
-                  ikon: Symbols.assignment,
-                  aciklama: genel
-                      ? 'Henüz $_alan genel denemesi yok. "Deneme ekle" ile ders ders doğru, yanlış ve boşlarını gir; çözüm sırasını da kaydedersen hangi sırayla daha iyi yaptığını görürsün.'
-                      : 'Henüz $_ders branş denemesi yok. "Deneme ekle" ile sonucunu, süreni ve çözüş stratejini kaydet.',
+            if (!genel) ...[
+              const SizedBox(height: 4),
+              SecimCipleri<String>(
+                secenekler: dersler,
+                secili: _ders,
+                secildi: (d) => setState(() => _ders = d),
+                yazi: (d) => d,
+              ),
+            ],
+            if (tum != null && liste.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Kutu(
+                  child: BosDurum(
+                    ikon: Symbols.assignment,
+                    aciklama: genel
+                        ? 'Henüz $_alan genel denemesi yok. "Deneme ekle" ile ders ders doğru, yanlış ve boşlarını gir; çözüm sırasını da kaydedersen hangi sırayla daha iyi yaptığını görürsün.'
+                        : 'Henüz $_ders branş denemesi yok. "Deneme ekle" ile sonucunu, süreni ve çözüş stratejini kaydet.',
+                  ),
                 ),
               ),
-            ),
-          if (liste.isNotEmpty) ...[
-            const Baslik('Net gelişimi'),
-            Kutu(
-              padding: const EdgeInsets.fromLTRB(8, 16, 16, 8),
-              child: liste.length < 2
-                  ? Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Text(
-                        'Grafik için en az iki deneme gerekli.',
-                        style: context.yazi.bodyMedium?.copyWith(
-                          color: context.renk.onSurfaceVariant,
+            if (liste.isNotEmpty) ...[
+              const Baslik('Net gelişimi'),
+              Kutu(
+                padding: const EdgeInsets.fromLTRB(8, 16, 16, 8),
+                child: liste.length < 2
+                    ? Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Text(
+                          'Grafik için en az iki deneme gerekli.',
+                          style: context.yazi.bodyMedium?.copyWith(
+                            color: context.renk.onSurfaceVariant,
+                          ),
                         ),
+                      )
+                    : NetGrafigi(
+                        noktalar: [
+                          for (final d in liste)
+                            (d.gun, toplamNet(sonuclariCoz(d.sonuclar))),
+                        ],
                       ),
-                    )
-                  : NetGrafigi(
-                      noktalar: [
-                        for (final d in liste)
-                          (d.gun, toplamNet(sonuclariCoz(d.sonuclar))),
+              ),
+              Baslik(genel ? 'Son deneme' : 'Son branş denemesi'),
+              _SonDeneme(deneme: liste.last),
+              ..._karsilastirma(liste, genel),
+              const Baslik('Tüm denemeler'),
+              for (final d in liste.reversed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Kutu(
+                    padding: const EdgeInsets.only(
+                      left: 16,
+                      right: 4,
+                      top: 4,
+                      bottom: 4,
+                    ),
+                    onTap: () => context.push(
+                      '/deneme-ekle?id=${d.id}&tur=${d.tur}&alan=${d.alan}',
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                d.ad ?? tarihYaz(d.gun),
+                                style: context.yazi.titleSmall,
+                              ),
+                              if (d.ad != null ||
+                                  d.toplamSureDk != null ||
+                                  d.strateji != null)
+                                Text(
+                                  [
+                                    if (d.ad != null) tarihYaz(d.gun),
+                                    if (d.toplamSureDk != null)
+                                      sureYaz(d.toplamSureDk!),
+                                    if (d.strateji != null) d.strateji!,
+                                  ].join(' · '),
+                                  style: context.yazi.bodySmall?.copyWith(
+                                    color: context.renk.onSurfaceVariant,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          netYaz(toplamNet(sonuclariCoz(d.sonuclar))),
+                          style: context.yazi.titleMedium?.copyWith(
+                            fontFamily: 'SpaceGrotesk',
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Sil',
+                          icon: const Icon(Symbols.delete),
+                          onPressed: () async {
+                            if (!await onayIste(
+                              context,
+                              'Denemeyi sil',
+                              '"${d.ad ?? tarihYaz(d.gun)}" silinsin mi?',
+                            )) {
+                              return;
+                            }
+                            await ref.read(veritabaniProvider).denemeSil(d.id);
+                            if (context.mounted) {
+                              bilgiVer(context, 'Deneme silindi.');
+                            }
+                          },
+                        ),
                       ],
                     ),
-            ),
-            Baslik(genel ? 'Son deneme' : 'Son branş denemesi'),
-            _SonDeneme(deneme: liste.last),
-            ..._karsilastirma(liste, genel),
-            const Baslik('Tüm denemeler'),
-            for (final d in liste.reversed)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Kutu(
-                  padding: const EdgeInsets.only(
-                    left: 16,
-                    right: 4,
-                    top: 4,
-                    bottom: 4,
-                  ),
-                  onTap: () => context.push(
-                    '/deneme-ekle?id=${d.id}&tur=${d.tur}&alan=${d.alan}',
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              d.ad ?? tarihYaz(d.gun),
-                              style: context.yazi.titleSmall,
-                            ),
-                            if (d.ad != null ||
-                                d.toplamSureDk != null ||
-                                d.strateji != null)
-                              Text(
-                                [
-                                  if (d.ad != null) tarihYaz(d.gun),
-                                  if (d.toplamSureDk != null)
-                                    sureYaz(d.toplamSureDk!),
-                                  if (d.strateji != null) d.strateji!,
-                                ].join(' · '),
-                                style: context.yazi.bodySmall?.copyWith(
-                                  color: context.renk.onSurfaceVariant,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        netYaz(toplamNet(sonuclariCoz(d.sonuclar))),
-                        style: context.yazi.titleMedium?.copyWith(
-                          fontFamily: 'SpaceGrotesk',
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Sil',
-                        icon: const Icon(Symbols.delete),
-                        onPressed: () async {
-                          if (!await onayIste(
-                            context,
-                            'Denemeyi sil',
-                            '"${d.ad ?? tarihYaz(d.gun)}" silinsin mi?',
-                          )) {
-                            return;
-                          }
-                          await ref.read(veritabaniProvider).denemeSil(d.id);
-                          if (context.mounted) {
-                            bilgiVer(context, 'Deneme silindi.');
-                          }
-                        },
-                      ),
-                    ],
                   ),
                 ),
-              ),
+            ],
           ],
         ],
       ),

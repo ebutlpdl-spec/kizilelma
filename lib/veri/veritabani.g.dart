@@ -6440,6 +6440,17 @@ class $DenemelerTable extends Denemeler
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _notMetniMeta = const VerificationMeta(
+    'notMetni',
+  );
+  @override
+  late final GeneratedColumn<String> notMetni = GeneratedColumn<String>(
+    'not_metni',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -6456,6 +6467,7 @@ class $DenemelerTable extends Denemeler
     sureler,
     toplamSureDk,
     strateji,
+    notMetni,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6566,6 +6578,12 @@ class $DenemelerTable extends Denemeler
         strateji.isAcceptableOrUnknown(data['strateji']!, _stratejiMeta),
       );
     }
+    if (data.containsKey('not_metni')) {
+      context.handle(
+        _notMetniMeta,
+        notMetni.isAcceptableOrUnknown(data['not_metni']!, _notMetniMeta),
+      );
+    }
     return context;
   }
 
@@ -6631,6 +6649,10 @@ class $DenemelerTable extends Denemeler
         DriftSqlType.string,
         data['${effectivePrefix}strateji'],
       ),
+      notMetni: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}not_metni'],
+      ),
     );
   }
 
@@ -6661,6 +6683,9 @@ class Deneme extends DataClass implements Insertable<Deneme> {
   final String? sureler;
   final int? toplamSureDk;
   final String? strateji;
+
+  /// Sürüm 7: denemeye kısa not (özel denemede: hangi sınav, hangi konular).
+  final String? notMetni;
   const Deneme({
     required this.id,
     required this.guncellendi,
@@ -6676,6 +6701,7 @@ class Deneme extends DataClass implements Insertable<Deneme> {
     this.sureler,
     this.toplamSureDk,
     this.strateji,
+    this.notMetni,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6706,6 +6732,9 @@ class Deneme extends DataClass implements Insertable<Deneme> {
     if (!nullToAbsent || strateji != null) {
       map['strateji'] = Variable<String>(strateji);
     }
+    if (!nullToAbsent || notMetni != null) {
+      map['not_metni'] = Variable<String>(notMetni);
+    }
     return map;
   }
 
@@ -6733,6 +6762,9 @@ class Deneme extends DataClass implements Insertable<Deneme> {
       strateji: strateji == null && nullToAbsent
           ? const Value.absent()
           : Value(strateji),
+      notMetni: notMetni == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notMetni),
     );
   }
 
@@ -6756,6 +6788,7 @@ class Deneme extends DataClass implements Insertable<Deneme> {
       sureler: serializer.fromJson<String?>(json['sureler']),
       toplamSureDk: serializer.fromJson<int?>(json['toplamSureDk']),
       strateji: serializer.fromJson<String?>(json['strateji']),
+      notMetni: serializer.fromJson<String?>(json['notMetni']),
     );
   }
   @override
@@ -6776,6 +6809,7 @@ class Deneme extends DataClass implements Insertable<Deneme> {
       'sureler': serializer.toJson<String?>(sureler),
       'toplamSureDk': serializer.toJson<int?>(toplamSureDk),
       'strateji': serializer.toJson<String?>(strateji),
+      'notMetni': serializer.toJson<String?>(notMetni),
     };
   }
 
@@ -6794,6 +6828,7 @@ class Deneme extends DataClass implements Insertable<Deneme> {
     Value<String?> sureler = const Value.absent(),
     Value<int?> toplamSureDk = const Value.absent(),
     Value<String?> strateji = const Value.absent(),
+    Value<String?> notMetni = const Value.absent(),
   }) => Deneme(
     id: id ?? this.id,
     guncellendi: guncellendi ?? this.guncellendi,
@@ -6809,6 +6844,7 @@ class Deneme extends DataClass implements Insertable<Deneme> {
     sureler: sureler.present ? sureler.value : this.sureler,
     toplamSureDk: toplamSureDk.present ? toplamSureDk.value : this.toplamSureDk,
     strateji: strateji.present ? strateji.value : this.strateji,
+    notMetni: notMetni.present ? notMetni.value : this.notMetni,
   );
   Deneme copyWithCompanion(DenemelerCompanion data) {
     return Deneme(
@@ -6832,6 +6868,7 @@ class Deneme extends DataClass implements Insertable<Deneme> {
           ? data.toplamSureDk.value
           : this.toplamSureDk,
       strateji: data.strateji.present ? data.strateji.value : this.strateji,
+      notMetni: data.notMetni.present ? data.notMetni.value : this.notMetni,
     );
   }
 
@@ -6851,7 +6888,8 @@ class Deneme extends DataClass implements Insertable<Deneme> {
           ..write('cozumSirasi: $cozumSirasi, ')
           ..write('sureler: $sureler, ')
           ..write('toplamSureDk: $toplamSureDk, ')
-          ..write('strateji: $strateji')
+          ..write('strateji: $strateji, ')
+          ..write('notMetni: $notMetni')
           ..write(')'))
         .toString();
   }
@@ -6872,6 +6910,7 @@ class Deneme extends DataClass implements Insertable<Deneme> {
     sureler,
     toplamSureDk,
     strateji,
+    notMetni,
   );
   @override
   bool operator ==(Object other) =>
@@ -6890,7 +6929,8 @@ class Deneme extends DataClass implements Insertable<Deneme> {
           other.cozumSirasi == this.cozumSirasi &&
           other.sureler == this.sureler &&
           other.toplamSureDk == this.toplamSureDk &&
-          other.strateji == this.strateji);
+          other.strateji == this.strateji &&
+          other.notMetni == this.notMetni);
 }
 
 class DenemelerCompanion extends UpdateCompanion<Deneme> {
@@ -6908,6 +6948,7 @@ class DenemelerCompanion extends UpdateCompanion<Deneme> {
   final Value<String?> sureler;
   final Value<int?> toplamSureDk;
   final Value<String?> strateji;
+  final Value<String?> notMetni;
   final Value<int> rowid;
   const DenemelerCompanion({
     this.id = const Value.absent(),
@@ -6924,6 +6965,7 @@ class DenemelerCompanion extends UpdateCompanion<Deneme> {
     this.sureler = const Value.absent(),
     this.toplamSureDk = const Value.absent(),
     this.strateji = const Value.absent(),
+    this.notMetni = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DenemelerCompanion.insert({
@@ -6941,6 +6983,7 @@ class DenemelerCompanion extends UpdateCompanion<Deneme> {
     this.sureler = const Value.absent(),
     this.toplamSureDk = const Value.absent(),
     this.strateji = const Value.absent(),
+    this.notMetni = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        guncellendi = Value(guncellendi),
@@ -6962,6 +7005,7 @@ class DenemelerCompanion extends UpdateCompanion<Deneme> {
     Expression<String>? sureler,
     Expression<int>? toplamSureDk,
     Expression<String>? strateji,
+    Expression<String>? notMetni,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6979,6 +7023,7 @@ class DenemelerCompanion extends UpdateCompanion<Deneme> {
       if (sureler != null) 'sureler': sureler,
       if (toplamSureDk != null) 'toplam_sure_dk': toplamSureDk,
       if (strateji != null) 'strateji': strateji,
+      if (notMetni != null) 'not_metni': notMetni,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6998,6 +7043,7 @@ class DenemelerCompanion extends UpdateCompanion<Deneme> {
     Value<String?>? sureler,
     Value<int?>? toplamSureDk,
     Value<String?>? strateji,
+    Value<String?>? notMetni,
     Value<int>? rowid,
   }) {
     return DenemelerCompanion(
@@ -7015,6 +7061,7 @@ class DenemelerCompanion extends UpdateCompanion<Deneme> {
       sureler: sureler ?? this.sureler,
       toplamSureDk: toplamSureDk ?? this.toplamSureDk,
       strateji: strateji ?? this.strateji,
+      notMetni: notMetni ?? this.notMetni,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -7064,6 +7111,9 @@ class DenemelerCompanion extends UpdateCompanion<Deneme> {
     if (strateji.present) {
       map['strateji'] = Variable<String>(strateji.value);
     }
+    if (notMetni.present) {
+      map['not_metni'] = Variable<String>(notMetni.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -7087,6 +7137,7 @@ class DenemelerCompanion extends UpdateCompanion<Deneme> {
           ..write('sureler: $sureler, ')
           ..write('toplamSureDk: $toplamSureDk, ')
           ..write('strateji: $strateji, ')
+          ..write('notMetni: $notMetni, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -11761,6 +11812,7 @@ typedef $$DenemelerTableCreateCompanionBuilder = DenemelerCompanion Function({
   Value<String?> sureler,
   Value<int?> toplamSureDk,
   Value<String?> strateji,
+  Value<String?> notMetni,
   Value<int> rowid,
 });
 typedef $$DenemelerTableUpdateCompanionBuilder = DenemelerCompanion Function({
@@ -11778,6 +11830,7 @@ typedef $$DenemelerTableUpdateCompanionBuilder = DenemelerCompanion Function({
   Value<String?> sureler,
   Value<int?> toplamSureDk,
   Value<String?> strateji,
+  Value<String?> notMetni,
   Value<int> rowid,
 });
 
@@ -11857,6 +11910,11 @@ class $$DenemelerTableFilterComposer
 
   ColumnFilters<String> get strateji => $composableBuilder(
     column: $table.strateji,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notMetni => $composableBuilder(
+    column: $table.notMetni,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -11939,6 +11997,11 @@ class $$DenemelerTableOrderingComposer
     column: $table.strateji,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get notMetni => $composableBuilder(
+    column: $table.notMetni,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$DenemelerTableAnnotationComposer
@@ -11997,6 +12060,9 @@ class $$DenemelerTableAnnotationComposer
 
   GeneratedColumn<String> get strateji =>
       $composableBuilder(column: $table.strateji, builder: (column) => column);
+
+  GeneratedColumn<String> get notMetni =>
+      $composableBuilder(column: $table.notMetni, builder: (column) => column);
 }
 
 class $$DenemelerTableTableManager
@@ -12041,6 +12107,7 @@ class $$DenemelerTableTableManager
                 Value<String?> sureler = const Value.absent(),
                 Value<int?> toplamSureDk = const Value.absent(),
                 Value<String?> strateji = const Value.absent(),
+                Value<String?> notMetni = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DenemelerCompanion(
                 id: id,
@@ -12057,6 +12124,7 @@ class $$DenemelerTableTableManager
                 sureler: sureler,
                 toplamSureDk: toplamSureDk,
                 strateji: strateji,
+                notMetni: notMetni,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -12075,6 +12143,7 @@ class $$DenemelerTableTableManager
                 Value<String?> sureler = const Value.absent(),
                 Value<int?> toplamSureDk = const Value.absent(),
                 Value<String?> strateji = const Value.absent(),
+                Value<String?> notMetni = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DenemelerCompanion.insert(
                 id: id,
@@ -12091,6 +12160,7 @@ class $$DenemelerTableTableManager
                 sureler: sureler,
                 toplamSureDk: toplamSureDk,
                 strateji: strateji,
+                notMetni: notMetni,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

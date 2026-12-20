@@ -235,3 +235,14 @@ Her oturumun başında bu dosyadan devam edilir.
   - Sunucu: `gunun_hedefi(kişi, gün)` (dışarıya kapalı) eklendi; `oda_tablosu` ve `widget_ozeti` onu kullanır.
     **schema.sql yeniden çalıştırılmalı**; çalıştırılmazsa odada "hedefe ulaştı" eskisi gibi en az hedefe göre kalır.
   - Testlerde hedef penceresi kapalı (`test/flutter_test_config.dart`), kendi testinde açık.
+
+- 21 Aralık 2026 — Denemeler: "Özel" (kullanıcı isteği; okulda konu bazlı deneme gibi):
+  - Denemeler ekranında Genel / Branş / Özel. Özel denemede her satır: ders, konu (listeden ya da elle), soru
+    sayısı, doğru, yanlış; boş = soru − doğru − yanlış (kendiliğinden). Doğru + yanlış soruyu geçerse uyarır.
+    Süre ve not da girilir. TYT/AYT seçimi ders ve konu listesini belirler; liste ekranında özel denemeler alan
+    ayrımı olmadan, ders süzgeciyle gösterilir.
+  - Liste: doğru oranı gelişimi (soru sayıları değiştiği için net yerine doğru ÷ soru, eksen %0–100), son özel
+    denemenin konu konu dökümü, konulara göre başarı (zayıftan güçlüye), tüm özel denemeler ve silme.
+  - Veri: `denemeler.tur = 'ozel'`, satırlar `sonuclar` JSON'unda `konu` ve `soru` alanlarıyla. Yeni sütun
+    `denemeler.not_metni` (sürüm 7; bütün deneme türlerinde not alanı). Sunucuda değişiklik gerekmez.
+  - Oda "son deneme neti" sadece genel denemelerden gelir (değişmedi).
