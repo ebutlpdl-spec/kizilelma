@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'saglayicilar.dart';
+import 'senkron.dart' show KayitOkunamadi;
 import 'uzak_depo.dart';
 import 'veritabani.dart';
 
@@ -55,6 +56,10 @@ final senkronDurumuProvider =
 
 /// Supabase hata mesajlarını Türkçeye çevirir.
 String hataMetni(Object e) {
+  if (e is KayitOkunamadi) {
+    return '${e.sayi} kayıt bu cihaza alınamadı (${e.tablo}). Diğerleri alındı; '
+        'uygulama güncellenince yeniden denenir.';
+  }
   final m = switch (e) {
     AuthException(:final message) => message,
     PostgrestException(:final message) => message,

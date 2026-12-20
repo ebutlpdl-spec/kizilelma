@@ -226,10 +226,21 @@ class Senkron {
   }
 
   // ---------------------------------------------------------------- AL
+  /// Odak seansları önce alınır (günlük süre ve seri onlardan hesaplanır).
+  /// Bir parça hata verirse diğerleri yine alınır; ilk hata en sonda bildirilir.
   Future<int> al() async {
-    var sayi = await _kayitlariAl();
-    sayi += await _seanslariAl();
-    sayi += await _ayarlariAl();
+    var sayi = 0;
+    Object? ilkHata;
+    StackTrace? ilkIz;
+    for (final is_ in [_seanslariAl, _kayitlariAl, _ayarlariAl]) {
+      try {
+        sayi += await is_();
+      } catch (e, iz) {
+        ilkHata ??= e;
+        ilkIz ??= iz;
+      }
+    }
+    if (ilkHata != null) Error.throwWithStackTrace(ilkHata, ilkIz!);
     return sayi;
   }
 
@@ -303,12 +314,22 @@ class Senkron {
     var imlec = ilk;
     var sonra = imlec?.subtract(_ortusme);
     var sayi = 0;
+    var okunamayan = 0;
+    Object? ilkHata;
+    String? hataliTablo;
     while (true) {
       final l = await depo.kayitlariCek(sonra);
       if (l.isEmpty) break;
       await db.transaction(() async {
         for (final r in l) {
-          if (await _kayitUygula(r)) sayi++;
+          // Bir kayıt okunamazsa diğerleri yine yazılır.
+          try {
+            if (await _kayitUygula(r)) sayi++;
+          } catch (e) {
+            okunamayan++;
+            ilkHata ??= e;
+            hataliTablo ??= '${r['tablo']}';
+          }
         }
       });
       final enSon = DateTime.parse(l.last['sunucu_zamani'] as String);
@@ -317,10 +338,56 @@ class Senkron {
       sonra = enSon;
     }
     // İmleç sadece değiştiyse yazılır (gereksiz yazma yeni senkron tetiklemesin).
-    if (imlec != null && imlec != ilk) {
+    // Okunamayan kayıt varsa imleç ilerlemez: bir sonraki turda yeniden denenir.
+    if (okunamayan == 0 && imlec != null && imlec != ilk) {
       await db.ayarYaz(anahtar, imlec.toUtc().toIso8601String());
     }
+    if (ilkHata != null) {
+      throw KayitOkunamadi(hataliTablo!, okunamayan, ilkHata!);
+    }
     return sayi;
+  }
+
+  /// Sütunun JSON'daki adı. Drift, Dart adını (notMetni) SQL'de
+  /// snake_case (not_metni) yazar; toJson Dart adını kullanır.
+  static String jsonAdi(String sqlAdi) {
+    final p = sqlAdi.split('_');
+    return p.first +
+        p
+            .skip(1)
+            .map((x) => x.isEmpty ? x : x[0].toUpperCase() + x.substring(1))
+            .join();
+  }
+
+  /// Uygulamanın eski sürümünün gönderdiği kayıtta sonradan eklenen alanlar
+  /// yoktur (ör. görevlerdeki "etkinlik"). Eksik alan yereldeki kayıttan, o da
+  /// yoksa sütunun varsayılanından doldurulur. Doldurulamayan zorunlu alan
+  /// kalırsa StateError atar.
+  static Map<String, dynamic> eksikleriDoldur(
+    TableInfo t,
+    Map<String, dynamic> veri,
+    Map<String, dynamic>? yerel,
+  ) {
+    for (final c in t.$columns) {
+      final k = jsonAdi(c.$name);
+      final eksik = !veri.containsKey(k) || (veri[k] == null && !c.$nullable);
+      if (!eksik) continue;
+      Object? v = yerel?[k];
+      if (v == null) {
+        final d = c.defaultValue;
+        if (d is Constant) {
+          v = d.value;
+        } else if (c.clientDefault != null) {
+          v = c.clientDefault!();
+        }
+      }
+      if (v is DateTime) v = v.millisecondsSinceEpoch;
+      if (v == null && !c.$nullable) {
+        throw StateError('${t.actualTableName}.$k alanı boş');
+      }
+      veri[k] = v;
+    }
+    return veri;
   }
 
   /// Sunucudaki kayıt yereldekinden yeniyse uygular.
@@ -341,9 +408,11 @@ class Senkron {
       if (!uzakZaman.isAfter(yerelZaman)) return false;
     }
     final veri = Map<String, dynamic>.from(r['veri'] as Map)
+      ..['id'] = r['id']
       ..['kirli'] = false
       ..['silindi'] = r['silindi'] ?? false
       ..['guncellendi'] = uzakZaman.millisecondsSinceEpoch;
+    eksikleriDoldur(t, veri, yerel?.toJson());
     await db
         .into(t)
         .insertOnConflictUpdate(cozucu(veri) as Insertable<DataClass>);
@@ -433,4 +502,16 @@ class Senkron {
     });
     return 1;
   }
+}
+
+/// Sunucudan inen bazı kayıtlar bu cihazda okunamadı.
+class KayitOkunamadi implements Exception {
+  KayitOkunamadi(this.tablo, this.sayi, this.sebep);
+  final String tablo;
+  final int sayi;
+  final Object sebep;
+
+  @override
+  String toString() =>
+      'Sunucudan $sayi kayıt bu cihaza alınamadı ($tablo). Sebep: $sebep';
 }

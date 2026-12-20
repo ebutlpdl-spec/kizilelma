@@ -155,3 +155,11 @@ Her oturumun başında bu dosyadan devam edilir.
   - Flutter: `flutter analyze` temiz, `flutter test` 118 test geçti (bu bulut bilgisayarında Flutter kuruldu).
   - Sınırlar: veri, uygulamanın sunucuya son gönderdiği kadar günceldir (web uygulaması sadece açıkken gönderir); iPhone widget'ları 15-60 dakikada bir yenilenir; widget'tan görev işaretlenemez.
   - Rehber: `docs/Kizilelma_iPhone_Kisisel_Widget.pdf` (araclar/rehber/kisisel_widget_rehberi.py ile üretilir), `docs/iPhone_Widget.md`.
+
+- 20 Aralık 2026: Yeni telefonda senkron "Runtime type check failed" verdi. Sebep: veritabanı sürüm 4'te görevlere eklenen
+  "etkinlik" alanı, eski sürümün sunucuya gönderdiği görevlerde yok; yeni cihaz bu görevleri okurken hata verdi ve
+  seanslara hiç sıra gelmedi. Düzeltme: inen kayıtta eksik alanlar yereldeki kayıttan ya da sütunun varsayılanından
+  doldurulur; seanslar önce alınır; okunamayan tek kayıt diğerlerini engellemez (imleç ilerlemez, sonra yeniden denenir).
+  Hesap ekranında "gönderilmeyi bekleyen kayıt" sayısı gösteriliyor.
+  Kural: yeni zorunlu sütun eklenirse varsayılan değeri olmalı (withDefault), yoksa eski kayıtlar okunamaz.
+
