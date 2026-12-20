@@ -223,32 +223,33 @@ class AyarlarEkrani extends ConsumerWidget {
               ],
             ),
           ),
-          const Baslik('Bildirimler'),
-          Kutu(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: ListTile(
-              leading: const Icon(Symbols.notifications),
-              title: const Text('Bildirimlere izin ver'),
-              subtitle: Text(
-                kIsWeb
-                    ? 'Web sürümünde bildirim ve ses sadece sayfa açıkken çalışır.'
-                    : 'Odak bitişi, görev hatırlatıcıları ve alarmlar için.',
-              ),
-              onTap: () async {
-                final ok = await BildirimServisi.ornek.izinIste(
-                  kesinAlarm: true,
-                );
-                if (context.mounted) {
-                  bilgiVer(
-                    context,
-                    ok
-                        ? 'Bildirim izni var.'
-                        : 'İzin verilmedi. Telefon ayarlarından açabilirsin.',
+          // Web sürümünde bildirim ayarı aşağıdaki PushKarti'nda.
+          if (!kIsWeb) ...[
+            const Baslik('Bildirimler'),
+            Kutu(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: ListTile(
+                leading: const Icon(Symbols.notifications),
+                title: const Text('Bildirimlere izin ver'),
+                subtitle: const Text(
+                  'Odak bitişi, görev hatırlatıcıları ve alarmlar için.',
+                ),
+                onTap: () async {
+                  final ok = await BildirimServisi.ornek.izinIste(
+                    kesinAlarm: true,
                   );
-                }
-              },
+                  if (context.mounted) {
+                    bilgiVer(
+                      context,
+                      ok
+                          ? 'Bildirim izni var.'
+                          : 'İzin verilmedi. Telefon ayarlarından açabilirsin.',
+                    );
+                  }
+                },
+              ),
             ),
-          ),
+          ],
           if (PlatformServisi.ornek.android) ...[
             const Baslik('Ekran süresi'),
             Kutu(

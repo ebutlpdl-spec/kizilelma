@@ -208,6 +208,10 @@ class BildirimServisi {
       }
       _webZamanlayicilar[no] = Timer(an.difference(DateTime.now()), () {
         _webZamanlayicilar.remove(no);
+        // iPhone, arka plandaki sayfanın zamanlayıcılarını dondurur; uygulamaya
+        // dönünce geç çalışırlar. Bildirim o arada sunucudan geldiyse ikinci
+        // kez gösterme.
+        if (gecKaldiMi(an, DateTime.now()) && _uzakNolar.remove(no)) return;
         // Sayfa açıkken bildirim burada gösterilir; sunucudan da gitmesin.
         _uzakSil(no);
         webUyari.add((baslik, govde));
@@ -321,3 +325,10 @@ class BildirimServisi {
     } catch (_) {}
   }
 }
+
+/// Web zamanlayıcısı bildirim anından bu kadar geç çalıştıysa sayfa arka
+/// planda dondurulmuştur; sunucu bildirimi o arada göndermiştir.
+const webGecikmeSiniri = Duration(seconds: 45);
+
+bool gecKaldiMi(DateTime an, DateTime simdi) =>
+    simdi.difference(an) > webGecikmeSiniri;
