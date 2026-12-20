@@ -640,6 +640,140 @@ begin
 end;
 $$;
 
+-- Kodun sahibini bulur (sadece diğer widget fonksiyonları çağırır; dışarıya kapalı).
+create or replace function public.widget_kullanici(p_kod text)
+returns uuid
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_k uuid;
+begin
+  select w.user_id into v_k from public.widget_kodlari w
+    where w.kod_ozeti = encode(sha256(convert_to(coalesce(p_kod, ''), 'utf8')), 'hex');
+  if v_k is null then
+    raise exception 'Widget kodu geçersiz.' using errcode = '28000';
+  end if;
+  return v_k;
+end;
+$$;
+
+-- Uygulamadaki zaman damgaları (milisaniye ya da metin) -> timestamptz
+create or replace function public.widget_zaman(j jsonb)
+returns timestamptz
+language sql
+immutable
+set search_path = ''
+as $$
+  select case jsonb_typeof(j)
+    when 'number' then to_timestamp((j #>> '{}')::numeric / 1000.0)
+    when 'string' then (j #>> '{}')::timestamptz
+  end;
+$$;
+
+-- Takvim widget'ı: bu haftanın (Pazartesi-Pazar) her günü için görev sayıları,
+-- bugünün ve yarının görevleri. Etkinlikler (uyku, okul gibi işaretlenmeyenler) hariç.
+create or replace function public.widget_takvim(p_kod text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_k uuid := public.widget_kullanici(p_kod);
+  v_bugun date := public.istanbul_bugun();
+  v_hafta date := public.istanbul_bugun() - (extract(isodow from public.istanbul_bugun())::int - 1);
+begin
+  return jsonb_build_object(
+    'gun', v_bugun,
+    'hafta', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'tarih', d::date,
+        'toplam', (select count(*) from public.kayitlar k
+          where k.user_id = v_k and k.tablo = 'gorevler' and not k.silindi
+            and k.veri ->> 'tarih' = d::date::text and coalesce((k.veri ->> 'etkinlik') = 'true', false) = false),
+        'yapilan', (select count(*) from public.kayitlar k
+          where k.user_id = v_k and k.tablo = 'gorevler' and not k.silindi
+            and k.veri ->> 'tarih' = d::date::text and coalesce((k.veri ->> 'etkinlik') = 'true', false) = false
+            and coalesce((k.veri ->> 'yapildi') = 'true', false))
+      ) order by d)
+      from generate_series(v_hafta, v_hafta + 6, interval '1 day') d), '[]'::jsonb),
+    'gorevler', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'tarih', g.veri ->> 'tarih',
+        'baslik', g.veri ->> 'baslik',
+        'ders', g.veri ->> 'ders',
+        'saat_dk', (g.veri ->> 'saatDk')::integer,
+        'sure_dk', (g.veri ->> 'sureDk')::integer,
+        'yapildi', coalesce((g.veri ->> 'yapildi') = 'true', false)
+      ) order by g.veri ->> 'tarih', (g.veri ->> 'saatDk')::integer nulls last, g.veri ->> 'baslik')
+      from (
+        select k.veri from public.kayitlar k
+        where k.user_id = v_k and k.tablo = 'gorevler' and not k.silindi
+          and k.veri ->> 'tarih' in (v_bugun::text, (v_bugun + 1)::text)
+          and coalesce((k.veri ->> 'etkinlik') = 'true', false) = false
+        order by k.veri ->> 'tarih', (k.veri ->> 'saatDk')::integer nulls last, k.veri ->> 'baslik'
+        limit 40) g), '[]'::jsonb)
+  );
+end;
+$$;
+
+-- Uyku widget'ı: hedefler, uyku serisi ve son 7 gecenin yatış/kalkış dakikaları.
+-- Bu bilgiler sadece kişinin kendi widget'ına gider; oda_tablosu uyku saati döndürmez.
+create or replace function public.widget_uyku(p_kod text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_k uuid := public.widget_kullanici(p_kod);
+  v_ayar jsonb := coalesce((select a.veri from public.ayarlar a where a.user_id = v_k), '{}'::jsonb);
+  v_yatis integer := coalesce(nullif(v_ayar ->> 'uyku_yatis_dk', '')::integer, 23 * 60 + 30);
+  v_kalkis integer := coalesce(nullif(v_ayar ->> 'uyku_kalkis_dk', '')::integer, 6 * 60 + 30);
+  v_tol integer := coalesce(nullif(v_ayar ->> 'uyku_tolerans_dk', '')::integer, 30);
+begin
+  return jsonb_build_object(
+    'gun', public.istanbul_bugun(),
+    'seri', coalesce((select d.uyku_serisi from public.durum d where d.user_id = v_k), 0),
+    'kalan_hak', coalesce((select d.kalan_hak from public.durum d where d.user_id = v_k), 0),
+    'hedef_yatis_dk', v_yatis,
+    'hedef_kalkis_dk', v_kalkis,
+    'tolerans_dk', v_tol,
+    'geceler', coalesce((
+      select jsonb_agg(x order by x ->> 'gece') from (
+        select jsonb_build_object(
+          'gece', k.veri ->> 'gece',
+          'yatis_dk', (extract(hour from y at time zone 'Europe/Istanbul') * 60 + extract(minute from y at time zone 'Europe/Istanbul'))::int,
+          'kalkis_dk', (extract(hour from c at time zone 'Europe/Istanbul') * 60 + extract(minute from c at time zone 'Europe/Istanbul'))::int,
+          'sure_dk', round(extract(epoch from (c - y)) / 60)::int,
+          'hedefte',
+            least(abs(((extract(hour from y at time zone 'Europe/Istanbul') * 60 + extract(minute from y at time zone 'Europe/Istanbul'))::int) - v_yatis),
+                  1440 - abs(((extract(hour from y at time zone 'Europe/Istanbul') * 60 + extract(minute from y at time zone 'Europe/Istanbul'))::int) - v_yatis)) <= v_tol
+            and least(abs(((extract(hour from c at time zone 'Europe/Istanbul') * 60 + extract(minute from c at time zone 'Europe/Istanbul'))::int) - v_kalkis),
+                  1440 - abs(((extract(hour from c at time zone 'Europe/Istanbul') * 60 + extract(minute from c at time zone 'Europe/Istanbul'))::int) - v_kalkis)) <= v_tol
+        ) as x
+        from public.kayitlar k
+        cross join lateral (select public.widget_zaman(k.veri -> 'yatis') as y, public.widget_zaman(k.veri -> 'kalkis') as c) z
+        where k.user_id = v_k and k.tablo = 'uyku_kayitlari' and not k.silindi
+          and y is not null and c is not null and k.veri ->> 'gece' is not null
+        order by k.veri ->> 'gece' desc
+        limit 7) son), '[]'::jsonb)
+  );
+end;
+$$;
+
+revoke all on function public.widget_kullanici(text) from public, anon, authenticated;
+revoke all on function public.widget_zaman(jsonb) from public, anon, authenticated;
+revoke all on function public.widget_takvim(text) from public;
+revoke all on function public.widget_uyku(text) from public;
+grant execute on function public.widget_takvim(text) to anon, authenticated;
+grant execute on function public.widget_uyku(text) to anon, authenticated;
+
 revoke all on function public.widget_kodu_yenile() from public, anon;
 revoke all on function public.widget_kodu_iptal() from public, anon;
 revoke all on function public.widget_ozeti(text) from public;

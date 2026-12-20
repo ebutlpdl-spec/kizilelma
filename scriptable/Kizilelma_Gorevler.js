@@ -9,7 +9,7 @@ const SAAT_DILIMI = "Europe/Istanbul";
 const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 const GUNLER = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
 const ANAHTAR = "kizilelma_widget_kodu";   // Anahtarlıkta saklanır, bir kez girilir
-const ONBELLEK = "kizilelma_ozet.json";    // İnternet yoksa son özet buradan okunur
+const ONBELLEK = "kizilelma_";            // İnternet yoksa son veri buradan okunur (her widget türü için ayrı dosya)
 
 // Renkler (uygulamanın tasarım dili)
 const LACIVERT = new Color("#1B1F3B");
@@ -128,15 +128,15 @@ function bugunIstanbul() {
   return p.year + "-" + p.month + "-" + p.day;
 }
 // Sonuç: { veri } ya da { hata: "mesaj" }
-async function ozetAl() {
+async function ozetAl(rpc = "widget_ozeti") {
   const kod = kodAl();
   if (!kod) return { hata: "Widget kodu yok. Kızılelma > Ayarlar > Widget kodu oluştur, sonra widget'ı düzenleyip Parameter kutusuna yapıştır." };
   const ayar = kodCoz(kod);
   if (!ayar) return { hata: "Widget kodu okunamadı. Yeni kod oluşturup tamamını yapıştır." };
   const fm = FileManager.local();
-  const yol = fm.joinPath(fm.documentsDirectory(), ONBELLEK);
+  const yol = fm.joinPath(fm.documentsDirectory(), ONBELLEK + rpc + ".json");
   try {
-    const istek = new Request(ayar.u.replace(/\/$/, "") + "/rest/v1/rpc/widget_ozeti");
+    const istek = new Request(ayar.u.replace(/\/$/, "") + "/rest/v1/rpc/" + rpc);
     istek.method = "POST";
     istek.timeoutInterval = 10;
     istek.headers = { apikey: ayar.k, Authorization: "Bearer " + ayar.k, "Content-Type": "application/json" };

@@ -2,6 +2,7 @@
 // Kurulum: docs/iPhone_Widget.md
 // Sınav tarihlerini uygulamanın kendi listesinden (lib/core/yks_sayaci.dart) okur.
 // İnternet yoksa en son okunan listeyi, o da yoksa aşağıdaki yedek listeyi kullanır.
+// Arka plan rengi: widget'ın "Parameter" kutusuna lacivert (varsayılan), mavi, kizil ya da siyah yaz.
 
 const KAYNAK = "https://raw.githubusercontent.com/ebutlpdl-spec/kizilelma/main/lib/core/yks_sayaci.dart";
 const YEDEK = [
@@ -19,6 +20,8 @@ const MERCAN = new Color("#FF7A7C");
 const BEYAZ = new Color("#FFFFFF");
 const GRI = new Color("#FFFFFF", 0.78);
 const SOLUK = new Color("#FFFFFF", 0.2);
+const ARKA_PLANLAR = { lacivert: LACIVERT, mavi: new Color("#3B5BDB"), kizil: new Color("#C92A2A"), siyah: new Color("#0B0C12") };
+const ARKA = ARKA_PLANLAR[(args.widgetParameter || "").trim().toLowerCase()] || LACIVERT;
 
 // ---- Tarih yardımcıları: bir gün = 1970'ten beri geçen takvim günü sayısı ----
 const GUN_MS = 86400000;
@@ -122,7 +125,7 @@ function widgetKur(d, aile) {
   }
 
   // Ana ekran
-  w.backgroundColor = LACIVERT;
+  w.backgroundColor = ARKA;
   w.setPadding(16, 16, 16, 16);
   if (!d.tyt) {
     baslik(w, d.yil + " YKS");
@@ -169,7 +172,7 @@ function widgetKur(d, aile) {
     s.centerAlignContent();
     const etiket = s.addStack();
     etiket.size = new Size(48, 32);
-    etiket.backgroundColor = new Color("#262B52");
+    etiket.backgroundColor = new Color("#FFFFFF", 0.14);
     etiket.cornerRadius = 10;
     etiket.centerAlignContent();
     yazi(etiket, ad, 13, true);

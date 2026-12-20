@@ -294,6 +294,45 @@ begin
 exception when sqlstate '28000' then raise notice 'tamam: iptal edilen kod çalışmaz';
 end $$;
 
+-- ---- iPhone widget'ları: takvim ve uyku ----
+select pg_temp.giris('00000000-0000-0000-0000-00000000000a');
+create temp table wk2 (kod text);
+grant all on wk2 to authenticated, anon;
+insert into wk2 select public.widget_kodu_yenile();
+update public.durum set uyku_serisi = 4;
+update public.ayarlar set veri = jsonb_build_object('uyku_yatis_dk','1410','uyku_kalkis_dk','390','uyku_tolerans_dk','30'), guncellendi = now() + interval '1 hour';
+insert into public.kayitlar (tablo, id, veri) values
+  ('gorevler', 'g6', jsonb_build_object('baslik','Yarının işi','ders','Biyoloji','tarih',(public.istanbul_bugun()+1)::text,'saatDk',600,'yapildi',false)),
+  ('uyku_kayitlari', 'u1', jsonb_build_object('gece','2026-12-19','yatis',(extract(epoch from timestamptz '2026-12-18 23:20+03')*1000)::bigint,'kalkis',(extract(epoch from timestamptz '2026-12-19 06:40+03')*1000)::bigint)),
+  ('uyku_kayitlari', 'u2', jsonb_build_object('gece','2026-12-18','yatis',(extract(epoch from timestamptz '2026-12-18 01:10+03')*1000)::bigint,'kalkis',(extract(epoch from timestamptz '2026-12-18 09:00+03')*1000)::bigint)),
+  ('uyku_kayitlari', 'u3', jsonb_build_object('gece','2026-12-17','yatis','2026-12-16T20:30:00Z','kalkis','2026-12-17T03:30:00Z')),
+  ('uyku_kayitlari', 'u4', jsonb_build_object('gece','2026-12-20','yatis',(extract(epoch from timestamptz '2026-12-19 23:50+03')*1000)::bigint));
+reset role;
+set role anon;
+select pg_temp.giris(null);
+-- Takvim
+select pg_temp.esit((select jsonb_array_length(public.widget_takvim((select kod from wk2)) -> 'hafta')), 7, 'takvim: hafta 7 gün');
+select pg_temp.esit((select (e ->> 'toplam')::int from jsonb_array_elements(public.widget_takvim((select kod from wk2)) -> 'hafta') e where e ->> 'tarih' = public.istanbul_bugun()::text), 2, 'takvim: bugünün görev sayısı (etkinlik ve silinen hariç)');
+select pg_temp.esit((select (e ->> 'yapilan')::int from jsonb_array_elements(public.widget_takvim((select kod from wk2)) -> 'hafta') e where e ->> 'tarih' = public.istanbul_bugun()::text), 1, 'takvim: bugün yapılan');
+select pg_temp.esit((select jsonb_array_length(public.widget_takvim((select kod from wk2)) -> 'gorevler')), 3, 'takvim: bugün ve yarının görevleri');
+select pg_temp.esit((select array_agg(k order by k) from jsonb_object_keys(public.widget_takvim((select kod from wk2))) k), array['gorevler','gun','hafta'], 'takvim: sadece izinli alanlar');
+-- Uyku
+select pg_temp.esit((select (public.widget_uyku((select kod from wk2)) ->> 'seri')::int), 4, 'uyku: seri');
+select pg_temp.esit((select (public.widget_uyku((select kod from wk2)) ->> 'hedef_yatis_dk')::int), 1410, 'uyku: hedef yatış');
+select pg_temp.esit((select jsonb_array_length(public.widget_uyku((select kod from wk2)) -> 'geceler')), 3, 'uyku: kalkışı olmayan gece listede yok');
+select pg_temp.esit((select (public.widget_uyku((select kod from wk2)) -> 'geceler' -> 2 ->> 'yatis_dk')::int), 1400, 'uyku: yatış 23:20 (İstanbul saati)');
+select pg_temp.esit((select (public.widget_uyku((select kod from wk2)) -> 'geceler' -> 2 ->> 'hedefte')::boolean), true, 'uyku: hedef içindeki gece');
+select pg_temp.esit((select (public.widget_uyku((select kod from wk2)) -> 'geceler' -> 1 ->> 'hedefte')::boolean), false, 'uyku: hedef dışındaki gece');
+select pg_temp.esit((select (public.widget_uyku((select kod from wk2)) -> 'geceler' -> 0 ->> 'yatis_dk')::int), 1410, 'uyku: metin biçimli zaman damgası da okunur (23:30)');
+do $$ begin perform public.widget_takvim('yanlis'); raise exception 'BAŞARISIZ: yanlış kodla takvim'; exception when sqlstate '28000' then raise notice 'tamam: takvim yanlış kodu reddeder'; end $$;
+do $$ begin perform public.widget_uyku(null); raise exception 'BAŞARISIZ: boş kodla uyku'; exception when sqlstate '28000' then raise notice 'tamam: uyku boş kodu reddeder'; end $$;
+do $$ begin perform public.widget_kullanici('x'); raise exception 'BAŞARISIZ: anon widget_kullanici çağırdı'; exception when insufficient_privilege then raise notice 'tamam: widget_kullanici dışarıya kapalı'; end $$;
+reset role;
+set role authenticated;
+select pg_temp.giris('00000000-0000-0000-0000-00000000000b');
+select pg_temp.esit((select jsonb_array_length(public.widget_uyku((select kod from wk_b)) -> 'geceler')), 0, 'B''nin uyku özetinde A''nın geceleri yok');
+select pg_temp.esit((select jsonb_array_length(public.widget_takvim((select kod from wk_b)) -> 'gorevler')), 0, 'B''nin takviminde A''nın görevleri yok');
+
 -- ---- Odadan ayrılma ve hesap silme ----
 select pg_temp.giris('00000000-0000-0000-0000-00000000000b');
 select public.odadan_ayril((select id from oda));

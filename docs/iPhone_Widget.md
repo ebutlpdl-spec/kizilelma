@@ -12,7 +12,7 @@ Süre: yaklaşık 3 dakika. Bilgisayar gerekmez.
 
 1. **Scriptable'ı indir.** App Store'da "Scriptable" diye ara (geliştirici: Simon B. Støvring, simgesi siyah zemin üzerinde beyaz kod işareti). "Al" ve ardından "Yükle"ye dokun. Ücretsizdir.
 2. **Kodu kopyala.** Safari'de şu adresi aç:
-   https://raw.githubusercontent.com/ebutlpdl-spec/kizilelma/claude/jolly-faraday-kr2swb/scriptable/Kizilelma_Widget.js
+   https://raw.githubusercontent.com/ebutlpdl-spec/kizilelma/main/scriptable/Kizilelma_Widget.js
    Sayfada düz yazı halinde kod görürsün. Bir kelimenin üzerine basılı tut, çıkan menüde **"Tümünü Seç"**, sonra **"Kopyala"**ya dokun.
 3. **Scriptable'a yapıştır.** Scriptable'ı aç, sağ üstteki **"+"** işaretine dokun. Boş sayfaya bir kez dokun, **"Yapıştır"** de.
 4. **Adını ver.** En üstteki "Untitled Script" yazısına dokun, adı **Kizilelma** yap. Sol üstteki **"Done"** (Bitti) ile çık.
@@ -31,18 +31,22 @@ Kilit ekranına basılı tut > **"Özelleştir"** > **"Kilitli Ekran"**. Saatin 
 - **Sayı gece değişmedi:** iPhone widget'ları kendi zamanlamasıyla yeniler; birkaç dakika gecikebilir. Scriptable'ı bir kez açmak yenilemeyi hızlandırır.
 - **Widget'a dokununca Kızılelma değil Scriptable açılıyor:** Bu normal. Apple, widget'tan ana ekrandaki web uygulamasını açmaya izin vermiyor.
 
-## Kişisel widget'lar: günlük hedef ve bugünün görevleri
+## Kişisel widget'lar: hedef, görevler, takvim, uyku
 
-İki ek widget var. İkisi de Kızılelma hesabı ister (hesap sunucuya bağlıysa Ayarlar'da görünür).
+Dört ek widget var. Hepsi Kızılelma hesabı ister (hesap sunucuya bağlıysa Ayarlar'da görünür) ve aynı widget kodunu kullanır.
 
-- `scriptable/Kizilelma_Hedef.js`: bugün ölçülen süre / günlük hedef halkası, çalışma serisi, kalan dondurma hakkı. Boyutlar: küçük, orta; kilit ekranında yuvarlak, dikdörtgen, satır.
-- `scriptable/Kizilelma_Gorevler.js`: bugünün görevleri, kaçı yapıldı, "dünden aktarıldı" etiketi. Boyutlar: küçük, orta, büyük; kilit ekranında yuvarlak, dikdörtgen, satır.
+- `scriptable/Kizilelma_Hedef.js`: bugünkü süre (ölçülen ve elle eklenen) / günlük hedef halkası, çalışma serisi, kalan dondurma hakkı.
+- `scriptable/Kizilelma_Gorevler.js`: bugünün görevleri, kaçı yapıldı, "dünden aktarıldı" etiketi.
+- `scriptable/Kizilelma_Takvim.js`: haftanın günleri (yeşil nokta: hepsi yapıldı, turuncu: yapılmayan var), sıradaki görev, bugün ve yarının görevleri.
+- `scriptable/Kizilelma_Uyku.js`: yatış hedefi, uyku serisi, son gecelerin yatış-kalkış çubukları (yeşil: hedefte, turuncu: hedef dışı).
 
-Kurulum (kısa): Kızılelma > Ayarlar > **iPhone widget'ı** > **Widget kodu oluştur ve kopyala**. Scriptable'a script'i yapıştır (YKS sayacındaki 2. ve 3. adımın aynısı). Widget'ı ekle > **Widget'ı Düzenle** > Script'i seç > **Parameter** kutusuna kodu yapıştır. Kod bir kez girilince telefon hatırlar. Resimli adımlar: `docs/Kizilelma_iPhone_Kisisel_Widget.pdf`.
+Hepsinin kilit ekranı sürümü (yuvarlak, dikdörtgen, satır) var. YKS sayacının arka planı Parameter kutusuna `mavi`, `kizil` ya da `siyah` yazarak değişir. Bu script'ler `araclar/scriptable/` altındaki parçalardan `python3 araclar/scriptable/uret.py` ile üretilir.
+
+Kurulum (kısa): Kızılelma > Ayarlar > **iPhone widget'ı** > **Widget kodu oluştur ve kopyala**. Scriptable'a script'i yapıştır (YKS sayacındaki 2. ve 3. adımın aynısı). Widget'ı ekle > **Widget'ı Düzenle** > Script'i seç > **Parameter** kutusuna kodu yapıştır. Kod bir kez girilince telefon hatırlar. Resimli adımlar: `docs/Kizilelma_iPhone_Widgetlar.pdf`.
 
 Gizlilik:
 - Widget kodu hesaba özel rastgele bir anahtardır; sunucuda sadece özeti saklanır. Kod sızarsa Ayarlar'dan "Widget kodunu iptal et" ya da yenisini oluştur.
-- Kodla sadece `widget_ozeti()` çağrılabilir. Bu fonksiyon bugünkü süreyi (ölçülen ve elle eklenen), hedefi, seriyi, dondurma hakkını ve bugünün görevlerini (başlık, ders, saat, süre, yapıldı mı) döndürür. Soru sayıları, doğru/yanlış, defterler, notlar, uyku saatleri, denemeler dönmez.
+- Kodla sadece `widget_ozeti()`, `widget_takvim()` ve `widget_uyku()` çağrılabilir. Bunlar süreyi (ölçülen ve elle eklenen), hedefi, seriyi, dondurma hakkını, görevleri (başlık, ders, saat, süre, yapıldı mı) ve uyku saatlerini döndürür. Soru sayıları, doğru/yanlış, defterler, notlar, denemeler dönmez. Uyku saatleri sadece kişinin kendi widget'ına gider, odaya gitmez.
 - Veri, uygulamanın sunucuya son gönderdiği kadar günceldir. Web uygulaması sadece açıkken gönderir. iPhone widget'ları 15-60 dakikada bir yenilenir.
 - Sunucu tarafı için `supabase/schema.sql` dosyasını Supabase'de yeniden çalıştırmak gerekir (güvenle tekrar çalıştırılabilir).
 

@@ -155,3 +155,9 @@ Her oturumun başında bu dosyadan devam edilir.
   - Flutter: `flutter analyze` temiz, `flutter test` 118 test geçti (bu bulut bilgisayarında Flutter kuruldu).
   - Sınırlar: veri, uygulamanın sunucuya son gönderdiği kadar günceldir (web uygulaması sadece açıkken gönderir); iPhone widget'ları 15-60 dakikada bir yenilenir; widget'tan görev işaretlenemez.
   - Rehber: `docs/Kizilelma_iPhone_Kisisel_Widget.pdf` (araclar/rehber/kisisel_widget_rehberi.py ile üretilir), `docs/iPhone_Widget.md`.
+- 20 Aralık 2026 — iPhone widget'ları: takvim, uyku, YKS sayacı renkleri, tek PDF (kullanıcı isteği):
+  - Yeni script'ler: `scriptable/Kizilelma_Takvim.js` (hafta şeridi ve durum noktaları, sıradaki görev, bugün ve yarın; küçük, orta, büyük, kilit ekranı) ve `scriptable/Kizilelma_Uyku.js` (yatış hedefi, seri, son 5 ya da 7 gecenin çubukları; küçük, orta, büyük, kilit ekranı). Hedef ve Görevler script'leriyle aynı ortak koddan üretilir: parçalar `araclar/scriptable/`, üretici `uret.py` (ortak kısmı değiştirince çalıştır).
+  - Sunucu: `widget_takvim()` ve `widget_uyku()` eklendi (aynı widget koduyla); `widget_kullanici()` ve `widget_zaman()` yardımcıları dışarıya kapalı. Uyku kaydındaki zaman damgaları milisaniye ya da metin olabilir, ikisi de okunur; saatler İstanbul saatiyle hesaplanır. Şema testleri geçti (takvim ve uyku sayıları, yanlış kod, başka kullanıcının verisi sızmıyor).
+  - YKS sayacı (`Kizilelma_Widget.js`): Parameter kutusuna `mavi`, `kizil`, `siyah` yazarak arka plan rengi değişir.
+  - Tek rehber: `docs/Kizilelma_iPhone_Widgetlar.pdf` (eski `Kizilelma_iPhone_Kisisel_Widget.pdf` kaldırıldı). Rehberlerdeki bağlantılar `main` dalına çevrildi; bağlantılar `main`'e birleşince açılır.
+  - Taklit Scriptable ortamında tüm boyutlarda ve hata durumlarında denendi; gerçek iPhone'da denenmedi.

@@ -14,7 +14,7 @@ YAZI = os.path.join(KOK, "assets", "fonts")
 LOGO = open(os.path.join(KOK, "assets", "logo", "ikon.svg"), encoding="utf-8").read()
 
 # Widget kodunun adresi (düz yazı). Tek yerde: değişirse burayı ve icerik.py'deki SCRIPT'i güncelle.
-SCRIPT = "https://raw.githubusercontent.com/ebutlpdl-spec/kizilelma/claude/jolly-faraday-kr2swb/scriptable/Kizilelma_Widget.js"
+SCRIPT = "https://raw.githubusercontent.com/ebutlpdl-spec/kizilelma/main/scriptable/Kizilelma_Widget.js"
 
 ADIMLAR = [
     ("Scriptable'ı indir",
