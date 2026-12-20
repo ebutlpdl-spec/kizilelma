@@ -246,3 +246,7 @@ Her oturumun başında bu dosyadan devam edilir.
   - Veri: `denemeler.tur = 'ozel'`, satırlar `sonuclar` JSON'unda `konu` ve `soru` alanlarıyla. Yeni sütun
     `denemeler.not_metni` (sürüm 7; bütün deneme türlerinde not alanı). Sunucuda değişiklik gerekmez.
   - Oda "son deneme neti" sadece genel denemelerden gelir (değişmedi).
+
+### Bildirim düzeltmeleri (20 Aralık 2026)
+- Ayarlar'da iki "Bildirimler" başlığı vardı. Eski "Bildirimlere izin ver" bölümü artık sadece Android uygulamasında görünüyor; web sürümünde tek bölüm "Kapalıyken de bildirim al".
+- iPhone arka plandaki sayfanın zamanlayıcılarını dondurur; uygulamaya dönünce geç çalışıp sunucudan zaten gelmiş bildirimi ikinci kez gösteriyordu. Zamanlayıcı 45 saniyeden geç çalışırsa ve bildirim sunucuya da planlanmışsa artık gösterilmiyor (`gecKaldiMi`, test: `test/bildirim_gecikme_test.dart`). Gerçek iPhone'da denenmedi.
