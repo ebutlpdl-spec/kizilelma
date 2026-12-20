@@ -103,7 +103,9 @@ class _PushKartiState extends ConsumerState<PushKarti> {
           await depo.pushBirak(adres);
         } catch (_) {}
       }
-      await ref.read(veritabaniProvider).ayarBayrak(AyarAnahtari.pushAcik, false);
+      await ref
+          .read(veritabaniProvider)
+          .ayarBayrak(AyarAnahtari.pushAcik, false);
       await _yukle();
     } finally {
       if (mounted) setState(() => _bekliyor = false);
@@ -121,12 +123,9 @@ class _PushKartiState extends ConsumerState<PushKarti> {
     }
     final acik = d == PushDurumu.acik;
     final String alt = switch (d) {
-      PushDurumu.anaEkranaEkle =>
-        'iPhone\'da bildirim için Safari\'de Paylaş > "Ana Ekrana Ekle" ile ekleyip uygulamayı oradan aç.',
-      PushDurumu.izinVerilmedi =>
-        'İzin reddedilmiş. iPhone: Ayarlar > Bildirimler > Kızılelma\'dan aç, sonra buraya dön.',
-      PushDurumu.acik =>
-        'Açık. Uygulama kapalıyken de odak bitişi ve görev hatırlatıcıları gelir.',
+      PushDurumu.anaEkranaEkle => 'iPhone\'da bildirim için Safari\'de Paylaş > "Ana Ekrana Ekle" ile ekleyip uygulamayı oradan aç.',
+      PushDurumu.izinVerilmedi => 'İzin reddedilmiş. iPhone: Ayarlar > Bildirimler > Kızılelma\'dan aç, sonra buraya dön.',
+      PushDurumu.acik => 'Açık. Uygulama kapalıyken de odak bitişi ve görev hatırlatıcıları gelir.',
       _ =>
         'Uygulama kapalıyken de odak bitişi ve görev hatırlatıcıları gelsin.',
     };

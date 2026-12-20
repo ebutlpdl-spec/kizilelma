@@ -13,6 +13,7 @@ import '../../servisler/platform_servisi.dart';
 import '../../veri/disa_aktar.dart';
 import '../../veri/saglayicilar.dart';
 import '../../veri/sorgular.dart';
+import '../ana_sayfa/gunluk_hedef.dart';
 import '../ortak/bilesenler.dart';
 import 'push_karti.dart';
 import 'widget_kodu_karti.dart';
@@ -45,19 +46,21 @@ class AyarlarEkrani extends ConsumerWidget {
             child: Column(
               children: [
                 SayiGirici(
-                  etiket: 'Günlük minimum',
+                  etiket: 'En az günlük hedef',
                   birim: 'dk',
                   deger: a.gunlukMinimumDk,
                   adim: 15,
                   enAz: 15,
                   enCok: 720,
-                  degisti: (v) =>
-                      db.ayarYaz(AyarAnahtari.gunlukMinimumDk, '$v'),
+                  degisti: (v) async {
+                    await db.ayarYaz(AyarAnahtari.gunlukMinimumDk, '$v');
+                    await enAzHedefDegisti(db, ref.read(bugunProvider), v);
+                  },
                 ),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '${sureYaz(a.gunlukMinimumDk)} · o günkü çalışma süren (odak + elle eklenen) bu kadar olunca çalışma serisi artar.',
+                    '${sureYaz(a.gunlukMinimumDk)} · Her gün ilk açılışta bugünkü hedefin sorulur; hedef bundan az olamaz. O günkü çalışma süren (odak + elle eklenen) hedefe ulaşınca çalışma serisi artar.',
                     style: ikincil,
                   ),
                 ),

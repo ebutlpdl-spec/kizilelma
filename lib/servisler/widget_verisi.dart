@@ -50,7 +50,7 @@ final widgetVerisiProvider = Provider<Map<String, Object?>>((ref) {
     'gun': bugun,
     'bugunDk': sure.toplamDk,
     'bitinceDk': sure.toplamDk + bitince,
-    'hedefDk': ayar.gunlukMinimumDk,
+    'hedefDk': ref.watch(bugunHedefProvider),
     'seri': seri.calisma,
     'yksYil': yks.yil,
     'yksTarih': yks.sinav?.tyt ?? '',

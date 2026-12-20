@@ -59,6 +59,7 @@ abstract final class AyarAnahtari {
   static const takvimGorunumu = '_takvim_gorunumu';
   static const takvimSaatYuksekligi = '_takvim_saat_yuksekligi';
   static const odakSerbest = '_odak_serbest';
+  static const hedefSoruldu = '_hedef_soruldu';
 }
 
 /// Tüm ayarların tipli hâli.

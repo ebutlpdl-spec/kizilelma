@@ -398,6 +398,23 @@ as $$
   order by u.katildi;
 $$;
 
+-- Bir kişinin o gün kendine yazdığı çalışma hedefi (dakika); yazmadıysa null.
+-- Sadece bu dosyadaki diğer fonksiyonlar çağırır; dışarıya kapalı.
+create or replace function public.gunun_hedefi(p_kisi uuid, p_gun date)
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case when (k.veri ->> 'hedefDk') ~ '^[0-9]{1,4}$'
+              then (k.veri ->> 'hedefDk')::integer end
+  from public.kayitlar k
+  where k.user_id = p_kisi and k.tablo = 'gunluk_hedefler'
+    and k.id = p_gun::text and not k.silindi
+$$;
+revoke all on function public.gunun_hedefi(uuid, date) from public, anon, authenticated;
+
 -- ODA TABLOSU: oda verisinin okunduğu TEK yer.
 -- Sadece odanın üyelerine sonuç döndürür. Soru sayısı, doğru/yanlış,
 -- konu, defter, not, takvim ve uyku saati bilgisi DÖNDÜRMEZ.
@@ -451,7 +468,9 @@ begin
     coalesce(sr.hafta, 0)::int,
     coalesce(d.calisma_serisi, 0),
     coalesce(d.uyku_serisi, 0),
-    coalesce(sr.bugun, 0) >= coalesce(a.gunluk_minimum_dk, 180),
+    -- Hedef: kişinin bugün yazdığı hedef; yazmadıysa en az hedefi (Ayarlar).
+    coalesce(sr.bugun, 0) >= coalesce(
+      public.gunun_hedefi(m.user_id, v_bugun), a.gunluk_minimum_dk, 180),
     case when coalesce(a.oda_su_an_calisiyor, true) and d.su_an_ders is not null
               and d.seans_bitis > now() - interval '10 minutes'
          then d.su_an_ders end,
@@ -622,7 +641,8 @@ begin
     'bugun_olculen_dk', coalesce((
       select sum(o.olculen_sn) from public.odak_seanslari o
       where o.user_id = v_k and o.gun = v_bugun and not o.silindi), 0) / 60,  -- ölçülen + elle eklenen
-    'hedef_dk', (select a.gunluk_minimum_dk from public.ayarlar a where a.user_id = v_k),
+    'hedef_dk', coalesce(public.gunun_hedefi(v_k, v_bugun),
+      (select a.gunluk_minimum_dk from public.ayarlar a where a.user_id = v_k)),
     'seri', coalesce((select d.calisma_serisi from public.durum d where d.user_id = v_k), 0),
     'kalan_hak', coalesce((select d.kalan_hak from public.durum d where d.user_id = v_k), 0),
     'gorevler', coalesce((

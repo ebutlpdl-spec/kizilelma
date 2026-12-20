@@ -220,3 +220,18 @@ Her oturumun başında bu dosyadan devam edilir.
     Odaktan çıkış kuralı aynen geçerli. Odadaki "şu an çalışıyor" durumu için bitiş 30 dk ileri yazılır, ara
     kayıtlarla yenilenir. Android bildirimi ve widget'ı ileri sayan kronometre gösterir (gerçek cihazda denenmedi).
   - Halka saatte bir dolar; ortada geçen süre (01:05 / 1:02:05) ve başlangıç saati yazar.
+
+- 21 Aralık 2026 — Günlük hedef (kullanıcı isteği, "günlük minimum"un yerine):
+  - Ayarlar'daki değer artık "En az günlük hedef": günün hedefi bundan az olamaz. Her günün hedefi ayrı saklanır
+    (yeni yerel tablo `gunluk_hedefler`, sürüm 6; id = gün, iki cihaz aynı güne yazarsa tek kayıt). Sunucuda genel
+    `kayitlar` tablosuna gider.
+  - Günün ilk açılışında (ve uygulama öne gelince gün değiştiyse) alt pencere hedefi sorar: 15 dk adım, en az
+    hedef ile 16 saat arası, hızlı seçimler (en az, +1, +2, +3 saat). Başlangıç değeri dünkü hedef.
+  - Kararlar: pencere kapatılırsa o gün o cihazda tekrar sorulmaz (`_hedef_soruldu`, sadece cihazda), hedef en az
+    hedef kalır. Hesap bağlıysa önce ilk senkron (en çok 6 sn) beklenir ki diğer cihazda yazılan hedef gelsin.
+    Ana sayfadaki halkaya dokununca hedef gün içinde değiştirilir. En az hedef yükseltilirse bugünün hedefi de en az
+    ona çıkar.
+  - Seri, ısı haritası tonları, Android widget'ı ve odadaki "hedefe ulaştı" o günün hedefini kullanır.
+  - Sunucu: `gunun_hedefi(kişi, gün)` (dışarıya kapalı) eklendi; `oda_tablosu` ve `widget_ozeti` onu kullanır.
+    **schema.sql yeniden çalıştırılmalı**; çalıştırılmazsa odada "hedefe ulaştı" eskisi gibi en az hedefe göre kalır.
+  - Testlerde hedef penceresi kapalı (`test/flutter_test_config.dart`), kendi testinde açık.

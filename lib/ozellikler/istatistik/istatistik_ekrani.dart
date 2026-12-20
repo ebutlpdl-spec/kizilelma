@@ -4,6 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/bicim.dart';
+import '../../core/kurallar/gunluk_hedef.dart';
 import '../../core/kurallar/rapor.dart';
 import '../../core/renkler.dart';
 import '../../core/tema.dart';
@@ -99,6 +100,7 @@ class _IstatistikEkraniState extends ConsumerState<IstatistikEkrani> {
                   bugun: bugun,
                   sureler: sureler,
                   minimumDk: a.gunlukMinimumDk,
+                  hedefler: ref.watch(gunlukHedeflerProvider).value ?? const {},
                   secili: _secilenGun,
                   secildi: (g) => setState(() => _secilenGun = g),
                 ),
@@ -228,6 +230,7 @@ class IsiHaritasi extends StatelessWidget {
     required this.bugun,
     required this.sureler,
     required this.minimumDk,
+    this.hedefler = const {},
     this.secili,
     this.secildi,
   });
@@ -235,6 +238,9 @@ class IsiHaritasi extends StatelessWidget {
   final String bugun;
   final Map<String, GunSuresi> sureler;
   final int minimumDk;
+
+  /// Günlerin kendi hedefleri; yazılmamış günde [minimumDk] geçerli.
+  final Map<String, int> hedefler;
   final String? secili;
   final ValueChanged<String>? secildi;
 
@@ -275,7 +281,7 @@ class IsiHaritasi extends StatelessWidget {
             final gun = '$ay-${gunNo.toString().padLeft(2, '0')}';
             final gelecek = gun.compareTo(bugun) > 0;
             final dk = sureler[gun]?.toplamDk ?? 0;
-            final ton = isiTonu(dk, minimumDk);
+            final ton = isiTonu(dk, gununHedefi(gun, hedefler, minimumDk));
             final bugunMu = gun == bugun;
             final secilen = gun == secili;
             return Semantics(
@@ -361,7 +367,7 @@ class _IsiLejanti extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 2),
-        Text('Renkler günlük minimum süreye göre', style: kucuk),
+        Text('Renkler o günün hedefine göre', style: kucuk),
       ],
     );
   }
