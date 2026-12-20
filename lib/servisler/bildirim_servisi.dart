@@ -269,12 +269,16 @@ class BildirimServisi {
   /// Android: bildirimde canlı geri sayım. Sayaç telefonun kendisinde
   /// işler; uygulama kapalıyken de akar. [bitis] boşsa sayaç durur
   /// (duraklatıldı) ve sadece metin gösterilir.
+  /// [bitis] verilirse geri sayar; [baslangic] verilirse ileri sayar
+  /// (serbest seans).
   Future<void> canliSayac({
     required String baslik,
     required String govde,
     DateTime? bitis,
+    DateTime? baslangic,
   }) async {
     if (!_android || !_hazir) return;
+    final an = bitis ?? baslangic;
     final kalanMs = bitis?.difference(DateTime.now()).inMilliseconds;
     if (kalanMs != null && kalanMs <= 0) {
       await iptal(BildirimNo.canliSayac);
@@ -300,9 +304,9 @@ class BildirimServisi {
             enableVibration: false,
             visibility: NotificationVisibility.public,
             color: const Color(0xFFE5383B),
-            showWhen: bitis != null,
-            when: bitis?.millisecondsSinceEpoch,
-            usesChronometer: bitis != null,
+            showWhen: an != null,
+            when: an?.millisecondsSinceEpoch,
+            usesChronometer: an != null,
             chronometerCountDown: bitis != null,
             // Süre dolunca kendiliğinden kalkar (bitiş bildirimi ayrıca gelir).
             timeoutAfter: kalanMs,

@@ -1,0 +1,99 @@
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kizilelma/core/kurallar/gunluk_hedef.dart';
+import 'package:kizilelma/core/kurallar/seri.dart';
+import 'package:kizilelma/ozellikler/ana_sayfa/gunluk_hedef.dart';
+import 'package:kizilelma/veri/saglayicilar.dart';
+import 'package:kizilelma/veri/sorgular.dart';
+import 'package:kizilelma/veri/veritabani.dart';
+
+void main() {
+  group('günlük hedef kuralları', () {
+    test('yazılmamış günde en az hedef geçerli', () {
+      expect(gununHedefi('2026-12-20', const {}, 240), 240);
+      expect(gununHedefi('2026-12-20', const {'2026-12-20': 300}, 240), 300);
+    });
+
+    test('hedef en az hedeften küçük, 16 saatten büyük olamaz', () {
+      expect(hedefSinirla(180, 240), 240);
+      expect(hedefSinirla(300, 240), 300);
+      expect(hedefSinirla(2000, 240), hedefEnCokDk);
+      expect(hedefSinirla(0, 0), hedefAdimDk);
+    });
+
+    test('önerilen değer: bugünkü, yoksa en yakın önceki gün, yoksa en az', () {
+      const h = {'2026-12-17': 360, '2026-12-18': 300, '2026-12-25': 600};
+      expect(onerilenHedef('2026-12-20', h, 240), 300);
+      expect(onerilenHedef('2026-12-18', h, 240), 300);
+      expect(onerilenHedef('2026-12-16', h, 240), 240);
+      // Dünkü hedef bugünkü en az hedeften küçükse en az hedefe çekilir.
+      expect(onerilenHedef('2026-12-20', h, 330), 330);
+    });
+
+    test('seri o günün hedefine göre artar', () {
+      final tamam = hedefTamamGunler(
+        {'2026-12-18': 250, '2026-12-19': 250, '2026-12-20': 250},
+        {'2026-12-19': 300},
+        240,
+      );
+      // 19'unda hedef 300'dü: 250 dk yetmedi.
+      expect(tamam, {'2026-12-18', '2026-12-20'});
+      final s = serileriHesapla(
+        bugun: '2026-12-20',
+        calismaBaslangici: '2026-12-18',
+        calismaTamamGunler: tamam,
+        uykuBaslangici: null,
+        uykuTamamGunler: const {},
+      );
+      // 19'u dondurma hakkıyla kurtarıldı: seri bozulmadı (dondurulan gün saymaz).
+      expect(s.calisma, 2);
+      expect(s.dondurulanGunler, {'2026-12-19'});
+    });
+  });
+
+  group('günlük hedef kaydı', () {
+    late Veritabani db;
+    late ProviderContainer c;
+    setUp(() {
+      db = Veritabani(NativeDatabase.memory());
+      c = ProviderContainer(
+        overrides: [veritabaniProvider.overrideWithValue(db)],
+      );
+    });
+    tearDown(() async {
+      c.dispose();
+      await db.close();
+    });
+
+    test('aynı güne ikinci yazış öncekinin yerine geçer', () async {
+      await hedefYaz(db, '2026-12-20', 300);
+      await hedefYaz(db, '2026-12-20', 360);
+      final l = await db.select(db.gunlukHedefler).get();
+      expect(l.length, 1);
+      expect(l.single.id, '2026-12-20');
+      expect(l.single.hedefDk, 360);
+      expect(l.single.kirli, isTrue);
+    });
+
+    test('en az hedef yükselince bugünün hedefi de yükselir', () async {
+      await hedefYaz(db, '2026-12-20', 240);
+      await enAzHedefDegisti(db, '2026-12-20', 300);
+      expect((await db.select(db.gunlukHedefler).getSingle()).hedefDk, 300);
+      await enAzHedefDegisti(db, '2026-12-20', 120);
+      expect((await db.select(db.gunlukHedefler).getSingle()).hedefDk, 300);
+    });
+
+    test('bugünün hedefi: yazılmamışsa ayardaki en az hedef', () async {
+      await db.ayarYaz(AyarAnahtari.gunlukMinimumDk, '240');
+      final bugun = c.read(bugunProvider);
+      c.listen(bugunHedefProvider, (_, _) {});
+      await c.read(ayarlarProvider.future);
+      await c.read(gunlukHedeflerProvider.future);
+      expect(c.read(bugunHedefProvider), 240);
+      await hedefYaz(db, bugun, 330);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(c.read(bugunHedefProvider), 330);
+    });
+  });
+}

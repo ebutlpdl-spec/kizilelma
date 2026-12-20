@@ -7914,6 +7914,419 @@ class UykuKayitlariCompanion extends UpdateCompanion<UykuKaydi> {
   }
 }
 
+class $GunlukHedeflerTable extends GunlukHedefler
+    with TableInfo<$GunlukHedeflerTable, GunlukHedef> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GunlukHedeflerTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _guncellendiMeta = const VerificationMeta(
+    'guncellendi',
+  );
+  @override
+  late final GeneratedColumn<DateTime> guncellendi = GeneratedColumn<DateTime>(
+    'guncellendi',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _silindiMeta = const VerificationMeta(
+    'silindi',
+  );
+  @override
+  late final GeneratedColumn<bool> silindi = GeneratedColumn<bool>(
+    'silindi',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("silindi" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _kirliMeta = const VerificationMeta('kirli');
+  @override
+  late final GeneratedColumn<bool> kirli = GeneratedColumn<bool>(
+    'kirli',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("kirli" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _gunMeta = const VerificationMeta('gun');
+  @override
+  late final GeneratedColumn<String> gun = GeneratedColumn<String>(
+    'gun',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hedefDkMeta = const VerificationMeta(
+    'hedefDk',
+  );
+  @override
+  late final GeneratedColumn<int> hedefDk = GeneratedColumn<int>(
+    'hedef_dk',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    guncellendi,
+    silindi,
+    kirli,
+    gun,
+    hedefDk,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'gunluk_hedefler';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GunlukHedef> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('guncellendi')) {
+      context.handle(
+        _guncellendiMeta,
+        guncellendi.isAcceptableOrUnknown(
+          data['guncellendi']!,
+          _guncellendiMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_guncellendiMeta);
+    }
+    if (data.containsKey('silindi')) {
+      context.handle(
+        _silindiMeta,
+        silindi.isAcceptableOrUnknown(data['silindi']!, _silindiMeta),
+      );
+    }
+    if (data.containsKey('kirli')) {
+      context.handle(
+        _kirliMeta,
+        kirli.isAcceptableOrUnknown(data['kirli']!, _kirliMeta),
+      );
+    }
+    if (data.containsKey('gun')) {
+      context.handle(
+        _gunMeta,
+        gun.isAcceptableOrUnknown(data['gun']!, _gunMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_gunMeta);
+    }
+    if (data.containsKey('hedef_dk')) {
+      context.handle(
+        _hedefDkMeta,
+        hedefDk.isAcceptableOrUnknown(data['hedef_dk']!, _hedefDkMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hedefDkMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  GunlukHedef map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GunlukHedef(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      guncellendi: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}guncellendi'],
+      )!,
+      silindi: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}silindi'],
+      )!,
+      kirli: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}kirli'],
+      )!,
+      gun: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}gun'],
+      )!,
+      hedefDk: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hedef_dk'],
+      )!,
+    );
+  }
+
+  @override
+  $GunlukHedeflerTable createAlias(String alias) {
+    return $GunlukHedeflerTable(attachedDatabase, alias);
+  }
+}
+
+class GunlukHedef extends DataClass implements Insertable<GunlukHedef> {
+  final String id;
+  final DateTime guncellendi;
+  final bool silindi;
+  final bool kirli;
+  final String gun;
+  final int hedefDk;
+  const GunlukHedef({
+    required this.id,
+    required this.guncellendi,
+    required this.silindi,
+    required this.kirli,
+    required this.gun,
+    required this.hedefDk,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['guncellendi'] = Variable<DateTime>(guncellendi);
+    map['silindi'] = Variable<bool>(silindi);
+    map['kirli'] = Variable<bool>(kirli);
+    map['gun'] = Variable<String>(gun);
+    map['hedef_dk'] = Variable<int>(hedefDk);
+    return map;
+  }
+
+  GunlukHedeflerCompanion toCompanion(bool nullToAbsent) {
+    return GunlukHedeflerCompanion(
+      id: Value(id),
+      guncellendi: Value(guncellendi),
+      silindi: Value(silindi),
+      kirli: Value(kirli),
+      gun: Value(gun),
+      hedefDk: Value(hedefDk),
+    );
+  }
+
+  factory GunlukHedef.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GunlukHedef(
+      id: serializer.fromJson<String>(json['id']),
+      guncellendi: serializer.fromJson<DateTime>(json['guncellendi']),
+      silindi: serializer.fromJson<bool>(json['silindi']),
+      kirli: serializer.fromJson<bool>(json['kirli']),
+      gun: serializer.fromJson<String>(json['gun']),
+      hedefDk: serializer.fromJson<int>(json['hedefDk']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'guncellendi': serializer.toJson<DateTime>(guncellendi),
+      'silindi': serializer.toJson<bool>(silindi),
+      'kirli': serializer.toJson<bool>(kirli),
+      'gun': serializer.toJson<String>(gun),
+      'hedefDk': serializer.toJson<int>(hedefDk),
+    };
+  }
+
+  GunlukHedef copyWith({
+    String? id,
+    DateTime? guncellendi,
+    bool? silindi,
+    bool? kirli,
+    String? gun,
+    int? hedefDk,
+  }) => GunlukHedef(
+    id: id ?? this.id,
+    guncellendi: guncellendi ?? this.guncellendi,
+    silindi: silindi ?? this.silindi,
+    kirli: kirli ?? this.kirli,
+    gun: gun ?? this.gun,
+    hedefDk: hedefDk ?? this.hedefDk,
+  );
+  GunlukHedef copyWithCompanion(GunlukHedeflerCompanion data) {
+    return GunlukHedef(
+      id: data.id.present ? data.id.value : this.id,
+      guncellendi: data.guncellendi.present
+          ? data.guncellendi.value
+          : this.guncellendi,
+      silindi: data.silindi.present ? data.silindi.value : this.silindi,
+      kirli: data.kirli.present ? data.kirli.value : this.kirli,
+      gun: data.gun.present ? data.gun.value : this.gun,
+      hedefDk: data.hedefDk.present ? data.hedefDk.value : this.hedefDk,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GunlukHedef(')
+          ..write('id: $id, ')
+          ..write('guncellendi: $guncellendi, ')
+          ..write('silindi: $silindi, ')
+          ..write('kirli: $kirli, ')
+          ..write('gun: $gun, ')
+          ..write('hedefDk: $hedefDk')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, guncellendi, silindi, kirli, gun, hedefDk);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GunlukHedef &&
+          other.id == this.id &&
+          other.guncellendi == this.guncellendi &&
+          other.silindi == this.silindi &&
+          other.kirli == this.kirli &&
+          other.gun == this.gun &&
+          other.hedefDk == this.hedefDk);
+}
+
+class GunlukHedeflerCompanion extends UpdateCompanion<GunlukHedef> {
+  final Value<String> id;
+  final Value<DateTime> guncellendi;
+  final Value<bool> silindi;
+  final Value<bool> kirli;
+  final Value<String> gun;
+  final Value<int> hedefDk;
+  final Value<int> rowid;
+  const GunlukHedeflerCompanion({
+    this.id = const Value.absent(),
+    this.guncellendi = const Value.absent(),
+    this.silindi = const Value.absent(),
+    this.kirli = const Value.absent(),
+    this.gun = const Value.absent(),
+    this.hedefDk = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  GunlukHedeflerCompanion.insert({
+    required String id,
+    required DateTime guncellendi,
+    this.silindi = const Value.absent(),
+    this.kirli = const Value.absent(),
+    required String gun,
+    required int hedefDk,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       guncellendi = Value(guncellendi),
+       gun = Value(gun),
+       hedefDk = Value(hedefDk);
+  static Insertable<GunlukHedef> custom({
+    Expression<String>? id,
+    Expression<DateTime>? guncellendi,
+    Expression<bool>? silindi,
+    Expression<bool>? kirli,
+    Expression<String>? gun,
+    Expression<int>? hedefDk,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (guncellendi != null) 'guncellendi': guncellendi,
+      if (silindi != null) 'silindi': silindi,
+      if (kirli != null) 'kirli': kirli,
+      if (gun != null) 'gun': gun,
+      if (hedefDk != null) 'hedef_dk': hedefDk,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  GunlukHedeflerCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? guncellendi,
+    Value<bool>? silindi,
+    Value<bool>? kirli,
+    Value<String>? gun,
+    Value<int>? hedefDk,
+    Value<int>? rowid,
+  }) {
+    return GunlukHedeflerCompanion(
+      id: id ?? this.id,
+      guncellendi: guncellendi ?? this.guncellendi,
+      silindi: silindi ?? this.silindi,
+      kirli: kirli ?? this.kirli,
+      gun: gun ?? this.gun,
+      hedefDk: hedefDk ?? this.hedefDk,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (guncellendi.present) {
+      map['guncellendi'] = Variable<DateTime>(guncellendi.value);
+    }
+    if (silindi.present) {
+      map['silindi'] = Variable<bool>(silindi.value);
+    }
+    if (kirli.present) {
+      map['kirli'] = Variable<bool>(kirli.value);
+    }
+    if (gun.present) {
+      map['gun'] = Variable<String>(gun.value);
+    }
+    if (hedefDk.present) {
+      map['hedef_dk'] = Variable<int>(hedefDk.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GunlukHedeflerCompanion(')
+          ..write('id: $id, ')
+          ..write('guncellendi: $guncellendi, ')
+          ..write('silindi: $silindi, ')
+          ..write('kirli: $kirli, ')
+          ..write('gun: $gun, ')
+          ..write('hedefDk: $hedefDk, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $AyarlarTable extends Ayarlar with TableInfo<$AyarlarTable, Ayar> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -8247,6 +8660,7 @@ abstract class _$Veritabani extends GeneratedDatabase {
   late final $DenemelerTable denemeler = $DenemelerTable(this);
   late final $KonuDurumlariTable konuDurumlari = $KonuDurumlariTable(this);
   late final $UykuKayitlariTable uykuKayitlari = $UykuKayitlariTable(this);
+  late final $GunlukHedeflerTable gunlukHedefler = $GunlukHedeflerTable(this);
   late final $AyarlarTable ayarlar = $AyarlarTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -8265,6 +8679,7 @@ abstract class _$Veritabani extends GeneratedDatabase {
     denemeler,
     konuDurumlari,
     uykuKayitlari,
+    gunlukHedefler,
     ayarlar,
   ];
 }
@@ -12166,6 +12581,236 @@ typedef $$UykuKayitlariTableProcessedTableManager =
       UykuKaydi,
       PrefetchHooks Function()
     >;
+typedef $$GunlukHedeflerTableCreateCompanionBuilder =
+    GunlukHedeflerCompanion Function({
+      required String id,
+      required DateTime guncellendi,
+      Value<bool> silindi,
+      Value<bool> kirli,
+      required String gun,
+      required int hedefDk,
+      Value<int> rowid,
+    });
+typedef $$GunlukHedeflerTableUpdateCompanionBuilder =
+    GunlukHedeflerCompanion Function({
+      Value<String> id,
+      Value<DateTime> guncellendi,
+      Value<bool> silindi,
+      Value<bool> kirli,
+      Value<String> gun,
+      Value<int> hedefDk,
+      Value<int> rowid,
+    });
+
+class $$GunlukHedeflerTableFilterComposer
+    extends Composer<_$Veritabani, $GunlukHedeflerTable> {
+  $$GunlukHedeflerTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get guncellendi => $composableBuilder(
+    column: $table.guncellendi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get silindi => $composableBuilder(
+    column: $table.silindi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get kirli => $composableBuilder(
+    column: $table.kirli,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get gun => $composableBuilder(
+    column: $table.gun,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get hedefDk => $composableBuilder(
+    column: $table.hedefDk,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$GunlukHedeflerTableOrderingComposer
+    extends Composer<_$Veritabani, $GunlukHedeflerTable> {
+  $$GunlukHedeflerTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get guncellendi => $composableBuilder(
+    column: $table.guncellendi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get silindi => $composableBuilder(
+    column: $table.silindi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get kirli => $composableBuilder(
+    column: $table.kirli,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get gun => $composableBuilder(
+    column: $table.gun,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get hedefDk => $composableBuilder(
+    column: $table.hedefDk,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$GunlukHedeflerTableAnnotationComposer
+    extends Composer<_$Veritabani, $GunlukHedeflerTable> {
+  $$GunlukHedeflerTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get guncellendi => $composableBuilder(
+    column: $table.guncellendi,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get silindi =>
+      $composableBuilder(column: $table.silindi, builder: (column) => column);
+
+  GeneratedColumn<bool> get kirli =>
+      $composableBuilder(column: $table.kirli, builder: (column) => column);
+
+  GeneratedColumn<String> get gun =>
+      $composableBuilder(column: $table.gun, builder: (column) => column);
+
+  GeneratedColumn<int> get hedefDk =>
+      $composableBuilder(column: $table.hedefDk, builder: (column) => column);
+}
+
+class $$GunlukHedeflerTableTableManager
+    extends
+        RootTableManager<
+          _$Veritabani,
+          $GunlukHedeflerTable,
+          GunlukHedef,
+          $$GunlukHedeflerTableFilterComposer,
+          $$GunlukHedeflerTableOrderingComposer,
+          $$GunlukHedeflerTableAnnotationComposer,
+          $$GunlukHedeflerTableCreateCompanionBuilder,
+          $$GunlukHedeflerTableUpdateCompanionBuilder,
+          (
+            GunlukHedef,
+            BaseReferences<_$Veritabani, $GunlukHedeflerTable, GunlukHedef>,
+          ),
+          GunlukHedef,
+          PrefetchHooks Function()
+        > {
+  $$GunlukHedeflerTableTableManager(_$Veritabani db, $GunlukHedeflerTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GunlukHedeflerTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GunlukHedeflerTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GunlukHedeflerTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> guncellendi = const Value.absent(),
+                Value<bool> silindi = const Value.absent(),
+                Value<bool> kirli = const Value.absent(),
+                Value<String> gun = const Value.absent(),
+                Value<int> hedefDk = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GunlukHedeflerCompanion(
+                id: id,
+                guncellendi: guncellendi,
+                silindi: silindi,
+                kirli: kirli,
+                gun: gun,
+                hedefDk: hedefDk,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime guncellendi,
+                Value<bool> silindi = const Value.absent(),
+                Value<bool> kirli = const Value.absent(),
+                required String gun,
+                required int hedefDk,
+                Value<int> rowid = const Value.absent(),
+              }) => GunlukHedeflerCompanion.insert(
+                id: id,
+                guncellendi: guncellendi,
+                silindi: silindi,
+                kirli: kirli,
+                gun: gun,
+                hedefDk: hedefDk,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GunlukHedeflerTable, GunlukHedef>(table),
+                  BaseReferences<
+                    _$Veritabani,
+                    $GunlukHedeflerTable,
+                    GunlukHedef
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$GunlukHedeflerTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Veritabani,
+      $GunlukHedeflerTable,
+      GunlukHedef,
+      $$GunlukHedeflerTableFilterComposer,
+      $$GunlukHedeflerTableOrderingComposer,
+      $$GunlukHedeflerTableAnnotationComposer,
+      $$GunlukHedeflerTableCreateCompanionBuilder,
+      $$GunlukHedeflerTableUpdateCompanionBuilder,
+      (
+        GunlukHedef,
+        BaseReferences<_$Veritabani, $GunlukHedeflerTable, GunlukHedef>,
+      ),
+      GunlukHedef,
+      PrefetchHooks Function()
+    >;
 typedef $$AyarlarTableCreateCompanionBuilder = AyarlarCompanion Function({
   required String anahtar,
   required String deger,
@@ -12378,6 +13023,8 @@ class $VeritabaniManager {
       $$KonuDurumlariTableTableManager(_db, _db.konuDurumlari);
   $$UykuKayitlariTableTableManager get uykuKayitlari =>
       $$UykuKayitlariTableTableManager(_db, _db.uykuKayitlari);
+  $$GunlukHedeflerTableTableManager get gunlukHedefler =>
+      $$GunlukHedeflerTableTableManager(_db, _db.gunlukHedefler);
   $$AyarlarTableTableManager get ayarlar =>
       $$AyarlarTableTableManager(_db, _db.ayarlar);
 }

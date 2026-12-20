@@ -8,6 +8,13 @@
 /// - Web'de kilit ile uygulama değiştirme ayırt edilemez: sayfa görünmezken
 ///   süre saymaya devam eder (kilit gibi), çıkış yazılmaz. Karar
 ///   OdakServisi'nde verilir.
+///
+/// Serbest seans: belirli bir süresi yoktur, sayaç ileri sayar ve kişi
+/// bitirene kadar sürer. Unutulursa diye en çok [serbestEnCokSn] (12 saat)
+/// sayar ve kendiliğinden kaydedilir (sunucu da bir seansta en çok 12 saat
+/// kabul eder).
+const serbestEnCokSn = 12 * 3600;
+
 class OdakHesap {
   const OdakHesap({
     required this.baslangic,
@@ -16,10 +23,16 @@ class OdakHesap {
     this.cikisSayisi = 0,
     this.disaridanBeri,
     this.duraklatildi,
+    this.serbest = false,
   });
 
   final DateTime baslangic;
+
+  /// Süreli seansta odak süresi; serbest seansta üst sınır (12 saat).
   final int planSn;
+
+  /// Serbest (ileri sayan) seans mı?
+  final bool serbest;
 
   /// Sayılmayan toplam süre (duraklatma + dışarıda geçen süre).
   final int haricSn;
@@ -41,6 +54,7 @@ class OdakHesap {
   }) => OdakHesap(
     baslangic: baslangic,
     planSn: planSn,
+    serbest: serbest,
     haricSn: haricSn ?? this.haricSn,
     cikisSayisi: cikisSayisi ?? this.cikisSayisi,
     disaridanBeri: disariTemizle ? null : (disaridanBeri ?? this.disaridanBeri),
@@ -116,6 +130,7 @@ class OdakHesap {
   Map<String, Object?> toJson() => {
     'baslangic': baslangic.toUtc().toIso8601String(),
     'planSn': planSn,
+    'serbest': serbest,
     'haricSn': haricSn,
     'cikisSayisi': cikisSayisi,
     'disaridanBeri': disaridanBeri?.toUtc().toIso8601String(),
@@ -125,6 +140,7 @@ class OdakHesap {
   factory OdakHesap.fromJson(Map<String, Object?> j) => OdakHesap(
     baslangic: DateTime.parse(j['baslangic']! as String),
     planSn: j['planSn']! as int,
+    serbest: (j['serbest'] as bool?) ?? false,
     haricSn: (j['haricSn'] as int?) ?? 0,
     cikisSayisi: (j['cikisSayisi'] as int?) ?? 0,
     disaridanBeri: j['disaridanBeri'] == null

@@ -185,6 +185,14 @@ class UykuKayitlari extends Table with Ortak {
   TextColumn get gece => text().nullable()();
 }
 
+/// Sürüm 6: her günün kendi çalışma hedefi. id = gün ("2026-12-20"), böylece
+/// iki cihaz aynı güne hedef yazarsa tek kayıt olur (en son yazan kazanır).
+@DataClassName('GunlukHedef')
+class GunlukHedefler extends Table with Ortak {
+  TextColumn get gun => text()();
+  IntColumn get hedefDk => integer()();
+}
+
 /// Anahtar-değer ayarlar. "_" ile başlayan anahtarlar sadece bu cihazda kalır.
 @DataClassName('Ayar')
 class Ayarlar extends Table {
@@ -211,6 +219,7 @@ class Ayarlar extends Table {
     Denemeler,
     KonuDurumlari,
     UykuKayitlari,
+    GunlukHedefler,
     Ayarlar,
   ],
 )
@@ -230,7 +239,7 @@ class Veritabani extends _$Veritabani {
 
   @override
   // 1: ilk sürüm. 2: soru ve defter kayıtlarına "mufredat" sütunu.
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -271,6 +280,9 @@ class Veritabani extends _$Veritabani {
       if (eski < 5) {
         await m.createTable(klasorler);
         await m.addColumn(defterKayitlari, defterKayitlari.klasorId);
+      }
+      if (eski < 6) {
+        await m.createTable(gunlukHedefler);
       }
     },
   );

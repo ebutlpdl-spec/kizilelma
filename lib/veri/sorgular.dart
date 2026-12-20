@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/kurallar/gunluk_hedef.dart';
 import '../core/kurallar/seri.dart';
 import '../core/kurallar/uyku.dart';
 import '../core/zaman.dart';
@@ -109,17 +110,34 @@ final uykuTamamGunlerProvider = Provider<Set<String>>((ref) {
   };
 });
 
+/// Günlerin çalışma hedefleri (gün → dakika). Silinenler hariç.
+final gunlukHedeflerProvider = StreamProvider<Map<String, int>>((ref) {
+  final db = ref.watch(veritabaniProvider);
+  return (db.select(db.gunlukHedefler)..where((t) => t.silindi.equals(false)))
+      .watch()
+      .map((l) => {for (final h in l) h.gun: h.hedefDk});
+});
+
+/// Bugünün hedefi (dakika): yazılmamışsa Ayarlar'daki en az hedef.
+final bugunHedefProvider = Provider<int>((ref) {
+  return gununHedefi(
+    ref.watch(bugunProvider),
+    ref.watch(gunlukHedeflerProvider).value ?? const {},
+    ref.watch(ayarProvider).gunlukMinimumDk,
+  );
+});
+
 /// Çalışma ve uyku serileri, kalan dondurma hakkı.
 final serilerProvider = Provider<SeriSonucu>((ref) {
   final bugun = ref.watch(bugunProvider);
   final a = ref.watch(ayarProvider);
   final sureler = ref.watch(gunlukSurelerProvider).value ?? const {};
   final uykular = ref.watch(uykuKayitlariProvider).value ?? const [];
-  final minimum = a.gunlukMinimumDk;
-  final tamam = {
-    for (final e in sureler.entries)
-      if (e.value.toplamDk >= minimum && minimum > 0) e.key,
-  };
+  final tamam = hedefTamamGunler(
+    {for (final e in sureler.entries) e.key: e.value.toplamDk},
+    ref.watch(gunlukHedeflerProvider).value ?? const {},
+    a.gunlukMinimumDk,
+  );
   String? uykuBas;
   for (final k in uykular) {
     if (k.kalkis == null) continue;

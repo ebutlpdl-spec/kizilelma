@@ -29,7 +29,11 @@ final odaDurumuProvider = Provider<Map<String, Object?>>((ref) {
   return {
     'su_an_ders': aktif ? (odak.ders ?? '-') : null,
     'seans_baslangic': aktif ? h.baslangic.toUtc().toIso8601String() : null,
-    'seans_bitis': aktif ? h.bitis().toUtc().toIso8601String() : null,
+    'seans_bitis': aktif
+        ? (h.serbest ? simdi.add(const Duration(minutes: 30)) : h.bitis())
+              .toUtc()
+              .toIso8601String()
+        : null,
     'ortak_seans_id': aktif ? odak.ortakSeansId : null,
     'cikis_sayisi_bugun': bugunSure.cikis + aktifCikis,
     'cikis_gunu': bugun,

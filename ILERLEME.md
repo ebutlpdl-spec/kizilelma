@@ -212,6 +212,29 @@ Her oturumun başında bu dosyadan devam edilir.
   - Karar: derssiz görevin varsayılanı maviden griye geçti; mavi artık "Matematik" adını taşıyor, karışmasın diye.
   - Tarayıcıda dokunmatik taklidiyle denendi: 3 gün/hafta kaydırma, tutamaçla uzatma, gövdeyi günler arası taşıma,
     kenarda sayfa kaydırma; kaydırmada kare süresi 16,7 ms (düşen kare yok).
+
+- 20 Aralık 2026 — Serbest odak (kullanıcı isteği):
+  - Odak ekranında "Süreli / Serbest" seçimi (seçim telefonda hatırlanır, sunucuya gitmez). Serbest seans ileri sayar,
+    kullanıcı "Bitir" diyene kadar sürer; ölçülen süre günlük hedefe, seriye ve odaya süreli seanslar gibi sayılır.
+  - Kararlar: mola yok; bitiş bildirimi yok; unutulursa 12 saatte kendiliğinden kaydedilir (`serbestEnCokSn`).
+    Odaktan çıkış kuralı aynen geçerli. Odadaki "şu an çalışıyor" durumu için bitiş 30 dk ileri yazılır, ara
+    kayıtlarla yenilenir. Android bildirimi ve widget'ı ileri sayan kronometre gösterir (gerçek cihazda denenmedi).
+  - Halka saatte bir dolar; ortada geçen süre (01:05 / 1:02:05) ve başlangıç saati yazar.
+
+- 21 Aralık 2026 — Günlük hedef (kullanıcı isteği, "günlük minimum"un yerine):
+  - Ayarlar'daki değer artık "En az günlük hedef": günün hedefi bundan az olamaz. Her günün hedefi ayrı saklanır
+    (yeni yerel tablo `gunluk_hedefler`, sürüm 6; id = gün, iki cihaz aynı güne yazarsa tek kayıt). Sunucuda genel
+    `kayitlar` tablosuna gider.
+  - Günün ilk açılışında (ve uygulama öne gelince gün değiştiyse) alt pencere hedefi sorar: 15 dk adım, en az
+    hedef ile 16 saat arası, hızlı seçimler (en az, +1, +2, +3 saat). Başlangıç değeri dünkü hedef.
+  - Kararlar: pencere kapatılırsa o gün o cihazda tekrar sorulmaz (`_hedef_soruldu`, sadece cihazda), hedef en az
+    hedef kalır. Hesap bağlıysa önce ilk senkron (en çok 6 sn) beklenir ki diğer cihazda yazılan hedef gelsin.
+    Ana sayfadaki halkaya dokununca hedef gün içinde değiştirilir. En az hedef yükseltilirse bugünün hedefi de en az
+    ona çıkar.
+  - Seri, ısı haritası tonları, Android widget'ı ve odadaki "hedefe ulaştı" o günün hedefini kullanır.
+  - Sunucu: `gunun_hedefi(kişi, gün)` (dışarıya kapalı) eklendi; `oda_tablosu` ve `widget_ozeti` onu kullanır.
+    **schema.sql yeniden çalıştırılmalı**; çalıştırılmazsa odada "hedefe ulaştı" eskisi gibi en az hedefe göre kalır.
+  - Testlerde hedef penceresi kapalı (`test/flutter_test_config.dart`), kendi testinde açık.
 ### Bildirim düzeltmeleri (20 Aralık 2026)
 - Ayarlar'da iki "Bildirimler" başlığı vardı. Eski "Bildirimlere izin ver" bölümü artık sadece Android uygulamasında görünüyor; web sürümünde tek bölüm "Kapalıyken de bildirim al".
 - iPhone arka plandaki sayfanın zamanlayıcılarını dondurur; uygulamaya dönünce geç çalışıp sunucudan zaten gelmiş bildirimi ikinci kez gösteriyordu. Zamanlayıcı 45 saniyeden geç çalışırsa ve bildirim sunucuya da planlanmışsa artık gösterilmiyor (`gecKaldiMi`, test: `test/bildirim_gecikme_test.dart`). Gerçek iPhone'da denenmedi.

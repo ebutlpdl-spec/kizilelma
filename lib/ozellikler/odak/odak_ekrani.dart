@@ -30,6 +30,7 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
   int? _odakDk;
   int? _molaDk;
   String? _ders;
+  bool? _serbest;
 
   @override
   void initState() {
@@ -67,33 +68,75 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
     final ayar = ref.watch(ayarProvider);
     final odakDk = _odakDk ?? ayar.odakDk;
     final molaDk = _molaDk ?? ayar.molaDk;
+    final serbest = _serbest ?? ayar.bayrak(AyarAnahtari.odakSerbest, false);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Kutu(
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SayiGirici(
-                etiket: 'Odak süresi',
-                birim: 'dk',
-                deger: odakDk,
-                adim: 5,
-                enAz: 5,
-                enCok: 180,
-                buyuk: true,
-                degisti: (v) => setState(() => _odakDk = v),
+              SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(
+                    value: false,
+                    icon: Icon(Symbols.timer),
+                    label: Text('Süreli'),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    icon: Icon(Symbols.all_inclusive),
+                    label: Text('Serbest'),
+                  ),
+                ],
+                selected: {serbest},
+                onSelectionChanged: (s) {
+                  setState(() => _serbest = s.first);
+                  ref
+                      .read(veritabaniProvider)
+                      .ayarYaz(AyarAnahtari.odakSerbest, s.first ? '1' : '0');
+                },
               ),
-              const SizedBox(height: 8),
-              SayiGirici(
-                etiket: 'Mola süresi',
-                birim: 'dk',
-                deger: molaDk,
-                adim: 5,
-                enAz: 0,
-                enCok: 60,
-                buyuk: true,
-                degisti: (v) => setState(() => _molaDk = v),
-              ),
+              const SizedBox(height: 12),
+              if (serbest)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 8,
+                  ),
+                  child: Text(
+                    'Süre belirlemezsin: sayaç ileriye sayar ve sen bitirene '
+                    'kadar sürer. Ölçülen süre günlük hedefe, seriye ve odaya '
+                    'sayılır. Unutursan 12 saatte kendiliğinden kaydedilir.',
+                    style: context.yazi.bodyMedium?.copyWith(
+                      color: context.renk.onSurfaceVariant,
+                    ),
+                  ),
+                )
+              else ...[
+                SayiGirici(
+                  etiket: 'Odak süresi',
+                  birim: 'dk',
+                  deger: odakDk,
+                  adim: 5,
+                  enAz: 5,
+                  enCok: 180,
+                  buyuk: true,
+                  degisti: (v) => setState(() => _odakDk = v),
+                ),
+                const SizedBox(height: 8),
+                SayiGirici(
+                  etiket: 'Mola süresi',
+                  birim: 'dk',
+                  deger: molaDk,
+                  adim: 5,
+                  enAz: 0,
+                  enCok: 60,
+                  buyuk: true,
+                  degisti: (v) => setState(() => _molaDk = v),
+                ),
+              ],
             ],
           ),
         ),
@@ -156,10 +199,17 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
               foregroundColor: Colors.white,
             ),
             icon: const Icon(Symbols.play_arrow, fill: 1),
-            label: const Text('Odak seansı başlat'),
+            label: Text(
+              serbest ? 'Serbest seans başlat' : 'Odak seansı başlat',
+            ),
             onPressed: () => ref
                 .read(odakProvider.notifier)
-                .baslat(odakDk: odakDk, molaDk: molaDk, ders: _ders),
+                .baslat(
+                  odakDk: odakDk,
+                  molaDk: molaDk,
+                  ders: _ders,
+                  serbest: serbest,
+                ),
           ),
         ),
         const SizedBox(height: 8),
@@ -277,7 +327,9 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
           ),
           Text(
             sayi,
-            style: context.yazi.displayLarge?.copyWith(fontSize: boyut / 4.6),
+            style: context.yazi.displayLarge?.copyWith(
+              fontSize: boyut / (sayi.length > 5 ? 5.8 : 4.6),
+            ),
           ),
         ],
       ),
@@ -287,24 +339,30 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
   Widget _odak(BuildContext context, OdakDurumu d, DateTime simdi) {
     final h = d.hesap!;
     final kalan = h.kalanSn(simdi);
+    final gecen = h.olculenSn(simdi);
+    final cikis = h.cikisSayisi > 0 ? ' · ${h.cikisSayisi} çıkış' : '';
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         const SizedBox(height: 8),
         Center(
+          // Serbest seansta halka her saatte bir dolar.
           child: _halka(
             context,
-            oran: h.olculenSn(simdi) / h.planSn,
-            ust: h.duraklatilmis ? 'Duraklatıldı' : (d.ders ?? 'Odak'),
-            sayi: geriSayimYaz(kalan),
+            oran: h.serbest ? (gecen % 3600) / 3600 : gecen / h.planSn,
+            ust: h.duraklatilmis
+                ? 'Duraklatıldı'
+                : (d.ders ?? (h.serbest ? 'Serbest odak' : 'Odak')),
+            sayi: h.serbest ? kronometreYaz(gecen) : geriSayimYaz(kalan),
             renk: context.renk.secondary,
           ),
         ),
         const SizedBox(height: 16),
         Center(
           child: Text(
-            'Bitiş ${saatYaz(h.bitis())}'
-            '${h.cikisSayisi > 0 ? ' · ${h.cikisSayisi} çıkış' : ''}',
+            h.serbest
+                ? 'Başlangıç ${saatYaz(h.baslangic)}$cikis'
+                : 'Bitiş ${saatYaz(h.bitis())}$cikis',
             style: context.yazi.bodyMedium?.copyWith(
               color: context.renk.onSurfaceVariant,
             ),

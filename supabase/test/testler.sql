@@ -157,6 +157,26 @@ select pg_temp.esit((select cikis_sayisi from t2 where ad = 'Elif'), null::int, 
 select pg_temp.esit((select son_deneme_net from t2 where ad = 'Elif'), 71.25::numeric, 'deneme neti açılınca görünür');
 select pg_temp.esit((select bugun_dk from t2 where ad = 'Elif'), 80, 'süre her zaman görünür');
 
+-- ---- Günlük hedef: o günün hedefi en az hedefin yerine geçer ----
+select pg_temp.giris('00000000-0000-0000-0000-00000000000a');
+insert into public.kayitlar (tablo, id, veri) values ('gunluk_hedefler', public.istanbul_bugun()::text,
+  jsonb_build_object('id', public.istanbul_bugun()::text, 'gun', public.istanbul_bugun()::text, 'hedefDk', 120));
+select pg_temp.giris('00000000-0000-0000-0000-00000000000b');
+select pg_temp.esit((select hedefe_ulasti from public.oda_tablosu((select id from oda)) where ad = 'Elif'), false,
+  'bugünkü hedef (120 dk) en az hedefin (45 dk) yerine geçer: 80 dk yetmez');
+do $$
+begin
+  perform public.gunun_hedefi('00000000-0000-0000-0000-00000000000a', public.istanbul_bugun());
+  raise exception 'BAŞARISIZ: başkasının hedefi doğrudan okundu';
+exception when insufficient_privilege then raise notice 'tamam: başkasının hedefi doğrudan okunamaz';
+end $$;
+select pg_temp.giris('00000000-0000-0000-0000-00000000000a');
+update public.kayitlar set veri = jsonb_set(veri, '{hedefDk}', '60'), guncellendi = now() + interval '1 second'
+  where tablo = 'gunluk_hedefler';
+select pg_temp.giris('00000000-0000-0000-0000-00000000000b');
+select pg_temp.esit((select hedefe_ulasti from public.oda_tablosu((select id from oda)) where ad = 'Elif'), true,
+  'hedef 60 dk''ya inince 80 dk ile ulaşıldı');
+
 -- ---- Odaya üye olmayan C, oda tablosunu okuyamaz ----
 select pg_temp.giris('00000000-0000-0000-0000-00000000000c');
 do $$
@@ -248,7 +268,7 @@ reset role;
 set role anon;
 select pg_temp.giris(null);
 select pg_temp.esit((select (public.widget_ozeti((select kod from wk)) ->> 'bugun_olculen_dk')::numeric), 80::numeric, 'özet: ölçülen ve elle eklenen süre birlikte (50 + 30)');
-select pg_temp.esit((select (public.widget_ozeti((select kod from wk)) ->> 'hedef_dk')::int), 45, 'özet: günlük hedef');
+select pg_temp.esit((select (public.widget_ozeti((select kod from wk)) ->> 'hedef_dk')::int), 60, 'özet: bugünün yazılan hedefi (en az hedef 45 dk değil)');
 select pg_temp.esit((select (public.widget_ozeti((select kod from wk)) ->> 'seri')::int), 12, 'özet: çalışma serisi');
 select pg_temp.esit((select (public.widget_ozeti((select kod from wk)) ->> 'kalan_hak')::int), 2, 'özet: kalan dondurma hakkı');
 select pg_temp.esit((select jsonb_array_length(public.widget_ozeti((select kod from wk)) -> 'gorevler')), 2, 'özet: sadece bugünün görevleri (dünkü, etkinlik ve silinen yok)');

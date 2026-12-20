@@ -14,6 +14,7 @@ import '../../core/yks_sayaci.dart';
 import '../../servisler/odak_servisi.dart';
 import '../../veri/saglayicilar.dart';
 import '../../veri/sorgular.dart';
+import 'gunluk_hedef.dart';
 import '../../veri/veritabani.dart';
 import '../ortak/bilesenler.dart';
 import '../takvim/gorev_islemleri.dart';
@@ -173,7 +174,6 @@ class _MinimumVeSerilerState extends ConsumerState<_MinimumVeSeriler> {
 
   @override
   Widget build(BuildContext context) {
-    final ayar = ref.watch(ayarProvider);
     final sure = ref.watch(bugunSuresiProvider);
     final odak = ref.watch(odakProvider);
     final seri = ref.watch(serilerProvider);
@@ -181,8 +181,8 @@ class _MinimumVeSerilerState extends ConsumerState<_MinimumVeSeriler> {
         ? odak.hesap!.olculenSn(DateTime.now()) ~/ 60
         : 0;
     final olculen = sure.toplamDk + canli;
-    final minimum = ayar.gunlukMinimumDk;
-    final oran = minimum == 0 ? 0.0 : olculen / minimum;
+    final hedef = ref.watch(bugunHedefProvider);
+    final oran = hedef == 0 ? 0.0 : olculen / hedef;
 
     return IntrinsicHeight(
       child: Row(
@@ -190,27 +190,57 @@ class _MinimumVeSerilerState extends ConsumerState<_MinimumVeSeriler> {
         children: [
           Expanded(
             child: Kutu(
-              child: Column(
-                children: [
-                  Text('Günlük minimum', style: context.yazi.labelMedium),
-                  const SizedBox(height: 10),
-                  Halka(
-                    oran: oran,
-                    boyut: 92,
-                    child: Text(
-                      yuzdeYaz(oran > 9.99 ? 9.99 : oran),
-                      style: context.yazi.titleLarge,
+              padding: EdgeInsets.zero,
+              child: Semantics(
+                button: true,
+                hint: 'Bugünkü hedefi değiştir',
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => hedefSor(context, ref),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'Günlük hedef',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.yazi.labelMedium,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              Symbols.edit,
+                              size: 14,
+                              color: context.renk.onSurfaceVariant,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Halka(
+                          oran: oran,
+                          boyut: 92,
+                          child: Text(
+                            yuzdeYaz(oran > 9.99 ? 9.99 : oran),
+                            style: context.yazi.titleLarge,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          '${sureYaz(olculen)} / ${sureYaz(hedef)}',
+                          textAlign: TextAlign.center,
+                          style: context.yazi.bodySmall?.copyWith(
+                            color: context.renk.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    '${sureYaz(olculen)} / ${sureYaz(minimum)}',
-                    textAlign: TextAlign.center,
-                    style: context.yazi.bodySmall?.copyWith(
-                      color: context.renk.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

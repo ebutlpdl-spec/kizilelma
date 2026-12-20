@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/tema.dart';
+import '../ana_sayfa/gunluk_hedef.dart';
 
 /// Alt menü: Ana sayfa, Takvim, ortada büyük "+" (Soru kaydı), Defterler, Oda.
 class AnaKabuk extends StatelessWidget {
@@ -71,7 +72,7 @@ class AnaKabuk extends StatelessWidget {
     }
 
     return Scaffold(
-      body: kabuk,
+      body: GunlukHedefSorucu(child: kabuk),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
           color: r.surface,

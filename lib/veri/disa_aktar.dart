@@ -74,6 +74,11 @@ Future<Map<String, Object?>> veriBelgesi(
         db.uykuKayitlari,
       )..where((t) => t.silindi.equals(false))).get(),
     ),
+    'gunluk_hedefler': await tablo(
+      () => (db.select(
+        db.gunlukHedefler,
+      )..where((t) => t.silindi.equals(false))).get(),
+    ),
     'ayarlar': {
       for (final a in await db.select(db.ayarlar).get())
         if (!a.anahtar.startsWith('_')) a.anahtar: a.deger,
