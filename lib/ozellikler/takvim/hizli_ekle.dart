@@ -157,7 +157,7 @@ class _HizliEkleState extends ConsumerState<HizliEkle> {
                     leading: const Icon(Symbols.schedule),
                     title: Text(
                       '${tarihYaz(s.gun, gunAdi: true, yil: false)} · '
-                      '${saatAraligi(s.bas, s.sure)}',
+                      '${saatAraligi(s.bas, s.sure, uzun: true)}',
                       style: context.yazi.bodyLarge,
                     ),
                     subtitle: const Text(

@@ -154,7 +154,7 @@ class _Ayrinti extends ConsumerWidget {
                         tarihYaz(g.tarih, gunAdi: true),
                         g.saatDk == null
                             ? 'Tüm gün'
-                            : saatAraligi(g.saatDk!, g.sureDk),
+                            : saatAraligi(g.saatDk!, g.sureDk, uzun: true),
                       ].join(' · '),
                       style: ikincil,
                     ),

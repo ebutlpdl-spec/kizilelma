@@ -134,6 +134,37 @@ List<Gorev> gununGorevleri(WidgetRef ref, String gun) {
   ];
 }
 
+/// Önceki gün başlayıp gece yarısını geçerek bu güne taşan görevler.
+List<Gorev> gununDevamlari(WidgetRef ref, String gun) {
+  final dun = gunEkle(gun, -1);
+  final hepsi =
+      ref.watch(aralikGorevleriProvider(haftaAraligi(dun))).value ??
+      const <Gorev>[];
+  return [
+    for (final g in hepsi)
+      if (g.tarih == dun &&
+          g.saatDk != null &&
+          geceyiGecer(g.saatDk!, g.sureDk))
+        g,
+  ];
+}
+
+/// Bir gün sütunundaki görev parçası. Gece yarısını geçen görevin ilk
+/// parçası kendi gününde, ikincisi ([devam]) ertesi gün 00:00'da başlar.
+class _Parca {
+  const _Parca(this.gorev, this.bas, this.son, {this.devam = false});
+  final Gorev gorev;
+  final int bas;
+  final int son;
+  final bool devam;
+
+  /// Yerleşim ve anahtar için: aynı görevin iki parçası ayrı tutulur.
+  String get anahtar => devam ? '${gorev.id}>' : gorev.id;
+
+  /// İlk parça ve görev ertesi güne taşıyor.
+  bool get tasar => !devam && geceyiGecer(gorev.saatDk!, gorev.sureDk);
+}
+
 /// Günün içinde olduğu hafta (pazartesi–pazar).
 (String, String) haftaAraligi(String gun) {
   final b = haftaBasi(gun);
@@ -226,6 +257,9 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi>
   // Sürükleme
   SurukleTuru? _tur;
   Secim? _surukleIlk;
+
+  /// Taşımada hesabın yapıldığı gün: parmağın tuttuğu parçanın günü.
+  String? _surukleTaban;
   double _surukleW = 1;
   double _surukleSayfa = _taban.toDouble();
   Offset _isaretci = Offset.zero;
@@ -473,6 +507,15 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi>
     _yerlesSon = null;
     _tur = tur;
     _surukleIlk = s;
+    // Ertesi güne taşan görev, kendi günü ekranda değilken (gün görünümü)
+    // ertesi gündeki parçasından tutulur.
+    final ilkGun = _konum(s.gun);
+    final gorunur =
+        ilkGun >= _sayfa - _taban - 0.01 &&
+        ilkGun <= _sayfa - _taban + _n - 1 + 0.01;
+    _surukleTaban =
+        kaynak ??
+        (gorunur || s.bas + s.sure <= 1440 ? s.gun : gunEkle(s.gun, 1));
     _surukleW = w;
     _surukleSayfa = _sayfa;
     _isaretci = Offset.zero;
@@ -507,33 +550,63 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi>
     final _Canli canli;
     switch (tur) {
       case SurukleTuru.tasi:
-        final hamBas = (ilk.bas + dyDk).clamp(0.0, 1440.0 - ilk.sure);
-        final bas = yuvarla(ilk.bas + dyDk).clamp(0, 1440 - ilk.sure);
+        // Başlangıç, tutulan günün (taban) gece yarısına göre dakika.
+        // Eksi değer: görev bir önceki gün başlar ve bu güne taşar (önceki
+        // günden taşan parçadan tutulunca). Bitiş ertesi güne geçebilir.
+        final taban = _surukleTaban ?? ilk.gun;
+        final ilkGoreli = ilk.bas + gunFarki(taban, ilk.gun) * 1440;
+        final enErken = ilkGoreli < 0 ? math.min(0, 15 - ilk.sure) : 0;
+        final hamGoreli = (ilkGoreli + dyDk).clamp(
+          enErken.toDouble(),
+          1440.0 - 15,
+        );
+        final goreli = (((ilkGoreli + dyDk) / 15).round() * 15).clamp(
+          enErken,
+          1440 - 15,
+        );
         // Görünen günlerin dışına çıkmaz; kenarda bekleyince sayfa kayar.
         final sayfa = _sayfa;
         final enAz = sayfa - _taban;
         final enCok = enAz + _n - 1;
         final hamGun =
-            (ilkGun + _isaretci.dx / _surukleW + sayfa - _surukleSayfa).clamp(
-              enAz,
-              enCok,
-            );
+            (_konum(taban) + _isaretci.dx / _surukleW + sayfa - _surukleSayfa)
+                .clamp(enAz, enCok);
         final gun = hamGun.round().clamp(enAz.ceil(), enCok.floor());
-        yeni = ilk.kopya(bas: bas, gun: gunEkle(_capa, gun));
-        canli = _Canli(hamGun, hamBas, ilk.sure.toDouble());
+        final dun = goreli < 0 ? 1 : 0;
+        yeni = ilk.kopya(
+          gun: gunEkle(_capa, gun - dun),
+          bas: goreli + dun * 1440,
+        );
+        // Canlı yer, yuvarlanan yerle aynı güne göre yazılır: bırakınca
+        // blok kısa yoldan yerine kayar.
+        canli = _Canli(
+          hamGun - dun,
+          hamGoreli + dun * 1440,
+          ilk.sure.toDouble(),
+        );
       case SurukleTuru.altKenar:
+        // Bitiş ertesi güne geçebilir (en çok 24 saatlik görev).
+        final enGec = ilk.bas + enCokSureDk;
         final hamSon = (ilk.bas + ilk.sure + dyDk).clamp(
           ilk.bas + 15.0,
-          1440.0,
+          enGec.toDouble(),
         );
-        final son = yuvarla(ilk.bas + ilk.sure + dyDk)
-            .clamp(ilk.bas + 15, 1440);
+        final son = yuvarla(
+          ilk.bas + ilk.sure + dyDk,
+          enCok: enGec,
+        ).clamp(ilk.bas + 15, enGec);
         yeni = ilk.kopya(sure: son - ilk.bas);
         canli = _Canli(ilkGun, ilk.bas.toDouble(), hamSon - ilk.bas);
       case SurukleTuru.ustKenar:
         final son = ilk.bas + ilk.sure;
-        final hamBas = (ilk.bas + dyDk).clamp(0.0, son - 15.0);
-        final bas = yuvarla(ilk.bas + dyDk).clamp(0, son - 15);
+        // Başlangıç günün içinde kalır, görev en çok 24 saat sürer.
+        final enErken = math.max(0, son - enCokSureDk);
+        final enGec = math.max(enErken, math.min(son - 15, 1440 - 15));
+        final hamBas = (ilk.bas + dyDk).clamp(
+          enErken.toDouble(),
+          enGec.toDouble(),
+        );
+        final bas = yuvarla(ilk.bas + dyDk).clamp(enErken, enGec);
         yeni = ilk.kopya(bas: bas, sure: son - bas);
         canli = _Canli(ilkGun, hamBas, son - hamBas);
       case SurukleTuru.olustur:
@@ -657,6 +730,7 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi>
     final ilk = _surukleIlk;
     _tur = null;
     _surukleIlk = null;
+    _surukleTaban = null;
     _kaynakGun.value = null;
     if (tur == null) return;
     _yerles();
@@ -688,7 +762,7 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi>
           duration: const Duration(seconds: 3),
           content: Text(
             '${tarihYaz(s.gun, gunAdi: true, yil: false)} · '
-            '${saatAraligi(s.bas, s.sure)}',
+            '${saatAraligi(s.bas, s.sure, uzun: true)}',
           ),
           action: SnackBarAction(
             label: 'Geri al',
@@ -1104,31 +1178,45 @@ class _GunSutunuState extends ConsumerState<_GunSutunu>
     return LayoutBuilder(
       builder: (context, k) {
         final w = k.maxWidth;
-        final saatli = [
+        // Bu günün görevleri ve önceki günden gece yarısını geçip taşanlar.
+        final parcalar = [
+          for (final g in gununDevamlari(ref, gun))
+            _Parca(
+              g,
+              0,
+              gorunenSon(g.saatDk!, g.sureDk) - 24 * 60,
+              devam: true,
+            ),
           for (final g in gorevler)
-            if (g.saatDk != null) g,
+            if (g.saatDk != null)
+              _Parca(
+                g,
+                g.saatDk!,
+                math.min(gorunenSon(g.saatDk!, g.sureDk), 24 * 60),
+              ),
         ];
         final yer = bloklariYerlestir(
           [
-            for (final g in saatli)
-              Blok(g.id, g.saatDk!, gorunenSon(g.saatDk!, g.sureDk)),
+            for (final p in parcalar)
+              Blok(p.anahtar, p.bas, math.max(p.son, p.bas + 15)),
           ],
           esikDk: icIceEsigi(h),
           // Dar sütunda (hafta) girinti en az 8 piksel, geniş sütunda %12.
           girinti: w <= 0 ? 0.12 : math.max(0.12, math.min(0.25, 8 / w)),
         );
         // Çizim sırası: içteki görev üstte kalsın.
-        final sirali = [...saatli]
-          ..sort((a, b) => yer[a.id]!.katman.compareTo(yer[b.id]!.katman));
-        final bloklar = <(Gorev, Rect, bool)>[
-          for (final g in sirali)
+        final sirali = [...parcalar]
+          ..sort(
+            (a, b) => yer[a.anahtar]!.katman.compareTo(yer[b.anahtar]!.katman),
+          );
+        final bloklar = <(_Parca, Rect, bool)>[
+          for (final p in sirali)
             () {
-              final y = yer[g.id]!;
-              final ust = _ust + g.saatDk! / 60 * h;
-              final yuk =
-                  (gorunenSon(g.saatDk!, g.sureDk) - g.saatDk!) / 60 * h;
+              final y = yer[p.anahtar]!;
+              final ust = _ust + p.bas / 60 * h;
+              final yuk = (p.son - p.bas) / 60 * h;
               return (
-                g,
+                p,
                 Rect.fromLTWH(
                   y.sol * w,
                   ust,
@@ -1206,16 +1294,19 @@ class _GunSutunuState extends ConsumerState<_GunSutunu>
                 valueListenable: ana._seciliId,
                 builder: (_, seciliId, _) => Stack(
                   children: [
-                    for (final (g, r, ic) in bloklar)
+                    for (final (p, r, ic) in bloklar)
                       Positioned.fromRect(
-                        key: ValueKey(g.id),
+                        key: ValueKey(p.anahtar),
                         rect: r,
                         child: _GorevBlogu(
-                          gorev: g,
+                          gorev: p.gorev,
                           ana: ana,
                           w: w,
-                          soluk: seciliId == g.id,
+                          gun: gun,
+                          soluk: seciliId == p.gorev.id,
                           ic: ic,
+                          devam: p.devam,
+                          tasar: p.tasar,
                         ),
                       ),
                   ],
@@ -1241,16 +1332,28 @@ class _GorevBlogu extends StatelessWidget {
     required this.gorev,
     required this.ana,
     required this.w,
+    required this.gun,
     required this.soluk,
     this.ic = false,
+    this.devam = false,
+    this.tasar = false,
   });
   final Gorev gorev;
   final SaatIzgarasiDurumu ana;
   final double w;
+
+  /// Bloğun çizildiği sütunun günü.
+  final String gun;
   final bool soluk;
 
   /// Başka bir görevin içinde çizilir: zemin renginde ince bir kenarla ayrılır.
   final bool ic;
+
+  /// Önceki günden taşan parça (üst köşeleri düz).
+  final bool devam;
+
+  /// Ertesi güne taşan görevin ilk parçası (alt köşeleri düz).
+  final bool tasar;
 
   @override
   Widget build(BuildContext context) {
@@ -1260,7 +1363,8 @@ class _GorevBlogu extends StatelessWidget {
       container: true,
       button: true,
       label:
-          '${g.baslik}, ${saatAraligi(g.saatDk!, g.sureDk)}'
+          '${g.baslik}, ${saatAraligi(g.saatDk!, g.sureDk, uzun: true)}'
+          '${devam ? ', önceki günden devam ediyor' : ''}'
           '${g.yapildi ? ', tamamlandı' : ''}',
       hint: 'Taşımak için basılı tut',
       excludeSemantics: true,
@@ -1282,7 +1386,7 @@ class _GorevBlogu extends StatelessWidget {
                       SurukleTuru.tasi,
                       w,
                       titres: true,
-                      kaynak: g.tarih,
+                      kaynak: gun,
                     );
                   }
                   ..onLongPressMoveUpdate = (d) {
@@ -1302,6 +1406,8 @@ class _GorevBlogu extends StatelessWidget {
             renk: renk,
             yapildi: g.yapildi,
             ayrac: ic,
+            ustDuz: devam,
+            altDuz: tasar,
           ),
         ),
       ),
@@ -1317,12 +1423,18 @@ class _BlokGorunumu extends StatelessWidget {
     this.yapildi = false,
     this.kenar,
     this.ayrac = false,
+    this.ustDuz = false,
+    this.altDuz = false,
   });
   final String baslik;
   final String saat;
   final Color renk;
   final bool yapildi;
   final Color? kenar;
+
+  /// Gece yarısında bölünen görevde bölünen kenarın köşeleri düz.
+  final bool ustDuz;
+  final bool altDuz;
 
   /// İç içe görevde altındaki görevden ayıran ince zemin renkli kenar.
   final bool ayrac;
@@ -1335,7 +1447,10 @@ class _BlokGorunumu extends StatelessWidget {
         color: yapildi
             ? Color.alphaBlend(renk.withValues(alpha: 0.45), zemin)
             : renk,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(ustDuz ? 0 : 6),
+          bottom: Radius.circular(altDuz ? 0 : 6),
+        ),
         border: kenar != null
             ? Border.all(color: kenar!, width: 2)
             : ayrac
@@ -1426,15 +1541,21 @@ class _SecimKatmani extends StatelessWidget {
               ana._canli.value ??
               _Canli(ana._konum(s.gun), s.bas.toDouble(), s.sure.toDouble());
           final x = (_taban + c.gun - ana._sayfa) * w;
-          if (x <= -w || x >= k.maxWidth) return const SizedBox.shrink();
-          return _SeciliBlok(
-            secim: s,
-            ana: ana,
-            x: x,
-            ust: _ust + c.bas / 60 * ana._h,
-            yuk: math.max(c.sure / 60 * ana._h - 2, 14.0),
-            w: w,
-          );
+          final son = c.bas + c.sure;
+          // Gece yarısını geçen seçim: ikinci parça ertesi günün başında.
+          final parcalar = [
+            (
+              x,
+              _ust + c.bas / 60 * ana._h,
+              math.max((math.min(son, 1440) - c.bas) / 60 * ana._h - 2, 14.0),
+            ),
+            if (son > 1440)
+              (x + w, _ust, math.max((son - 1440) / 60 * ana._h - 2, 14.0)),
+          ];
+          if (!parcalar.any((p) => p.$1 > -w && p.$1 < k.maxWidth)) {
+            return const SizedBox.shrink();
+          }
+          return _SeciliBlok(secim: s, ana: ana, parcalar: parcalar, w: w);
         },
       );
     },
@@ -1447,16 +1568,15 @@ class _SeciliBlok extends StatelessWidget {
   const _SeciliBlok({
     required this.secim,
     required this.ana,
-    required this.x,
-    required this.ust,
-    required this.yuk,
+    required this.parcalar,
     required this.w,
   });
   final Secim secim;
   final SaatIzgarasiDurumu ana;
-  final double x;
-  final double ust;
-  final double yuk;
+
+  /// Bloğun parçaları: (sol, üst, yükseklik). Gece yarısını geçen görevde
+  /// ikinci parça ertesi günün sütununda.
+  final List<(double, double, double)> parcalar;
   final double w;
 
   @override
@@ -1464,9 +1584,12 @@ class _SeciliBlok extends StatelessWidget {
     final s = secim;
     final zemin = context.renk.surface;
 
+    final (x, ust, _) = parcalar.first;
+    final (sx, sUst, sYuk) = parcalar.last;
     Widget tutamac(SurukleTuru tur, {required bool ustte}) => Positioned(
-      left: x + w / 2 - 22,
-      top: ustte ? ust - 22 : ust + yuk - 22,
+      key: ValueKey(tur),
+      left: (ustte ? x : sx) + w / 2 - 22,
+      top: ustte ? ust - 22 : sUst + sYuk - 22,
       width: 44,
       height: 44,
       child: Semantics(
@@ -1510,15 +1633,16 @@ class _SeciliBlok extends StatelessWidget {
       ),
     );
 
+    final bolunmus = parcalar.length > 1;
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Positioned(
-          left: x,
-          top: ust,
-          width: w - 2,
-          height: yuk,
+        // Gövde: bütün parçalar tek bir dokunma katmanında. Görev sürüklenirken
+        // gece yarısını geçip geçmemesine göre parça sayısı değişse de
+        // parmağın tuttuğu hareket kopmaz.
+        Positioned.fill(
           child: RawGestureDetector(
+            behavior: HitTestBehavior.deferToChild,
             gestures: {
               TapGestureRecognizer:
                   GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
@@ -1545,23 +1669,40 @@ class _SeciliBlok extends StatelessWidget {
                       ..onCancel = ana.surukleBitir,
                   ),
             },
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(6),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x40000000),
-                    blurRadius: 8,
-                    offset: Offset(0, 3),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                for (final (i, (px, pUst, pYuk)) in parcalar.indexed)
+                  Positioned(
+                    left: px,
+                    top: pUst,
+                    width: w - 2,
+                    height: pYuk,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(bolunmus && i == 1 ? 0 : 6),
+                          bottom: Radius.circular(bolunmus && i == 0 ? 0 : 6),
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x40000000),
+                            blurRadius: 8,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: _BlokGorunumu(
+                        baslik: s.yazi,
+                        saat: saatAraligi(s.bas, s.sure),
+                        renk: s.rengi,
+                        kenar: zemin,
+                        altDuz: bolunmus && i == 0,
+                        ustDuz: bolunmus && i == 1,
+                      ),
+                    ),
                   ),
-                ],
-              ),
-              child: _BlokGorunumu(
-                baslik: s.yazi,
-                saat: saatAraligi(s.bas, s.sure),
-                renk: s.rengi,
-                kenar: zemin,
-              ),
+              ],
             ),
           ),
         ),

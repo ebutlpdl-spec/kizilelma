@@ -234,6 +234,20 @@ Future<Veritabani> ornekVeri() async {
           ders: const Value('Matematik'),
         ),
       );
+  // Dün 23:00'te başlayıp bugün 07:00'de biten etkinlik (gece yarısını geçer).
+  await db
+      .into(db.gorevler)
+      .insert(
+        GorevlerCompanion.insert(
+          id: 'uyku',
+          guncellendi: simdi,
+          baslik: 'Uyku',
+          tarih: gunEkle(bugun, -1),
+          saatDk: const Value(23 * 60),
+          sureDk: const Value(8 * 60),
+          etkinlik: const Value(true),
+        ),
+      );
   // Konu tekrarı: biri sürüyor (ilk tekrar yapılmış), biri bitmiş.
   await db
       .into(db.konuTekrarlari)

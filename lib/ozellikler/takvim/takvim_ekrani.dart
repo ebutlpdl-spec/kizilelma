@@ -406,7 +406,8 @@ class _GorevArama extends SearchDelegate<Gorev?> {
               subtitle: Text(
                 [
                   tarihYaz(g.tarih, gunAdi: true),
-                  if (g.saatDk != null) saatAraligi(g.saatDk!, g.sureDk),
+                  if (g.saatDk != null)
+                    saatAraligi(g.saatDk!, g.sureDk, uzun: true),
                 ].join(' · '),
               ),
               onTap: () => close(context, g),

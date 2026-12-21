@@ -286,3 +286,13 @@ Her oturumun başında bu dosyadan devam edilir.
 ### Bildirim düzeltmeleri (20 Aralık 2026)
 - Ayarlar'da iki "Bildirimler" başlığı vardı. Eski "Bildirimlere izin ver" bölümü artık sadece Android uygulamasında görünüyor; web sürümünde tek bölüm "Kapalıyken de bildirim al".
 - iPhone arka plandaki sayfanın zamanlayıcılarını dondurur; uygulamaya dönünce geç çalışıp sunucudan zaten gelmiş bildirimi ikinci kez gösteriyordu. Zamanlayıcı 45 saniyeden geç çalışırsa ve bildirim sunucuya da planlanmışsa artık gösterilmiyor (`gecKaldiMi`, test: `test/bildirim_gecikme_test.dart`). Gerçek iPhone'da denenmedi.
+
+### Takvim: gece yarısını geçen görevler (21 Aralık 2026)
+- Kullanıcı isteği: görev 00:00'ı geçebilsin, ertesi güne taşsın (Google Takvim gibi). Örnek: Uyku 23:00–07:00.
+- Görev en çok 24 saat sürer. Başlangıç kendi gününde kalır; gece yarısından sonraki kısım ertesi günün sütununda 00:00'dan başlayan ikinci parça olarak çizilir (bölünen kenarın köşeleri düz). Hafta görünümünde pazar gecesi pazartesiye de taşar.
+- Görev düzenleme: bitiş saati başlangıçtan önce seçilirse ertesi gün sayılır ve "(ertesi gün)" yazar. Ayrıntı, arama, Plan görünümü ve hızlı ekleme panelinde de aynı yazı var.
+- Sürükleme: alt noktadan bitiş ertesi güne uzatılabilir. Taşırken başlangıç 23:45'i geçemez. Ertesi gündeki parçadan tutulunca hesap o günün sütununa göre yapılır: yukarı çekilince görev önceki gün başlar, aşağı çekilince o gün 00:00'dan başlar. Seçili bloğun parçaları tek dokunma katmanında; parça sayısı sürüklerken değişse de hareket kopmaz.
+- Kopyala-yapıştır: yapıştırılan görevin bitişi gece yarısını geçebilir.
+- Ay görünümü: görev iki günde de görünür; ertesi günün durum noktası (yeşil/turuncu) taşan görevi saymaz.
+- Ana sayfadaki "Bugünün görevleri" görevin kendi gününe göre kalır (taşan kısım ertesi günün listesine girmez).
+- Testler: `test/takvim_test.dart`, `test/takvim_ekran_test.dart` (gün ve hafta görünümü, taşan parçayı sürükleme). Gerçek telefonda denenmedi.

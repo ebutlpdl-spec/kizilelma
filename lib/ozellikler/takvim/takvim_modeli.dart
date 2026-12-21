@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/bicim.dart';
@@ -345,9 +347,27 @@ int icIceEsigi(double saatYuksekligi) {
 
 /// Görevin ekranda kapladığı süre: süresi yoksa 30 dk, gün sonunu aşmaz.
 int gorunenSon(int bas, int? sure) =>
-    (bas + ((sure == null || sure <= 0) ? 30 : sure)).clamp(bas + 15, 24 * 60);
+    bas + ((sure == null || sure <= 0) ? 30 : sure).clamp(15, enCokSureDk);
 
-/// "16:00 – 17:00"
-String saatAraligi(int bas, int? sure) => sure == null || sure <= 0
-    ? dakikaSaatYaz(bas)
-    : '${dakikaSaatYaz(bas)} – ${dakikaSaatYaz((bas + sure).clamp(0, 24 * 60))}';
+/// Bir görev en çok 24 saat sürer. Gece yarısını geçen görev ertesi günün
+/// başında devam eder (Google Takvim gibi).
+const enCokSureDk = 24 * 60;
+
+/// Görev gece yarısını geçip ertesi güne taşıyor mu.
+bool geceyiGecer(int bas, int? sure) => gorunenSon(bas, sure) > 24 * 60;
+
+/// Bir günün ızgarasındaki parçalar: (gün farkı, başlangıç, bitiş). Gece
+/// yarısını geçen görevin ikinci parçası ertesi gün 00:00'da başlar.
+List<(int, int, int)> gunParcalari(int bas, int son) => [
+  (0, bas, math.min(son, 24 * 60)),
+  if (son > 24 * 60) (1, 0, son - 24 * 60),
+];
+
+/// "16:00 – 17:00". [uzun] ise ertesi güne taşan görevde
+/// "23:00 – 07:00 (ertesi gün)".
+String saatAraligi(int bas, int? sure, {bool uzun = false}) {
+  if (sure == null || sure <= 0) return dakikaSaatYaz(bas);
+  final son = bas + sure;
+  final metin = '${dakikaSaatYaz(bas)} – ${dakikaSaatYaz(son)}';
+  return uzun && son > 24 * 60 ? '$metin (ertesi gün)' : metin;
+}

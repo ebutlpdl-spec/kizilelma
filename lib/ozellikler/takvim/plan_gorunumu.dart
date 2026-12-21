@@ -199,7 +199,9 @@ class _PlanKarti extends ConsumerWidget {
     final yazi = g.yapildi ? context.renk.onSurface : Colors.white;
     final aktarma = aktarmaEtiketi(g.tarih, g.ilkTarih);
     final alt = [
-      g.saatDk == null ? 'Tüm gün' : saatAraligi(g.saatDk!, g.sureDk),
+      g.saatDk == null
+          ? 'Tüm gün'
+          : saatAraligi(g.saatDk!, g.sureDk, uzun: true),
       ?g.ders,
       ?aktarma,
       if (g.seriId != null) 'tekrarlıyor',

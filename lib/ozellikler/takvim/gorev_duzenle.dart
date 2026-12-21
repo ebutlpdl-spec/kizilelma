@@ -143,7 +143,8 @@ class _GorevFormuState extends ConsumerState<_GorevFormu> {
     super.dispose();
   }
 
-  int get _bitisDk => (_saatDk + (_sureDk <= 0 ? 60 : _sureDk)).clamp(0, 1440);
+  /// Bitiş (dakika). 1440'tan büyükse ertesi gün.
+  int get _bitisDk => _saatDk + (_sureDk <= 0 ? 60 : _sureDk).clamp(1, 1440);
 
   Future<int?> _saatSec(int dk) async {
     final s = await showTimePicker(
@@ -405,19 +406,20 @@ class _GorevFormuState extends ConsumerState<_GorevFormu> {
                   Expanded(
                     child: SecimSatiri(
                       etiket: 'Bitiş',
-                      deger: dakikaSaatYaz(_bitisDk),
+                      deger: _bitisDk > 1440
+                          ? '${dakikaSaatYaz(_bitisDk)} (ertesi gün)'
+                          : dakikaSaatYaz(_bitisDk),
                       ikon: Symbols.line_end,
                       onTap: () async {
-                        final s = await _saatSec(_bitisDk);
+                        final s = await _saatSec(_bitisDk % 1440);
                         if (s == null || !context.mounted) return;
-                        final son = s == 0 ? 1440 : s;
-                        if (son <= _saatDk) {
-                          bilgiVer(
-                            context,
-                            'Bitiş, başlangıçtan sonra olmalı.',
-                          );
+                        if (s == _saatDk) {
+                          bilgiVer(context, 'Bitiş, başlangıçla aynı olamaz.');
                           return;
                         }
+                        // Başlangıçtan önceki saat ertesi gün demektir
+                        // (23:00 – 07:00 gibi; Google Takvim de böyle).
+                        final son = s > _saatDk ? s : s + 1440;
                         setState(() => _sureDk = son - _saatDk);
                       },
                     ),

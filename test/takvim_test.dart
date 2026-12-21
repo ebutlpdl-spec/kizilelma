@@ -176,6 +176,25 @@ void main() {
     expect(yuvarla(1500), 1440);
   });
 
+  test('Gece yarısını geçen görev ertesi güne taşar', () {
+    // 23:00'te başlayan 8 saatlik görev: 23:00–24:00 ve ertesi gün 00:00–07:00.
+    expect(geceyiGecer(23 * 60, 480), isTrue);
+    expect(gunParcalari(23 * 60, gorunenSon(23 * 60, 480)), [
+      (0, 23 * 60, 1440),
+      (1, 0, 7 * 60),
+    ]);
+    // Tam gece yarısında biten görev taşmaz.
+    expect(geceyiGecer(23 * 60, 60), isFalse);
+    expect(gunParcalari(23 * 60, 1440), [(0, 23 * 60, 1440)]);
+    // Süresiz görev 30 dakika, en kısa 15, en uzun 24 saat sayılır.
+    expect(gorunenSon(600, null), 630);
+    expect(gorunenSon(600, 5), 615);
+    expect(gorunenSon(600, 5000), 600 + 1440);
+    expect(saatAraligi(23 * 60, 480), '23:00 – 07:00');
+    expect(saatAraligi(23 * 60, 480, uzun: true), '23:00 – 07:00 (ertesi gün)');
+    expect(saatAraligi(9 * 60, 60, uzun: true), '09:00 – 10:00');
+  });
+
   test('Renk: elle seçilen, yoksa ders rengi', () {
     expect(renkSirasi(ders: 'Fizik'), 8);
     expect(renkSirasi(renk: 2, ders: 'Fizik'), 2);

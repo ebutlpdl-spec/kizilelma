@@ -162,6 +162,105 @@ void main() {
     await kapat(t, db, k);
   });
 
+  /// Izgarayı en üste (00:00) kaydırır.
+  Future<void> enUste(WidgetTester t) async {
+    final dikey = find.byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+    );
+    t.state<ScrollableState>(dikey.first).position.jumpTo(0);
+    await t.pump(const Duration(milliseconds: 100));
+  }
+
+  Future<void> uykuEkle(Veritabani db, String tarih) => db
+      .into(db.gorevler)
+      .insert(
+        GorevlerCompanion.insert(
+          id: 'uyku',
+          guncellendi: DateTime.now().toUtc(),
+          baslik: 'Uyku',
+          tarih: tarih,
+          saatDk: const Value(23 * 60),
+          sureDk: const Value(8 * 60),
+          etkinlik: const Value(true),
+        ),
+      );
+
+  testWidgets('Gece yarısını geçen görev ertesi günün başında görünür', (
+    t,
+  ) async {
+    final bugun = gunAnahtari(DateTime.now());
+    final (db, k) = await takvimiAc(
+      t,
+      hazirla: (db) => uykuEkle(db, gunEkle(bugun, -1)),
+    );
+    await enUste(t);
+    expect(
+      find.bySemanticsLabel(
+        RegExp('^Uyku, 23:00 – 07:00 \\(ertesi gün\\), önceki günden'),
+      ),
+      findsOneWidget,
+    );
+    await t.tap(find.text('Uyku'));
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.textContaining('23:00 – 07:00 (ertesi gün)'), findsWidgets);
+    expect(t.takeException(), isNull);
+    await kapat(t, db, k);
+  });
+
+  testWidgets('Taşan parçayı sürükleyince görev ertesi güne geçer', (t) async {
+    final bugun = gunAnahtari(DateTime.now());
+    final (db, k) = await takvimiAc(
+      t,
+      hazirla: (db) => uykuEkle(db, gunEkle(bugun, -1)),
+    );
+    await enUste(t);
+    Future<void> surukle(Finder f, double dy) async {
+      final g = await t.startGesture(t.getCenter(f));
+      await t.pump(const Duration(milliseconds: 700));
+      for (var i = 0; i < 8; i++) {
+        await g.moveBy(Offset(0, dy / 8));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      for (var i = 0; i < 5; i++) {
+        await t.pump(const Duration(milliseconds: 200));
+      }
+    }
+
+    // Saat yüksekliği 56: bir saat yukarı. Görev dün 22:00'de başlar,
+    // bugün 06:00'da biter.
+    await surukle(find.text('Uyku'), -56);
+    var l = await gorevler(db);
+    expect(
+      (l.single.tarih, l.single.saatDk, l.single.sureDk),
+      (gunEkle(bugun, -1), 22 * 60, 480),
+    );
+    // Seçili kalan bloğu iki saat aşağı: görev bugün 00:00'da başlar.
+    await surukle(find.text('Uyku').last, 112);
+    l = await gorevler(db);
+    expect((l.single.tarih, l.single.saatDk, l.single.sureDk), (bugun, 0, 480));
+    expect(t.takeException(), isNull);
+    await kapat(t, db, k);
+  });
+
+  testWidgets('Hafta görünümünde pazar gecesi pazartesiye taşar', (t) async {
+    final pzt = haftaBasi(gunAnahtari(DateTime.now()));
+    final (db, k) = await takvimiAc(
+      t,
+      gorunum: Gorunum.hafta,
+      hazirla: (db) => uykuEkle(db, gunEkle(pzt, -1)),
+    );
+    await enUste(t);
+    expect(
+      find.bySemanticsLabel(RegExp('^Uyku, .*önceki günden')),
+      findsOneWidget,
+    );
+    expect(t.takeException(), isNull);
+    await kapat(t, db, k);
+  });
+
   testWidgets('Göreve dokununca ayrıntı; tamamlandı işaretlenir', (t) async {
     final (db, k) = await takvimiAc(
       t,

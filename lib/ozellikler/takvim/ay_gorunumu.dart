@@ -125,11 +125,20 @@ class _AySayfasi extends ConsumerWidget {
     final ayinGunu = gunFarki(ilkGun, '${ayKaydir(ay, 1)}-01');
     final haftalar = ((gunFarki(ilk, ilkGun) + ayinGunu) / 7).ceil();
     final son = gunEkle(ilk, haftalar * 7 - 1);
+    // Bir gün önceden başlanır: gece yarısını geçen görev ertesi günde de
+    // görünür (Google Takvim gibi).
     final gorevler =
-        ref.watch(aralikGorevleriProvider((ilk, son))).value ?? const <Gorev>[];
+        ref.watch(aralikGorevleriProvider((gunEkle(ilk, -1), son))).value ??
+        const <Gorev>[];
     final gunlere = <String, List<Gorev>>{};
     for (final g in gorevler) {
       (gunlere[g.tarih] ??= []).add(g);
+    }
+    for (final g in gorevler) {
+      if (g.saatDk == null || !geceyiGecer(g.saatDk!, g.sureDk)) continue;
+      final l = gunlere[gunEkle(g.tarih, 1)] ??= [];
+      // Tüm gün görevlerinden sonra, günün ilk saatli görevi olarak.
+      l.insert(l.where((x) => x.saatDk == null).length, g);
     }
     final cizgi = context.renk.outline;
     return Column(
@@ -189,8 +198,11 @@ class _AyHucresi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = context.renk;
-    // Etkinlikler (uyku, okul gibi) gün durumuna girmez.
-    final isaretli = gorevler.where((g) => !g.etkinlik).toList();
+    // Etkinlikler (uyku, okul gibi) ve önceki günden taşan görevler gün
+    // durumuna girmez.
+    final isaretli = gorevler
+        .where((g) => !g.etkinlik && g.tarih == gun)
+        .toList();
     final yapilan = isaretli.where((g) => g.yapildi).length;
     final nokta = durumRengi(
       isaretli.isEmpty ? null : (isaretli.length, yapilan),

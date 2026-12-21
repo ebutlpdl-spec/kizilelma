@@ -78,8 +78,8 @@ extension GorevYapistir on Veritabani {
     final id = yeniId();
     int? bas;
     if (k.saatDk != null) {
-      final sure = k.sureDk ?? 60;
-      bas = (saatDk ?? k.saatDk!).clamp(0, (1440 - sure).clamp(0, 1440));
+      // Bitiş gece yarısını geçerse görev ertesi güne taşar.
+      bas = (saatDk ?? k.saatDk!).clamp(0, 1440 - 15);
     }
     await gorevKaydet(
       GorevlerCompanion.insert(
