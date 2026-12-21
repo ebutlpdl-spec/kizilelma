@@ -75,6 +75,10 @@ class Gorevler extends Table with Ortak {
   // Sürüm 4: işaretlenmeyen etkinlik (uyku, okul gibi). Onay kutusu yok,
   // gün durumuna girmez, ertesi güne aktarılmaz.
   BoolColumn get etkinlik => boolean().withDefault(const Constant(false))();
+
+  // Sürüm 8: konu tekrarı görevi (hangi tekrarın kaçıncı adımı).
+  TextColumn get konuTekrarId => text().nullable()();
+  IntColumn get tekrarAdimi => integer().nullable()();
 }
 
 @DataClassName('Sablon')
@@ -179,6 +183,24 @@ class KonuDurumlari extends Table with Ortak {
   IntColumn get durum => integer().withDefault(const Constant(0))();
 }
 
+/// Konu tekrarı: bir konunun tekrar planı. Yapılan tekrarlar görevlerden
+/// okunur (görev kimliği `kt_<id>_<adım>`).
+@DataClassName('KonuTekrari')
+class KonuTekrarlari extends Table with Ortak {
+  TextColumn get alan => text()();
+  TextColumn get ders => text()();
+  TextColumn get konu => text()();
+
+  /// Konunun çalışıldığı gün; tekrar günleri buradan sayılır.
+  TextColumn get calismaGunu => text()();
+
+  /// Adımlar (JSON): [{"g": gün, "i": "yapılacak iş"}, ...]
+  TextColumn get plan => text()();
+  IntColumn get sureDk => integer().withDefault(const Constant(30))();
+  IntColumn get saatDk => integer().nullable()();
+  BoolColumn get hatirlatici => boolean().withDefault(const Constant(false))();
+}
+
 @DataClassName('UykuKaydi')
 class UykuKayitlari extends Table with Ortak {
   DateTimeColumn get yatis => dateTime()();
@@ -223,6 +245,7 @@ class Ayarlar extends Table {
     KonuDurumlari,
     UykuKayitlari,
     GunlukHedefler,
+    KonuTekrarlari,
     Ayarlar,
   ],
 )
@@ -242,7 +265,7 @@ class Veritabani extends _$Veritabani {
 
   @override
   // 1: ilk sürüm. 2: soru ve defter kayıtlarına "mufredat" sütunu.
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -289,6 +312,11 @@ class Veritabani extends _$Veritabani {
       }
       if (eski < 7) {
         await m.addColumn(denemeler, denemeler.notMetni);
+      }
+      if (eski < 8) {
+        await m.createTable(konuTekrarlari);
+        await m.addColumn(gorevler, gorevler.konuTekrarId);
+        await m.addColumn(gorevler, gorevler.tekrarAdimi);
       }
     },
   );

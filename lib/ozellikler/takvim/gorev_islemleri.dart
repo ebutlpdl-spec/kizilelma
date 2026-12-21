@@ -120,10 +120,15 @@ extension GorevIslemleri on Veritabani {
     if (yapildi) await BildirimServisi.ornek.iptal(BildirimNo.gorev(g.id));
   }
 
+  /// Görevi siler. Konu tekrarı görevi silinirse o tekrar atlanmış sayılır
+  /// (yapıldı da işaretlenir), sıradaki tekrar planlanır.
   Future<void> gorevSil(Gorev g) async {
     await (update(gorevler)..where((t) => t.id.equals(g.id))).write(
       GorevlerCompanion(
         silindi: const Value(true),
+        yapildi: g.konuTekrarId != null
+            ? const Value(true)
+            : const Value.absent(),
         guncellendi: Value(simdi()),
         kirli: const Value(true),
       ),

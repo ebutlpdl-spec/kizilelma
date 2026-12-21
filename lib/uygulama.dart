@@ -20,6 +20,8 @@ import 'ozellikler/kabuk/arka_plan_isleri.dart';
 import 'ozellikler/kabuk/sekme_gecisi.dart';
 import 'ozellikler/kaynaklar/kaynak_detay_ekrani.dart';
 import 'ozellikler/kaynaklar/kaynaklar_ekrani.dart';
+import 'ozellikler/konu_tekrari/konu_tekrari_ekrani.dart';
+import 'ozellikler/konu_tekrari/tekrar_plani_ekrani.dart';
 import 'ozellikler/konular/konular_ekrani.dart';
 import 'ozellikler/oda/oda_ekrani.dart';
 import 'ozellikler/odak/odak_ekrani.dart';
@@ -120,6 +122,14 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/konular', builder: (_, _) => const KonularEkrani()),
+      GoRoute(
+        path: '/konu-tekrari',
+        builder: (_, _) => const KonuTekrariEkrani(),
+      ),
+      GoRoute(
+        path: '/konu-tekrari/:id',
+        builder: (_, d) => TekrarPlaniEkrani(tekrarId: d.pathParameters['id']!),
+      ),
       GoRoute(path: '/istatistik', builder: (_, _) => const IstatistikEkrani()),
       GoRoute(path: '/uyku', builder: (_, _) => const UykuEkrani()),
       GoRoute(path: '/ayarlar', builder: (_, _) => const AyarlarEkrani()),

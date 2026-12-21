@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -101,8 +102,11 @@ class _Ayrinti extends ConsumerWidget {
                   } else {
                     final ok = await onayIste(
                       context,
-                      'Görevi sil',
-                      '"${g.baslik}" silinsin mi?',
+                      g.konuTekrarId != null ? 'Tekrarı atla' : 'Görevi sil',
+                      g.konuTekrarId != null
+                          ? '"${g.baslik}" atlanır, sıradaki tekrar planlanır.'
+                          : '"${g.baslik}" silinsin mi?',
+                      evet: g.konuTekrarId != null ? 'Atla' : 'Sil',
                     );
                     if (!ok) return;
                     await db.gorevSil(g);
@@ -179,6 +183,19 @@ class _Ayrinti extends ConsumerWidget {
           if (g.notMetni != null) satir(Symbols.notes, g.notMetni!),
           if (g.etkinlik)
             satir(Symbols.event_available, 'Etkinlik · işaretlenmez'),
+          if (g.konuTekrarId != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Symbols.event_repeat),
+                label: const Text('Tekrar planını aç'),
+                onPressed: () {
+                  final yonlendirici = GoRouter.of(context);
+                  Navigator.pop(context);
+                  yonlendirici.push('/konu-tekrari/${g.konuTekrarId}');
+                },
+              ),
+            ),
           const SizedBox(height: 16),
           if (!g.etkinlik)
             g.yapildi

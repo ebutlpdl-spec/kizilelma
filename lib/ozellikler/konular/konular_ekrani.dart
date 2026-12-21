@@ -9,6 +9,7 @@ import '../../core/tema.dart';
 import '../../veri/ortak.dart';
 import '../../veri/saglayicilar.dart';
 import '../../veri/veritabani.dart';
+import '../konu_tekrari/tekrar_islemleri.dart';
 import '../ortak/bilesenler.dart';
 
 /// Konu durumu: 0 Başlanmadı, 1 Çalışıldı, 2 Tekrar gerekli, 3 Tamam.
@@ -249,8 +250,32 @@ class _KonularEkraniState extends ConsumerState<KonularEkrani> {
         ],
       ),
     );
-    if (secim != null) {
-      await ref.read(veritabaniProvider).konuDurumuYaz(id, secim);
+    if (secim == null) return;
+    final db = ref.read(veritabaniProvider);
+    await db.konuDurumuYaz(id, secim);
+    // Çalışılan ya da biten konu tekrarda değilse tekrara alınması önerilir.
+    if ((secim == 1 || secim == 3) &&
+        !ref.read(tekrarOzetleriProvider).containsKey(id) &&
+        mounted) {
+      final alan = _alan;
+      final ders = _ders;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('$konu tekrara eklensin mi?'),
+            duration: const Duration(seconds: 6),
+            action: SnackBarAction(
+              label: 'Ekle',
+              onPressed: () => db.konuTekrarEkle(
+                alan: alan,
+                ders: ders,
+                konu: konu,
+                bugun: ref.read(bugunProvider),
+              ),
+            ),
+          ),
+        );
     }
   }
 }

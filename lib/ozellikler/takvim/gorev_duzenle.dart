@@ -231,8 +231,11 @@ class _GorevFormuState extends ConsumerState<_GorevFormu> {
     } else {
       final ok = await onayIste(
         context,
-        'Görevi sil',
-        '"${g.baslik}" silinsin mi?',
+        g.konuTekrarId != null ? 'Tekrarı atla' : 'Görevi sil',
+        g.konuTekrarId != null
+            ? '"${g.baslik}" atlanır, sıradaki tekrar planlanır.'
+            : '"${g.baslik}" silinsin mi?',
+        evet: g.konuTekrarId != null ? 'Atla' : 'Sil',
       );
       if (!ok) return;
       await db.gorevSil(g);

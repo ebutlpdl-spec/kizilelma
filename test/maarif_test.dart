@@ -94,6 +94,7 @@ void main() {
     await db.customStatement('DROP TABLE klasorler');
     // Sürüm 6'da gelen günlük hedefler ve sürüm 7'de gelen deneme notu da yoktu.
     await db.customStatement('DROP TABLE gunluk_hedefler');
+    await db.customStatement('DROP TABLE konu_tekrarlari');
     await db.customStatement('ALTER TABLE denemeler DROP COLUMN not_metni');
     // Sürüm 3'te gelen takvim sütunları da sürüm 1'de yoktu.
     await db.customStatement('DROP INDEX IF EXISTS gorev_seri');
@@ -105,6 +106,8 @@ void main() {
       'tekrar_bitis',
       'seri_id',
       'etkinlik',
+      'konu_tekrar_id',
+      'tekrar_adimi',
     ]) {
       await db.customStatement('ALTER TABLE gorevler DROP COLUMN $c');
     }
@@ -122,7 +125,14 @@ void main() {
         .get();
     expect(
       gorevSutunlari.map((r) => r.data['name']),
-      containsAll(['renk', 'seri_id', 'hatirlatma_dk', 'etkinlik']),
+      containsAll([
+        'renk',
+        'seri_id',
+        'hatirlatma_dk',
+        'etkinlik',
+        'konu_tekrar_id',
+        'tekrar_adimi',
+      ]),
     );
     final defterSutunlari = await db
         .customSelect('PRAGMA table_info(defter_kayitlari)')
@@ -130,6 +140,7 @@ void main() {
     expect(defterSutunlari.map((r) => r.data['name']), contains('klasor_id'));
     expect(await db.select(db.klasorler).get(), isEmpty);
     expect(await db.select(db.gunlukHedefler).get(), isEmpty);
+    expect(await db.select(db.konuTekrarlari).get(), isEmpty);
     final denemeSutunlari = await db
         .customSelect('PRAGMA table_info(denemeler)')
         .get();

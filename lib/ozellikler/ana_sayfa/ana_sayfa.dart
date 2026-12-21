@@ -383,9 +383,14 @@ class GorevSatiri extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final g = gorev;
     final etiket = aktarmaEtiketi(g.tarih, g.ilkTarih);
+    // Konu tekrarı görevinde ders yerine o tekrarda yapılacak iş yazılır.
+    final tekrar = g.konuTekrarId != null;
     final alt = [
       if (g.saatDk != null) dakikaSaatYaz(g.saatDk!),
-      if (g.ders != null) g.ders!,
+      if (tekrar && g.notMetni != null)
+        g.notMetni!
+      else if (g.ders != null)
+        g.ders!,
       if (g.sureDk != null) sureYaz(g.sureDk!),
     ].join(' · ');
     return CheckboxListTile(
@@ -401,7 +406,7 @@ class GorevSatiri extends ConsumerWidget {
           color: g.yapildi ? context.renk.onSurfaceVariant : null,
         ),
       ),
-      subtitle: (alt.isEmpty && etiket == null)
+      subtitle: (alt.isEmpty && etiket == null && !tekrar)
           ? null
           : Wrap(
               spacing: 8,
@@ -409,6 +414,7 @@ class GorevSatiri extends ConsumerWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 if (alt.isNotEmpty) Text(alt),
+                if (tekrar) const Etiket('Konu tekrarı', renk: Renkler.mavi),
                 if (etiket != null) Etiket(etiket, renk: Renkler.turuncu),
               ],
             ),
@@ -430,40 +436,58 @@ class GorevSatiri extends ConsumerWidget {
 class _Kisayollar extends StatelessWidget {
   const _Kisayollar();
 
+  static const _liste = [
+    (Symbols.quiz, 'Denemeler', '/denemeler'),
+    (Symbols.checklist, 'Konular', '/konular'),
+    (Symbols.event_repeat, 'Tekrar', '/konu-tekrari'),
+    (Symbols.book_2, 'Kaynaklar', '/kaynaklar'),
+    (Symbols.bar_chart, 'İstatistik', '/istatistik'),
+    (Symbols.bedtime, 'Uyku', '/uyku'),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    const liste = [
-      (Symbols.quiz, 'Denemeler', '/denemeler'),
-      (Symbols.checklist, 'Konular', '/konular'),
-      (Symbols.book_2, 'Kaynaklar', '/kaynaklar'),
-      (Symbols.bar_chart, 'İstatistik', '/istatistik'),
-      (Symbols.bedtime, 'Uyku', '/uyku'),
-    ];
+    // 3 sütun, 2 satır. Geniş ekranda ikon yazının solunda, darda üstünde.
     return LayoutBuilder(
       builder: (context, k) {
-        final genislik = (k.maxWidth - 8 * 4) / 5;
-        return Row(
+        final genislik = (k.maxWidth - 8 * 2) / 3;
+        final yanYana = genislik >= 150;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            for (final (i, e) in liste.indexed) ...[
-              if (i > 0) const SizedBox(width: 8),
+            for (final e in _liste)
               SizedBox(
                 width: genislik,
                 child: Kutu(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  padding: yanYana
+                      ? const EdgeInsets.symmetric(horizontal: 12, vertical: 14)
+                      : const EdgeInsets.symmetric(vertical: 12),
                   onTap: () => context.push(e.$3),
-                  child: Column(
+                  child: Flex(
+                    direction: yanYana ? Axis.horizontal : Axis.vertical,
+                    mainAxisSize: yanYana ? MainAxisSize.max : MainAxisSize.min,
+                    mainAxisAlignment: yanYana
+                        ? MainAxisAlignment.start
+                        : MainAxisAlignment.center,
                     children: [
                       Icon(e.$1, color: context.renk.secondary),
-                      const SizedBox(height: 6),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(e.$2, style: context.yazi.labelMedium),
+                      SizedBox(width: yanYana ? 8 : 0, height: yanYana ? 0 : 6),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            e.$2,
+                            style: yanYana
+                                ? context.yazi.labelLarge
+                                : context.yazi.labelMedium,
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
-            ],
           ],
         );
       },

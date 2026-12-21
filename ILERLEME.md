@@ -263,6 +263,25 @@ Her oturumun başında bu dosyadan devam edilir.
     saat yüksekliğine göre 15–30 dk (varsayılan yakınlaştırmada 15 dk). İç görev zemin renginde ince kenarla
     ayrılır; girinti sütunun %12'si (dar haftada en az 8 piksel); iç görev en az %40 genişlikte kalır.
   - Çok dar bloklarda başlık tek satır (harf harf bölünmez). Hesap: `bloklariYerlestir` (`takvim_modeli.dart`).
+- 21 Aralık 2026: Konu tekrarı (kullanıcı taslak görselleri onayladı: "Ekle şimdi").
+  - Ana sayfa kısayolları 3x2 oldu; yeni "Tekrar" kısayolu `/konu-tekrari` ekranını açar (Konular gibi TYT/AYT
+    ve ders seçimi, her konunun tekrar durumu). Konuya dokununca `/konu-tekrari/:id` tekrar planı açılır.
+    Defterlerdeki yanlışların 1-7-30 günlük tekrarı (`/tekrar`) ayrı kaldı.
+  - Plan: "konuyu çalıştıktan N gün sonra, şunu yap" adımları (en çok 12, en çok 365 gün). Genel plan sağ
+    üstteki ayar düğmesinden (ayar anahtarı `konu_tekrar_plani`, senkron olur); her konunun planı ayrıca
+    değiştirilebilir. Başlangıç planı: 1, 3, 7, 15, 30 gün.
+  - Görevler: sadece sıradaki tekrarın görevi vardır (gelecek tarihli olabilir, takvimde görünür). Kimlik
+    sabit (`kt_<tekrar>_<adım>`), iki telefon aynı görevi yazar. İşaretlenince sıradaki görev o görevin
+    gününden sayılarak yazılır; otomatik aktarma geciken görevi bugüne taşıdığı için geç yapılan tekrar
+    sonrakileri o kadar ileri kaydırır. İşaret geri alınırsa sonraki görev silinir.
+  - Kararlar: tekrar görevini silmek o tekrarı "atlandı" sayar (silindi + yapıldı), sıradaki planlanır; onay
+    penceresi "Tekrarı atla" der. Yapılan tekrarlar değiştirilemez, önlerine tekrar konamaz. Tekrar görevleri
+    varsayılan olarak saatsiz, 30 dk; saat seçilirse hatırlatıcı açılabilir. Aynı konu iki telefonda ayrı ayrı
+    eklenirse kimliği küçük olan kalır. Konular'da bir konu "Çalışıldı" ya da "Tamam" yapılınca, tekrarda
+    değilse "tekrara eklensin mi?" sorusu çıkar (kullanıcı bunu açıkça onaylamadı; istemezse kaldırılacak).
+  - Sunucuda değişiklik gerekmedi (genel `kayitlar` tablosu). Yerel veritabanı sürüm 8.
+  - Kurallar `lib/core/kurallar/konu_tekrari.dart`, işlemler `lib/ozellikler/konu_tekrari/tekrar_islemleri.dart`
+    (test: `test/konu_tekrari_test.dart`). Gerçek telefonda denenmedi.
 
 ### Bildirim düzeltmeleri (20 Aralık 2026)
 - Ayarlar'da iki "Bildirimler" başlığı vardı. Eski "Bildirimlere izin ver" bölümü artık sadece Android uygulamasında görünüyor; web sürümünde tek bölüm "Kapalıyken de bildirim al".

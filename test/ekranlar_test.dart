@@ -234,6 +234,74 @@ Future<Veritabani> ornekVeri() async {
           ders: const Value('Matematik'),
         ),
       );
+  // Konu tekrarı: biri sürüyor (ilk tekrar yapılmış), biri bitmiş.
+  await db
+      .into(db.konuTekrarlari)
+      .insert(
+        KonuTekrarlariCompanion.insert(
+          id: 'kt1',
+          guncellendi: simdi,
+          alan: 'TYT',
+          ders: 'Matematik',
+          konu: 'Problemler',
+          calismaGunu: gunEkle(bugun, -4),
+          plan: '[{"g":1,"i":"Konu özetini oku"},{"g":4,"i":"Özeti oku, 15 soru çöz"},{"g":10,"i":""}]',
+        ),
+      );
+  await db
+      .into(db.gorevler)
+      .insert(
+        GorevlerCompanion.insert(
+          id: 'kt_kt1_0',
+          guncellendi: simdi,
+          baslik: 'Problemler · 1. tekrar',
+          tarih: gunEkle(bugun, -3),
+          yapildi: const Value(true),
+          konuTekrarId: const Value('kt1'),
+          tekrarAdimi: const Value(0),
+        ),
+      );
+  await db
+      .into(db.gorevler)
+      .insert(
+        GorevlerCompanion.insert(
+          id: 'kt_kt1_1',
+          guncellendi: simdi,
+          baslik: 'Problemler · 2. tekrar',
+          tarih: bugun,
+          ders: const Value('Matematik'),
+          notMetni: const Value('Özeti oku, 15 soru çöz'),
+          sureDk: const Value(30),
+          konuTekrarId: const Value('kt1'),
+          tekrarAdimi: const Value(1),
+        ),
+      );
+  await db
+      .into(db.konuTekrarlari)
+      .insert(
+        KonuTekrarlariCompanion.insert(
+          id: 'kt2',
+          guncellendi: simdi,
+          alan: 'TYT',
+          ders: 'Matematik',
+          konu: 'Kümeler',
+          calismaGunu: gunEkle(bugun, -10),
+          plan: '[{"g":1,"i":""}]',
+        ),
+      );
+  await db
+      .into(db.gorevler)
+      .insert(
+        GorevlerCompanion.insert(
+          id: 'kt_kt2_0',
+          guncellendi: simdi,
+          baslik: 'Kümeler · 1. tekrar',
+          tarih: gunEkle(bugun, -9),
+          yapildi: const Value(true),
+          konuTekrarId: const Value('kt2'),
+          tekrarAdimi: const Value(0),
+        ),
+      );
   return db;
 }
 
@@ -254,6 +322,9 @@ void main() {
     '/deneme-ekle?tur=ozel&alan=AYT',
     '/deneme-ekle?id=o1&tur=ozel&alan=AYT',
     '/konular',
+    '/konu-tekrari',
+    '/konu-tekrari/kt1',
+    '/konu-tekrari/yok',
     '/uyku',
     '/istatistik',
     '/ayarlar',

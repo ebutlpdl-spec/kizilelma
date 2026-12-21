@@ -31,6 +31,7 @@ class Senkron {
     'konu_durumlari': db.konuDurumlari,
     'uyku_kayitlari': db.uykuKayitlari,
     'gunluk_hedefler': db.gunlukHedefler,
+    'konu_tekrarlari': db.konuTekrarlari,
   };
 
   static final Map<String, DataClass Function(Map<String, dynamic>)> _cozucu = {
@@ -45,6 +46,7 @@ class Senkron {
     'konu_durumlari': KonuDurumu.fromJson,
     'uyku_kayitlari': UykuKaydi.fromJson,
     'gunluk_hedefler': GunlukHedef.fromJson,
+    'konu_tekrarlari': KonuTekrari.fromJson,
   };
 
   Expression<bool> _kirli(TableInfo t) =>

@@ -9,6 +9,7 @@ import '../../servisler/odak_servisi.dart';
 import '../../servisler/platform_servisi.dart';
 import '../../servisler/widget_verisi.dart';
 import '../../veri/saglayicilar.dart';
+import '../konu_tekrari/tekrar_islemleri.dart';
 import '../takvim/gorev_islemleri.dart';
 import '../uyku/uyku_islemleri.dart';
 import 'senkron_tetikleyici.dart';
@@ -19,6 +20,7 @@ final mesajAnahtari = GlobalKey<ScaffoldMessengerState>();
 /// Uygulama açıkken arka planda çalışan işler:
 /// - odak servisini canlı tutar (odaktan çıkış takibi),
 /// - gün değişince ve uygulama açılınca görevleri aktarır,
+/// - konu tekrarlarının görevlerini yazar (tekrar ya da görev değişince),
 /// - bildirim eylemlerini (sabah alarmı "Kalktım") işler,
 /// - web'de zamanı gelen uyarıları ekranda gösterir,
 /// - Android'de ana ekran widget'ının verisini günceller.
@@ -33,6 +35,7 @@ class ArkaPlanIsleri extends ConsumerStatefulWidget {
 class _ArkaPlanIsleriState extends ConsumerState<ArkaPlanIsleri> {
   final _abonelikler = <StreamSubscription<Object?>>[];
   AppLifecycleListener? _dinleyici;
+  Timer? _tekrarZamanlayici;
 
   @override
   void initState() {
@@ -64,6 +67,21 @@ class _ArkaPlanIsleriState extends ConsumerState<ArkaPlanIsleri> {
         );
       }),
     );
+    // Konu tekrarı: tekrar listesi ya da tekrar görevleri değişince (ör. bir
+    // tekrar işaretlenince ya da başka telefondan senkron gelince) sıradaki
+    // görev yazılır. Kısa bir beklemeyle art arda değişiklikler birleşir.
+    void tekrarDegisti(Object? _, Object? _) {
+      _tekrarZamanlayici?.cancel();
+      _tekrarZamanlayici = Timer(const Duration(milliseconds: 300), () {
+        if (!mounted) return;
+        ref
+            .read(veritabaniProvider)
+            .tekrarlariUzlastir(bugun: ref.read(bugunProvider));
+      });
+    }
+
+    ref.listenManual(konuTekrarlariProvider, tekrarDegisti);
+    ref.listenManual(tekrarGorevleriProvider, tekrarDegisti);
     _dinleyici = AppLifecycleListener(onResume: _aktar);
     WidgetsBinding.instance.addPostFrameCallback((_) => _aktar());
   }
@@ -72,6 +90,7 @@ class _ArkaPlanIsleriState extends ConsumerState<ArkaPlanIsleri> {
     final ayar = ref.read(ayarProvider);
     final db = ref.read(veritabaniProvider);
     final bugun = ref.read(bugunProvider);
+    await db.tekrarlariUzlastir(bugun: bugun);
     if (ayar.aktarma) await db.gorevleriAktar(bugun);
     // Önümüzdeki günlerin görev bildirimleri (ufuk her açılışta ilerler).
     await db.bildirimleriYenile(bugun);
@@ -83,6 +102,7 @@ class _ArkaPlanIsleriState extends ConsumerState<ArkaPlanIsleri> {
       a.cancel();
     }
     _dinleyici?.dispose();
+    _tekrarZamanlayici?.cancel();
     super.dispose();
   }
 

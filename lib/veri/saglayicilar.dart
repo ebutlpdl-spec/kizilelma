@@ -43,6 +43,7 @@ abstract final class AyarAnahtari {
   static const uykuToleransDk = 'uyku_tolerans_dk';
   static const baslangicGunu = 'baslangic_gunu';
   static const mufredat = 'mufredat';
+  static const konuTekrarPlani = 'konu_tekrar_plani';
 
   // Sadece bu cihazda kalanlar ("_" ile başlar)
   static const ekranSuresiGoster = '_ekran_suresi_goster';
