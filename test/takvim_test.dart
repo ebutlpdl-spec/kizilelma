@@ -96,25 +96,76 @@ void main() {
   });
 
   group('Çakışan görevlerin yerleşimi', () {
+    Yerlesim y0(double sol, double sag, int k, {bool ic = false}) =>
+        Yerlesim(sol, sag, katman: k, ic: ic);
+
     test('Çakışmayanlar tam genişlik', () {
       final y = bloklariYerlestir(const [
         Blok('a', 60, 120),
         Blok('b', 120, 180),
       ]);
-      expect(y['a'], const Yerlesim(0, 1));
-      expect(y['b'], const Yerlesim(0, 1));
+      expect(y['a'], y0(0, 1, 0));
+      expect(y['b'], y0(0, 1, 1));
     });
-    test('Üç çakışan: üç sütun; boşalan sütun yeniden kullanılır', () {
+
+    test('Uzun görevin içinde başlayan kısa görev içinde çizilir', () {
+      // Okul 08:00–15:00, içinde Matematik 10:00–11:00.
       final y = bloklariYerlestir(const [
-        Blok('a', 60, 180),
-        Blok('b', 90, 120),
-        Blok('c', 100, 150),
-        Blok('d', 125, 170),
+        Blok('mat', 600, 660),
+        Blok('okul', 480, 900),
+      ], girinti: 0.1);
+      expect(y['okul'], y0(0, 1, 0));
+      expect(y['mat'], y0(0.1, 1, 1, ic: true));
+    });
+
+    test('Aynı anda (eşikten yakın) başlayanlar yan yana', () {
+      final y = bloklariYerlestir(const [
+        Blok('a', 600, 720),
+        Blok('b', 600, 630),
+        Blok('c', 610, 650),
       ]);
-      expect(y['a'], const Yerlesim(0, 3));
-      expect(y['b'], const Yerlesim(1, 3));
-      expect(y['c'], const Yerlesim(2, 3));
-      expect(y['d'], const Yerlesim(1, 3));
+      expect(y['a'], y0(0, 1 / 3, 0));
+      expect(y['b'], y0(1 / 3, 2 / 3, 1));
+      expect(y['c'], y0(2 / 3, 1, 2));
+    });
+
+    test('Taşan görev de içte; içteki görevin içine görev girer', () {
+      final y = bloklariYerlestir(const [
+        Blok('a', 480, 600),
+        Blok('b', 540, 660), // a'nın içinde başlar, sonra biter
+        Blok('c', 570, 600), // b'nin içinde
+        Blok('d', 630, 690), // a bitti, b sürüyor
+      ], girinti: 0.1);
+      expect(y['a'], y0(0, 1, 0));
+      expect(y['b'], y0(0.1, 1, 1, ic: true));
+      expect(y['c'], y0(0.2, 1, 2, ic: true));
+      expect(y['d'], y0(0.2, 1, 3, ic: true));
+    });
+
+    test('İçte yan yana başlayanlar: içinde oldukları görevi paylaşır', () {
+      final y = bloklariYerlestir(const [
+        Blok('okul', 480, 900),
+        Blok('a', 600, 660),
+        Blok('b', 605, 640),
+      ], girinti: 0.2);
+      expect(y['a'], y0(0.2, 0.6, 1, ic: true));
+      expect(y['b'], y0(0.6, 1, 2, ic: true));
+    });
+
+    test('Çok iç içe girince en az genişlik korunur', () {
+      final y = bloklariYerlestir([
+        for (var i = 0; i < 8; i++) Blok('$i', 480 + i * 30, 1200 - i * 30),
+      ], girinti: 0.2);
+      for (final e in y.values) {
+        expect(e.genislik, greaterThanOrEqualTo(0.4 - 1e-9));
+      }
+    });
+
+    test('Eşik saat yüksekliğine göre 15–30 dakika', () {
+      expect(icIceEsigi(56), 15);
+      expect(icIceEsigi(128), 15);
+      expect(icIceEsigi(32), 30);
+      expect(icIceEsigi(40), 25);
     });
   });
 

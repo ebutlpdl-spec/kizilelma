@@ -256,6 +256,13 @@ Her oturumun başında bu dosyadan devam edilir.
     renk körlüğü denetiminden geçti (açık: #3B5BDB, #F47230, #00B894; koyu: #748FFC, #E76624, #00A888);
     yazılar seri renginde değil. Tek eksen, grafikte her noktaya sayı yazılmaz (dokununca kutucuk çıkar).
   - Hesaplar `lib/core/kurallar/istatistik.dart` (test: `test/istatistik_test.dart`).
+- 21 Aralık 2026: Takvimde çakışan görevler Google Takvim gibi (kullanıcı isteği: "ikiye bölme, içinde göster").
+  - Uzun bir görevin süresi içinde sonradan başlayan görev, uzun görevin içinde biraz sağa kaymış olarak üstte
+    çizilir; uzun görev tam genişlikte kalır. İç içe görevin içine de görev girebilir.
+  - Karar: başlangıçları çok yakın olanlar (üstteki görevin başlık satırı görünmeyecekse) yan yana kalır; eşik
+    saat yüksekliğine göre 15–30 dk (varsayılan yakınlaştırmada 15 dk). İç görev zemin renginde ince kenarla
+    ayrılır; girinti sütunun %12'si (dar haftada en az 8 piksel); iç görev en az %40 genişlikte kalır.
+  - Çok dar bloklarda başlık tek satır (harf harf bölünmez). Hesap: `bloklariYerlestir` (`takvim_modeli.dart`).
 
 ### Bildirim düzeltmeleri (20 Aralık 2026)
 - Ayarlar'da iki "Bildirimler" başlığı vardı. Eski "Bildirimlere izin ver" bölümü artık sadece Android uygulamasında görünüyor; web sürümünde tek bölüm "Kapalıyken de bildirim al".

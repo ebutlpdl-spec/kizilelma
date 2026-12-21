@@ -1108,26 +1108,34 @@ class _GunSutunuState extends ConsumerState<_GunSutunu>
           for (final g in gorevler)
             if (g.saatDk != null) g,
         ];
-        final yer = bloklariYerlestir([
-          for (final g in saatli)
-            Blok(g.id, g.saatDk!, gorunenSon(g.saatDk!, g.sureDk)),
-        ]);
-        final bloklar = <(Gorev, Rect)>[
-          for (final g in saatli)
+        final yer = bloklariYerlestir(
+          [
+            for (final g in saatli)
+              Blok(g.id, g.saatDk!, gorunenSon(g.saatDk!, g.sureDk)),
+          ],
+          esikDk: icIceEsigi(h),
+          // Dar sütunda (hafta) girinti en az 8 piksel, geniş sütunda %12.
+          girinti: w <= 0 ? 0.12 : math.max(0.12, math.min(0.25, 8 / w)),
+        );
+        // Çizim sırası: içteki görev üstte kalsın.
+        final sirali = [...saatli]
+          ..sort((a, b) => yer[a.id]!.katman.compareTo(yer[b.id]!.katman));
+        final bloklar = <(Gorev, Rect, bool)>[
+          for (final g in sirali)
             () {
               final y = yer[g.id]!;
-              final sutunW = w / y.sutunSayisi;
               final ust = _ust + g.saatDk! / 60 * h;
               final yuk =
                   (gorunenSon(g.saatDk!, g.sureDk) - g.saatDk!) / 60 * h;
               return (
                 g,
                 Rect.fromLTWH(
-                  y.sutun * sutunW,
+                  y.sol * w,
                   ust,
-                  sutunW - 2,
+                  math.max(y.genislik * w - 2, 4),
                   math.max(yuk - 2, 14),
                 ),
+                y.ic,
               );
             }(),
         ];
@@ -1198,7 +1206,7 @@ class _GunSutunuState extends ConsumerState<_GunSutunu>
                 valueListenable: ana._seciliId,
                 builder: (_, seciliId, _) => Stack(
                   children: [
-                    for (final (g, r) in bloklar)
+                    for (final (g, r, ic) in bloklar)
                       Positioned.fromRect(
                         key: ValueKey(g.id),
                         rect: r,
@@ -1207,6 +1215,7 @@ class _GunSutunuState extends ConsumerState<_GunSutunu>
                           ana: ana,
                           w: w,
                           soluk: seciliId == g.id,
+                          ic: ic,
                         ),
                       ),
                   ],
@@ -1233,11 +1242,15 @@ class _GorevBlogu extends StatelessWidget {
     required this.ana,
     required this.w,
     required this.soluk,
+    this.ic = false,
   });
   final Gorev gorev;
   final SaatIzgarasiDurumu ana;
   final double w;
   final bool soluk;
+
+  /// Başka bir görevin içinde çizilir: zemin renginde ince bir kenarla ayrılır.
+  final bool ic;
 
   @override
   Widget build(BuildContext context) {
@@ -1288,6 +1301,7 @@ class _GorevBlogu extends StatelessWidget {
             saat: saatAraligi(g.saatDk!, g.sureDk),
             renk: renk,
             yapildi: g.yapildi,
+            ayrac: ic,
           ),
         ),
       ),
@@ -1302,12 +1316,16 @@ class _BlokGorunumu extends StatelessWidget {
     required this.renk,
     this.yapildi = false,
     this.kenar,
+    this.ayrac = false,
   });
   final String baslik;
   final String saat;
   final Color renk;
   final bool yapildi;
   final Color? kenar;
+
+  /// İç içe görevde altındaki görevden ayıran ince zemin renkli kenar.
+  final bool ayrac;
 
   @override
   Widget build(BuildContext context) {
@@ -1318,7 +1336,11 @@ class _BlokGorunumu extends StatelessWidget {
             ? Color.alphaBlend(renk.withValues(alpha: 0.45), zemin)
             : renk,
         borderRadius: BorderRadius.circular(6),
-        border: kenar == null ? null : Border.all(color: kenar!, width: 2),
+        border: kenar != null
+            ? Border.all(color: kenar!, width: 2)
+            : ayrac
+            ? Border.all(color: zemin, width: 1.5)
+            : null,
       ),
       padding: const EdgeInsets.fromLTRB(5, 2, 3, 2),
       child: LayoutBuilder(
@@ -1332,12 +1354,14 @@ class _BlokGorunumu extends StatelessWidget {
             decoration: yapildi ? TextDecoration.lineThrough : null,
           );
           final satir = ((k.maxHeight) / 14.5).floor();
-          if (k.maxWidth < 40 && satir > 1) {
-            // Çok dar sütun (haftada çakışan görevler): sadece başlık.
+          if (k.maxWidth < 40) {
+            // Çok dar blok (haftada çakışan ya da iç içe görevler): başlık tek
+            // satır; kelime harf harf alt satıra bölünmesin.
             return Text(
               baslik,
-              maxLines: satir,
+              maxLines: 1,
               overflow: TextOverflow.clip,
+              softWrap: false,
               style: stil,
             );
           }

@@ -197,60 +197,150 @@ class Blok {
   final int son;
 }
 
-/// Blokun yerleşimi: kaçıncı sütun, kümede toplam kaç sütun.
+/// Blokun yerleşimi: gün sütununun yatay payı [sol, sag) (0–1), çizim sırası
+/// [katman] (büyük olan üstte) ve başka bir görevin içinde olup olmadığı.
 class Yerlesim {
-  const Yerlesim(this.sutun, this.sutunSayisi);
-  final int sutun;
-  final int sutunSayisi;
+  const Yerlesim(this.sol, this.sag, {this.katman = 0, this.ic = false});
+  final double sol;
+  final double sag;
+  final int katman;
+  final bool ic;
+
+  double get genislik => sag - sol;
 
   @override
   bool operator ==(Object other) =>
       other is Yerlesim &&
-      other.sutun == sutun &&
-      other.sutunSayisi == sutunSayisi;
+      (other.sol - sol).abs() < 1e-9 &&
+      (other.sag - sag).abs() < 1e-9 &&
+      other.katman == katman &&
+      other.ic == ic;
   @override
-  int get hashCode => Object.hash(sutun, sutunSayisi);
+  int get hashCode =>
+      Object.hash((sol * 1e6).round(), (sag * 1e6).round(), katman, ic);
   @override
-  String toString() => 'Yerlesim($sutun/$sutunSayisi)';
+  String toString() =>
+      'Yerlesim(${sol.toStringAsFixed(3)}–${sag.toStringAsFixed(3)}, '
+      'katman $katman${ic ? ', iç' : ''})';
 }
 
-/// Çakışan blokları yan yana dizer (Google Takvim gibi). Birbirine değen
-/// bloklar bir küme oluşturur; küme içinde her blok, boş olan ilk sütuna
-/// yerleşir ve kümenin tüm blokları aynı sütun sayısını paylaşır.
-Map<String, Yerlesim> bloklariYerlestir(List<Blok> bloklar) {
+/// İç içe görevin en az genişliği (gün sütununun payı).
+const _enAzIcGenislik = 0.4;
+
+/// Yerleşmiş bir blok.
+class _Yer {
+  _Yer(this.b, this.sol, this.sag, this.derinlik);
+  final Blok b;
+  final double sol;
+  final double sag;
+  final int derinlik;
+}
+
+/// Çakışan blokları Google Takvim gibi yerleştirir:
+/// - Başlangıçları birbirine [esikDk]'dan yakın olan çakışan görevler yan yana
+///   durur (üsttekinin başlığı kapanmasın diye).
+/// - Daha önce başlamış bir görevin süresi içinde başlayan görev, o görevin
+///   içinde, [girinti] kadar sağa kaymış olarak üstte çizilir; uzun görev tam
+///   genişlikte kalır. İç içe görevin içine de aynı kuralla görev girebilir.
+Map<String, Yerlesim> bloklariYerlestir(
+  List<Blok> bloklar, {
+  int esikDk = 15,
+  double girinti = 0.12,
+}) {
   final sirali = [...bloklar]
     ..sort((a, b) {
-      final c = a.bas.compareTo(b.bas);
-      return c != 0 ? c : b.son.compareTo(a.son);
+      var c = a.bas.compareTo(b.bas);
+      if (c != 0) return c;
+      c = b.son.compareTo(a.son);
+      return c != 0 ? c : a.id.compareTo(b.id);
     });
   final sonuc = <String, Yerlesim>{};
-  var kume = <(Blok, int)>[];
-  var sutunSonlari = <int>[];
-  var kumeSonu = -1;
-
-  void kapat() {
-    for (final (b, s) in kume) {
-      sonuc[b.id] = Yerlesim(s, sutunSonlari.length);
+  final yerlesen = <_Yer>[];
+  var katman = 0;
+  var i = 0;
+  while (i < sirali.length) {
+    // Yan yana duracak grup: art arda, birbirine yakın başlayan ve gruptan
+    // biriyle çakışan bloklar.
+    final grup = [sirali[i]];
+    var j = i + 1;
+    while (j < sirali.length) {
+      final b = sirali[j];
+      if (b.bas - grup.last.bas >= esikDk) break;
+      if (!grup.any((g) => g.son > b.bas)) break;
+      grup.add(b);
+      j++;
     }
-    kume = [];
-    sutunSonlari = [];
-    kumeSonu = -1;
-  }
+    i = j;
 
-  for (final b in sirali) {
-    if (kume.isNotEmpty && b.bas >= kumeSonu) kapat();
-    var s = sutunSonlari.indexWhere((son) => son <= b.bas);
-    if (s == -1) {
-      s = sutunSonlari.length;
-      sutunSonlari.add(b.son);
-    } else {
-      sutunSonlari[s] = b.son;
+    // Grubun içine gireceği görev: ilk bloğun başladığı anda süren görevler
+    // arasından en içteki (sonra en uzun süren, sonra en geç başlayan).
+    final ilk = grup.first;
+    _Yer? ana;
+    for (final p in yerlesen) {
+      if (p.b.son <= ilk.bas) continue;
+      if (ana == null) {
+        ana = p;
+        continue;
+      }
+      final a = ana;
+      final kapsar = p.b.son >= ilk.son;
+      final aKapsar = a.b.son >= ilk.son;
+      if (p.derinlik != a.derinlik) {
+        if (p.derinlik > a.derinlik) ana = p;
+      } else if (kapsar != aKapsar) {
+        if (kapsar) ana = p;
+      } else if (p.b.bas != a.b.bas) {
+        if (p.b.bas > a.b.bas) ana = p;
+      } else if (p.sol > a.sol) {
+        ana = p;
+      }
     }
-    kume.add((b, s));
-    if (b.son > kumeSonu) kumeSonu = b.son;
+    var sol = 0.0, sag = 1.0, derinlik = 0;
+    if (ana != null) {
+      sag = ana.sag;
+      sol = ana.sol + girinti;
+      // Çok iç içe girince görev daralıp okunmaz olmasın.
+      if (sag - sol < _enAzIcGenislik) {
+        sol = (sag - _enAzIcGenislik).clamp(ana.sol, sag);
+      }
+      derinlik = ana.derinlik + 1;
+    }
+
+    // Grup içinde sütunlar: boşalan sütun yeniden kullanılır.
+    final sutunSonlari = <int>[];
+    final sutunu = <int>[];
+    for (final b in grup) {
+      var s = sutunSonlari.indexWhere((son) => son <= b.bas);
+      if (s == -1) {
+        s = sutunSonlari.length;
+        sutunSonlari.add(b.son);
+      } else {
+        sutunSonlari[s] = b.son;
+      }
+      sutunu.add(s);
+    }
+    final w = (sag - sol) / sutunSonlari.length;
+    for (final (k, b) in grup.indexed) {
+      final bSol = sol + sutunu[k] * w;
+      final y = _Yer(b, bSol, bSol + w, derinlik);
+      yerlesen.add(y);
+      sonuc[b.id] = Yerlesim(
+        bSol,
+        bSol + w,
+        katman: katman++,
+        ic: derinlik > 0,
+      );
+    }
   }
-  kapat();
   return sonuc;
+}
+
+/// Yan yana durma eşiği: üstteki görevin başlık satırı (yaklaşık 14 piksel)
+/// görünecek kadar fark varsa iç içe çizilir. Saat yüksekliğine göre
+/// 15–30 dakika.
+int icIceEsigi(double saatYuksekligi) {
+  final dk = 14 / saatYuksekligi * 60;
+  return ((dk / 5).ceil() * 5).clamp(15, 30);
 }
 
 /// Görevin ekranda kapladığı süre: süresi yoksa 30 dk, gün sonunu aşmaz.
