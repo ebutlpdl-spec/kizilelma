@@ -240,66 +240,23 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
   }
 
   Future<void> _elleEkle(BuildContext context) async {
-    var dk = 30;
-    String? ders = _ders;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, ss) => AlertDialog(
-          title: const Text('Elle süre ekle'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SayiGirici(
-                etiket: 'Süre',
-                birim: 'dk',
-                deger: dk,
-                adim: 5,
-                enAz: 5,
-                enCok: 600,
-                degisti: (v) => ss(() => dk = v),
-              ),
-              SecimSatiri(
-                etiket: 'Ders',
-                deger: ders,
-                onTap: () async {
-                  final d = await listedenSec(
-                    c,
-                    baslik: 'Ders',
-                    secenekler: tumDersler(),
-                    secili: ders,
-                  );
-                  if (d != null) ss(() => ders = d);
-                },
-              ),
-              Text(
-                'Bugüne eklenir. Günlük hedefe ve oda süresine sayılır.',
-                style: c.yazi.bodySmall,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Vazgeç'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Ekle'),
-            ),
-          ],
-        ),
-      ),
+    final bugun = ref.read(bugunProvider);
+    final y = await _seansPenceresi(context, bugun: bugun, ders: _ders);
+    if (y == null) return;
+    await elleSureEkle(
+      ref.read(veritabaniProvider),
+      gun: y.gun,
+      dakika: y.dakika,
+      ders: y.ders,
     );
-    if (ok == true) {
-      await elleSureEkle(
-        ref.read(veritabaniProvider),
-        gun: ref.read(bugunProvider),
-        dakika: dk,
-        ders: ders,
+    ref.read(senkronIstegiProvider.notifier).iste();
+    if (context.mounted) {
+      bilgiVer(
+        context,
+        y.gun == bugun
+            ? '${sureYaz(y.dakika)} eklendi.'
+            : '${_gunAdi(y.gun, bugun)}: ${sureYaz(y.dakika)} eklendi.',
       );
-      ref.read(senkronIstegiProvider.notifier).iste();
-      if (context.mounted) bilgiVer(context, '${sureYaz(dk)} eklendi.');
     }
   }
 
@@ -453,7 +410,111 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
   }
 }
 
-/// Son 7 günün seansları: yanlış girilen (ya da istenmeyen) seans silinir.
+/// "Bugün", "Dün" ya da "18 Aralık".
+String _gunAdi(String gun, String bugun) => gun == bugun
+    ? 'Bugün'
+    : gun == gunEkle(bugun, -1)
+    ? 'Dün'
+    : tarihYaz(gun, yil: false);
+
+typedef _SeansBilgisi = ({String gun, int dakika, String? ders});
+
+/// Elle süre ekleme ve kayıtlı seansı düzenleme penceresi. Ölçülen seansta
+/// ([eski], elle değil) sadece ders değişir; süre ve gün sabittir.
+Future<_SeansBilgisi?> _seansPenceresi(
+  BuildContext context, {
+  required String bugun,
+  String? ders,
+  OdakSeansi? eski,
+}) {
+  var secilenDers = eski == null ? ders : eski.ders;
+  var gun = eski?.gun ?? bugun;
+  var dk = eski == null ? 30 : eski.olculenSn ~/ 60;
+  final serbest = eski == null || eski.elle;
+  return showDialog<_SeansBilgisi>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, ss) => AlertDialog(
+        title: Text(eski == null ? 'Elle süre ekle' : 'Seansı düzenle'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (serbest) ...[
+                SayiGirici(
+                  etiket: 'Süre',
+                  birim: 'dk',
+                  deger: dk,
+                  adim: 5,
+                  enAz: 5,
+                  enCok: 600,
+                  degisti: (v) => ss(() => dk = v),
+                ),
+                SecimSatiri(
+                  etiket: 'Gün',
+                  deger: _gunAdi(gun, bugun),
+                  onTap: () async {
+                    // Son seanslar listesi 7 gün gösterir; eklenen seans
+                    // hep oradan düzenlenip silinebilsin.
+                    final ilk = gunTarihi(gunEkle(bugun, -6));
+                    final son = gunTarihi(bugun);
+                    final su = gunTarihi(gun);
+                    final t = await showDatePicker(
+                      context: c,
+                      initialDate: DateTime(su.year, su.month, su.day),
+                      firstDate: DateTime(ilk.year, ilk.month, ilk.day),
+                      lastDate: DateTime(son.year, son.month, son.day),
+                    );
+                    if (t == null || !c.mounted) return;
+                    ss(
+                      () => gun =
+                          '${t.year}-${t.month.toString().padLeft(2, '0')}-'
+                          '${t.day.toString().padLeft(2, '0')}',
+                    );
+                  },
+                ),
+              ],
+              SecimSatiri(
+                etiket: 'Ders',
+                deger: secilenDers,
+                onTap: () async {
+                  final d = await listedenSec(
+                    c,
+                    baslik: 'Ders',
+                    secenekler: tumDersler(),
+                    secili: secilenDers,
+                  );
+                  if (d != null && c.mounted) ss(() => secilenDers = d);
+                },
+              ),
+              Text(
+                serbest
+                    ? 'Seçilen günün hedefine ve oda süresine sayılır.'
+                    : 'Odak modunda ölçülen süre değiştirilemez, sadece ders '
+                          'değişir.',
+                style: c.yazi.bodySmall,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(c, (gun: gun, dakika: dk, ders: secilenDers)),
+            child: Text(eski == null ? 'Ekle' : 'Kaydet'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Son 7 günün seansları: dokununca düzenlenir, istenmeyen silinir.
 class _SonSeanslar extends ConsumerWidget {
   const _SonSeanslar();
 
@@ -466,6 +527,15 @@ class _SonSeanslar extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Baslik('Son seanslar'),
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text(
+            'Dersini değiştirmek için seansa dokun.',
+            style: context.yazi.bodySmall?.copyWith(
+              color: context.renk.onSurfaceVariant,
+            ),
+          ),
+        ),
         Kutu(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
@@ -475,6 +545,7 @@ class _SonSeanslar extends ConsumerWidget {
                   contentPadding: const EdgeInsets.only(left: 16, right: 4),
                   title: Text(s.ders ?? 'Ders seçilmedi'),
                   subtitle: Text(_altYazi(s, bugun)),
+                  onTap: () => _duzenle(context, ref, s),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -500,13 +571,31 @@ class _SonSeanslar extends ConsumerWidget {
   }
 
   String _altYazi(OdakSeansi s, String bugun) {
-    final gun = s.gun == bugun
-        ? 'Bugün'
-        : s.gun == gunEkle(bugun, -1)
-        ? 'Dün'
-        : tarihYaz(s.gun, yil: false);
+    final gun = _gunAdi(s.gun, bugun);
     if (s.elle) return '$gun · elle eklendi';
     return '$gun · ${saatYaz(s.baslangic)}–${saatYaz(s.bitis)}';
+  }
+
+  Future<void> _duzenle(
+    BuildContext context,
+    WidgetRef ref,
+    OdakSeansi s,
+  ) async {
+    final y = await _seansPenceresi(
+      context,
+      bugun: ref.read(bugunProvider),
+      eski: s,
+    );
+    if (y == null) return;
+    await seansDuzenle(
+      ref.read(veritabaniProvider),
+      s,
+      ders: y.ders,
+      gun: y.gun,
+      dakika: y.dakika,
+    );
+    ref.read(senkronIstegiProvider.notifier).iste();
+    if (context.mounted) bilgiVer(context, 'Seans güncellendi.');
   }
 
   Future<void> _sil(BuildContext context, WidgetRef ref, OdakSeansi s) async {

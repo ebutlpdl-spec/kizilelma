@@ -296,3 +296,8 @@ Her oturumun başında bu dosyadan devam edilir.
 - Ay görünümü: görev iki günde de görünür; ertesi günün durum noktası (yeşil/turuncu) taşan görevi saymaz.
 - Ana sayfadaki "Bugünün görevleri" görevin kendi gününe göre kalır (taşan kısım ertesi günün listesine girmez).
 - Testler: `test/takvim_test.dart`, `test/takvim_ekran_test.dart` (gün ve hafta görünümü, taşan parçayı sürükleme). Gerçek telefonda denenmedi.
+
+### Odak: kayıtlı seansı düzenleme (23 Aralık 2026)
+- Odak ekranındaki "Son seanslar" listesinde (son 7 gün) seansa dokununca düzenleme penceresi açılır. Her seansın dersi değişir; elle eklenen seansta gün ve süre de değişir. Odak modunda ölçülen süre değiştirilemez.
+- "Elle süre ekle" penceresine gün seçimi eklendi (bugün ve önceki 6 gün; listede görünen aralıkla aynı).
+- Değişen seans hemen sunucuya gönderilir. Şema değişmedi. Test: `test/seans_duzenle_test.dart`.

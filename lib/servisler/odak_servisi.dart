@@ -485,8 +485,34 @@ Future<void> elleSureEkle(
       );
 }
 
+/// Kayıtlı seansı düzenler. Her seansın dersi değişebilir; gün ve süre
+/// sadece elle eklenen seansta değişir (ölçülen süre olduğu gibi kalır).
+Future<void> seansDuzenle(
+  Veritabani db,
+  OdakSeansi s, {
+  required String? ders,
+  required String gun,
+  required int dakika,
+}) {
+  final bas = gunVeDakika(gun, 12 * 60);
+  final zamanDegisti = s.elle && (gun != s.gun || dakika != s.olculenSn ~/ 60);
+  return (db.update(db.odakSeanslari)..where((t) => t.id.equals(s.id))).write(
+    OdakSeanslariCompanion(
+      ders: Value(ders),
+      gun: zamanDegisti ? Value(gun) : const Value.absent(),
+      baslangic: zamanDegisti ? Value(bas) : const Value.absent(),
+      bitis: zamanDegisti
+          ? Value(bas.add(Duration(minutes: dakika)))
+          : const Value.absent(),
+      olculenSn: zamanDegisti ? Value(dakika * 60) : const Value.absent(),
+      guncellendi: Value(simdi()),
+      kirli: const Value(true),
+    ),
+  );
+}
+
 /// Son 7 günün seansları (ölçülen ve elle eklenen), yeniden eskiye.
-/// Odak ekranında listelenir; yanlış girilen seans buradan silinir.
+/// Odak ekranında listelenir; seans buradan düzenlenir ya da silinir.
 final sonSeanslarProvider = StreamProvider<List<OdakSeansi>>((ref) {
   final db = ref.watch(veritabaniProvider);
   final ilk = gunEkle(ref.watch(bugunProvider), -6);
