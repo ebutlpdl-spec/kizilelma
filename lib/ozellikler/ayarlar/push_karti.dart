@@ -7,7 +7,7 @@ import '../../core/ortam.dart';
 import '../../servisler/web_push.dart';
 import '../../veri/hesap.dart';
 import '../../veri/saglayicilar.dart';
-import '../takvim/gorev_islemleri.dart';
+import '../takvim/gorev_bildirimleri.dart';
 import '../ortak/bilesenler.dart';
 
 /// Web sürümünde (iPhone ana ekran uygulaması) uygulama kapalıyken de bildirim.

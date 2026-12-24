@@ -98,10 +98,29 @@ class SahteDepo implements UzakDepo {
   Future<String?> pushGenelAnahtar() async => null;
 
   @override
-  Future<void> bildirimPlanla(String a, DateTime z, String b, String g) async {}
+  Future<void> bildirimPlanla(String a, DateTime z, String b, String g) async =>
+      kuyruk[a] = b;
 
   @override
-  Future<void> bildirimIptal(String a) async {}
+  Future<void> bildirimIptal(String a) async => kuyruk.remove(a);
+
+  /// Sunucudaki bekleyen görev bildirimleri: anahtar → başlık.
+  final kuyruk = <String, String>{};
+  bool esitlemeVar = true;
+  int esitlemeSayisi = 0;
+
+  @override
+  Future<bool> bildirimEsitle(List<Map<String, dynamic>> l) async {
+    if (!esitlemeVar) return false;
+    esitlemeSayisi++;
+    kuyruk
+      ..clear()
+      ..addAll({
+        for (final b in l) b['anahtar'] as String: b['baslik'] as String,
+      });
+    return true;
+  }
+
   @override
   Future<void> fotoYukle(String id, Uint8List v) async => fotolar[id] = v;
   @override

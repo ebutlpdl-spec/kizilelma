@@ -384,6 +384,37 @@ end $$;
 reset role;
 select pg_temp.esit((select count(*) from public.bildirim_kuyrugu where user_id = '00000000-0000-0000-0000-00000000000a'), 2::bigint, 'aynı anahtar güncellenir, yeni anahtar eklenir');
 select pg_temp.esit((select baslik from public.bildirim_kuyrugu where anahtar = 'odak'), 'Odak bitti 2', 'aynı anahtar son halini tutar');
+-- Görev bildirimleri takvimle eşitlenir: listede olmayan silinir, odak bildirimi kalır
+insert into public.bildirim_kuyrugu (user_id, anahtar, zaman, baslik) values
+  ('00000000-0000-0000-0000-00000000000a', 'n123456', now() + interval '1 day', 'Eski sürüm görevi'),
+  ('00000000-0000-0000-0000-00000000000a', 'n1', now() + interval '1 hour', 'Odak bitti'),
+  ('00000000-0000-0000-0000-00000000000b', 'g:b', now() + interval '1 hour', 'B görevi');
+set role authenticated;
+select pg_temp.giris('00000000-0000-0000-0000-00000000000a');
+select public.bildirim_esitle(jsonb_build_array(
+  jsonb_build_object('anahtar', 'g:1', 'zaman', now() + interval '1 day', 'baslik', 'Bir', 'govde', ''),
+  jsonb_build_object('anahtar', 'g:2', 'zaman', now() + interval '2 days', 'baslik', 'İki', 'govde', ''),
+  jsonb_build_object('anahtar', 'g:gecmis', 'zaman', now() - interval '1 hour', 'baslik', 'Geçmiş', 'govde', '')));
+select public.bildirim_esitle(jsonb_build_array(
+  jsonb_build_object('anahtar', 'g:2', 'zaman', now() + interval '3 days', 'baslik', 'İki yeni', 'govde', '')));
+reset role;
+select pg_temp.esit((select string_agg(anahtar || '=' || baslik, ',' order by anahtar collate "C") from public.bildirim_kuyrugu where user_id = '00000000-0000-0000-0000-00000000000a' and (anahtar like 'g:%' or anahtar like 'n%')), 'g:2=İki yeni,n1=Odak bitti', 'silinen ve eski görev bildirimleri kalkar, odak kalır');
+select pg_temp.esit((select count(*) from public.bildirim_kuyrugu where anahtar = 'g:b'), 1::bigint, 'A''nın eşitlemesi B''nin bildirimine dokunmaz');
+-- Gönderilmiş bildirim aynı saatle yeniden gelirse tekrar gitmez, saati değişirse gider
+update public.bildirim_kuyrugu set gonderildi = true where anahtar = 'g:2';
+create temp table eslik as select zaman from public.bildirim_kuyrugu where anahtar = 'g:2';
+grant select on eslik to authenticated;
+set role authenticated;
+select pg_temp.giris('00000000-0000-0000-0000-00000000000a');
+select public.bildirim_esitle((select jsonb_build_array(jsonb_build_object('anahtar', 'g:2', 'zaman', zaman, 'baslik', 'İki')) from eslik));
+reset role;
+select pg_temp.esit((select gonderildi from public.bildirim_kuyrugu where anahtar = 'g:2'), true, 'gönderilmiş bildirim tekrar gitmez');
+set role authenticated;
+select pg_temp.giris('00000000-0000-0000-0000-00000000000a');
+select public.bildirim_esitle((select jsonb_build_array(jsonb_build_object('anahtar', 'g:2', 'zaman', zaman + interval '1 hour', 'baslik', 'İki')) from eslik));
+reset role;
+select pg_temp.esit((select gonderildi from public.bildirim_kuyrugu where anahtar = 'g:2'), false, 'saati değişen bildirim yeniden gider');
+select pg_temp.esit((select has_function_privilege('anon', 'public.bildirim_esitle(jsonb)', 'execute')), false, 'anon bildirim eşitleyemez');
 -- Başka kullanıcı aynı cihazla girerse abonelik ona geçer; kendi bildirimini iptal eder, başkasınınkini silemez
 set role authenticated;
 select pg_temp.giris('00000000-0000-0000-0000-00000000000b');

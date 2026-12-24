@@ -14,16 +14,16 @@ void pushBaglantisiniAyarla(UzakDepo? depo, bool acik) {
     b.uzakIptal = null;
     return;
   }
-  b.uzakPlan = (no, an, baslik, govde) async {
+  b.uzakPlan = (anahtar, an, baslik, govde) async {
     try {
-      await depo.bildirimPlanla('n$no', an, baslik, govde);
+      await depo.bildirimPlanla(anahtar, an, baslik, govde);
     } catch (e) {
       debugPrint('Bildirim sunucuya yazılamadı: $e');
     }
   };
-  b.uzakIptal = (no) async {
+  b.uzakIptal = (anahtar) async {
     try {
-      await depo.bildirimIptal('n$no');
+      await depo.bildirimIptal(anahtar);
     } catch (e) {
       debugPrint('Bildirim sunucudan silinemedi: $e');
     }

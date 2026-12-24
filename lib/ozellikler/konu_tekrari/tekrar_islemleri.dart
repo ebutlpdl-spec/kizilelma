@@ -3,12 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/kurallar/konu_tekrari.dart';
 import '../../core/zaman.dart';
-import '../../servisler/bildirim_servisi.dart';
 import '../../veri/ortak.dart';
 import '../../veri/saglayicilar.dart';
 import '../../veri/veritabani.dart';
 import '../konular/konular_ekrani.dart' show konuAnahtari;
-import '../takvim/gorev_islemleri.dart';
 
 /// Ayarlardaki genel tekrar planı (bütün konular için başlangıç planı).
 final varsayilanPlanProvider = Provider<List<TekrarAdimi>>(
@@ -358,20 +356,6 @@ extension KonuTekrarIslemleri on Veritabani {
         await into(gorevler).insertOnConflictUpdate(y);
       }
     });
-    for (final s in silinecek) {
-      await BildirimServisi.ornek.iptal(BildirimNo.gorev(s.id));
-    }
-    final idler = [
-      for (final (m, _) in guncellenecek) m.id,
-      for (final y in yazilacak) y.id.value,
-    ];
-    if (idler.isEmpty) return;
-    final kayitlar = await (select(
-      gorevler,
-    )..where((t) => t.id.isIn(idler))).get();
-    for (final k in kayitlar) {
-      await gorevBildirimiKur(k);
-    }
   }
 
   GorevlerCompanion _gorevTaslagi(

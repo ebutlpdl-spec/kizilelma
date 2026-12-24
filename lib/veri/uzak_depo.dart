@@ -53,6 +53,10 @@ abstract class UzakDepo {
   );
   Future<void> bildirimIptal(String anahtar);
 
+  /// Bekleyen görev bildirimlerinin tamamını [liste] ile değiştirir. Sunucunun
+  /// şeması eskiyse (fonksiyon yoksa) hiçbir şey yapmaz ve `false` döner.
+  Future<bool> bildirimEsitle(List<Map<String, dynamic>> liste);
+
   Future<void> fotoYukle(String id, Uint8List veri);
   Future<void> fotoSil(String id);
   Future<Uint8List?> fotoIndir(String id);
@@ -205,6 +209,18 @@ class SupabaseDepo implements UzakDepo {
   @override
   Future<void> bildirimIptal(String anahtar) async {
     await _c.rpc('bildirim_iptal', params: {'p_anahtar': anahtar});
+  }
+
+  @override
+  Future<bool> bildirimEsitle(List<Map<String, dynamic>> liste) async {
+    try {
+      await _c.rpc('bildirim_esitle', params: {'p_liste': liste});
+      return true;
+    } on PostgrestException catch (e) {
+      // PGRST202: fonksiyon bulunamadı.
+      if (e.code == 'PGRST202') return false;
+      rethrow;
+    }
   }
 
   @override

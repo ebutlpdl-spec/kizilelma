@@ -5,15 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/kurallar/aktarma.dart';
 import '../../core/zaman.dart';
-import '../../servisler/bildirim_servisi.dart';
 import '../../veri/ortak.dart';
 import '../../veri/saglayicilar.dart';
 import '../../veri/veritabani.dart';
 import 'takvim_modeli.dart';
-
-/// Bildirimler en çok bu kadar gün ilerisi için kurulur (Android'de bir
-/// uygulamanın bekleyen alarm sayısı sınırlı). Uygulama açıldıkça yenilenir.
-const bildirimUfkuGun = 21;
 
 /// Tekrarlayan görevde değişikliğin kapsamı.
 enum Kapsam { sadeceBu, buVeSonrakiler, tumu }
@@ -103,10 +98,6 @@ extension GorevIslemleri on Veritabani {
       kirli: const Value(true),
     );
     await into(gorevler).insertOnConflictUpdate(satir);
-    final kayit = await (select(
-      gorevler,
-    )..where((t) => t.id.equals(id))).getSingle();
-    await gorevBildirimiKur(kayit);
   }
 
   Future<void> gorevYapildi(Gorev g, bool yapildi) async {
@@ -117,7 +108,6 @@ extension GorevIslemleri on Veritabani {
         kirli: const Value(true),
       ),
     );
-    if (yapildi) await BildirimServisi.ornek.iptal(BildirimNo.gorev(g.id));
   }
 
   /// Görevi siler. Konu tekrarı görevi silinirse o tekrar atlanmış sayılır
@@ -133,7 +123,6 @@ extension GorevIslemleri on Veritabani {
         kirli: const Value(true),
       ),
     );
-    await BildirimServisi.ornek.iptal(BildirimNo.gorev(g.id));
   }
 
   /// Otomatik aktarma: geçmiş günlerde yapılmamış görevleri bugüne taşır.
@@ -168,12 +157,6 @@ extension GorevIslemleri on Veritabani {
         );
       }
     });
-    for (final a in liste) {
-      final g = await (select(
-        gorevler,
-      )..where((t) => t.id.equals(a.id))).getSingle();
-      await gorevBildirimiKur(g);
-    }
     return liste.length;
   }
 
@@ -209,16 +192,6 @@ extension GorevIslemleri on Veritabani {
         ),
     ];
     await batch((b) => b.insertAllOnConflictUpdate(gorevler, satirlar));
-    final ufuk = gunAnahtari(an.add(const Duration(days: bildirimUfkuGun)));
-    final yakin =
-        await (select(gorevler)..where(
-              (t) =>
-                  t.seriId.equals(seri) & t.tarih.isSmallerOrEqualValue(ufuk),
-            ))
-            .get();
-    for (final g in yakin) {
-      await gorevBildirimiKur(g);
-    }
     return gunler.length;
   }
 
@@ -242,9 +215,6 @@ extension GorevIslemleri on Veritabani {
         );
       }
     });
-    for (final g in liste) {
-      await BildirimServisi.ornek.iptal(BildirimNo.gorev(g.id));
-    }
   }
 
   /// Tekrarlayan görevi siler.
@@ -375,28 +345,6 @@ extension GorevIslemleri on Veritabani {
         kirli: const Value(true),
       ),
     );
-    final yeni = await (select(
-      gorevler,
-    )..where((t) => t.id.equals(g.id))).getSingle();
-    await gorevBildirimiKur(yeni);
-  }
-
-  /// Önümüzdeki günlerin bildirimlerini yeniden kurar (uygulama açılınca).
-  Future<void> bildirimleriYenile(String bugun) async {
-    final son = gunEkle(bugun, bildirimUfkuGun);
-    final liste =
-        await (select(gorevler)..where(
-              (t) =>
-                  t.silindi.equals(false) &
-                  t.yapildi.equals(false) &
-                  t.saatDk.isNotNull() &
-                  (t.hatirlatici.equals(true) | t.alarm.equals(true)) &
-                  t.tarih.isBetweenValues(bugun, son),
-            ))
-            .get();
-    for (final g in liste) {
-      await gorevBildirimiKur(g);
-    }
   }
 
   /// Şablonu seçilen günlere görev olarak ekler.
@@ -436,33 +384,3 @@ extension GorevIslemleri on Veritabani {
     return sayi;
   }
 }
-
-/// Görevin hatırlatıcı / alarm bildirimini (yeniden) kurar.
-Future<void> gorevBildirimiKur(Gorev g) async {
-  final b = BildirimServisi.ornek;
-  final no = BildirimNo.gorev(g.id);
-  await b.iptal(no);
-  if (g.silindi || g.yapildi || g.saatDk == null) return;
-  if (!g.hatirlatici && !g.alarm) return;
-  final an = hatirlatmaAni(g);
-  if (an.isAfter(DateTime.now().add(const Duration(days: bildirimUfkuGun)))) {
-    return;
-  }
-  await b.zamanla(
-    no: no,
-    baslik: g.alarm ? 'Alarm: ${g.baslik}' : g.baslik,
-    govde: [
-      saatAraligi(g.saatDk!, g.sureDk),
-      if (g.ders != null) g.ders!,
-      if ((g.hatirlatmaDk ?? 0) > 0) hatirlatmaYaz(g.hatirlatmaDk!),
-    ].join(' · '),
-    an: an,
-    kanal: g.alarm ? BildirimKanali.alarm : BildirimKanali.hatirlatici,
-  );
-}
-
-/// Bildirimin çalacağı an: görev saati eksi "kaç dakika önce".
-DateTime hatirlatmaAni(Gorev g) => gunVeDakika(
-  g.tarih,
-  g.saatDk!,
-).subtract(Duration(minutes: g.hatirlatmaDk ?? 0));

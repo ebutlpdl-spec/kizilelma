@@ -926,6 +926,48 @@ begin
 end;
 $$;
 
+-- Bekleyen GÖREV bildirimlerinin tamamını uygulamanın güncel listesiyle değiştirir:
+-- listede olmayan (silinen, yapılan, taşınan) görevin bildirimi silinir. Odak, mola ve
+-- sabah alarmı bildirimlerine dokunmaz. Eski sürümlerin görev anahtarları (n1000 ve
+-- üstü) da temizlenir. En yakın 250 bildirim tutulur.
+create or replace function public.bildirim_esitle(p_liste jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_ben uuid := (select auth.uid());
+begin
+  if v_ben is null then
+    raise exception 'Giriş yapmalısın.' using errcode = '28000';
+  end if;
+  if jsonb_typeof(p_liste) is distinct from 'array' then
+    raise exception 'Liste bekleniyor.' using errcode = '22023';
+  end if;
+  delete from public.bildirim_kuyrugu k
+  where k.user_id = v_ben and not k.gonderildi
+    and (k.anahtar like 'g:%' or k.anahtar ~ '^n[0-9]{4,}$')
+    and not exists (
+      select 1 from jsonb_array_elements(p_liste) e where e ->> 'anahtar' = k.anahtar);
+  insert into public.bildirim_kuyrugu as k (user_id, anahtar, zaman, baslik, govde)
+  select v_ben, y.anahtar, y.zaman, left(y.baslik, 80), left(coalesce(y.govde, ''), 200)
+  from (
+    select distinct on (l.anahtar) l.anahtar, l.zaman, l.baslik, l.govde
+    from jsonb_to_recordset(p_liste) as l(anahtar text, zaman timestamptz, baslik text, govde text)
+    where l.anahtar like 'g:%' and char_length(l.anahtar) <= 64 and l.baslik is not null
+      and l.zaman > now() and l.zaman <= now() + interval '60 days'
+    order by l.anahtar, l.zaman
+  ) y
+  order by y.zaman
+  limit 250
+  on conflict (user_id, anahtar) do update
+    set zaman = excluded.zaman, baslik = excluded.baslik, govde = excluded.govde,
+        -- Az önce gönderilmiş bildirim aynı saatle yeniden gelirse ikinci kez gitmesin.
+        gonderildi = k.gonderildi and k.zaman = excluded.zaman;
+end;
+$$;
+
 -- Bildirim anahtar çifti (VAPID). Edge Function ilk çalışınca kendisi üretip buraya yazar;
 -- kimse elle anahtar girmez. Gizli anahtarı sadece service_role (Edge Function) okur.
 create table if not exists public.push_anahtarlari (
@@ -1001,6 +1043,8 @@ revoke all on function public.push_kaydet(text, text, text) from public, anon;
 revoke all on function public.push_birak(text) from public, anon;
 revoke all on function public.bildirim_planla(text, timestamptz, text, text) from public, anon;
 revoke all on function public.bildirim_iptal(text) from public, anon;
+revoke all on function public.bildirim_esitle(jsonb) from public, anon;
+grant execute on function public.bildirim_esitle(jsonb) to authenticated;
 grant execute on function public.push_kaydet(text, text, text) to authenticated;
 revoke all on function public.push_genel_anahtar() from public, anon;
 revoke all on function public.push_hazirla(text, text) from public, anon;

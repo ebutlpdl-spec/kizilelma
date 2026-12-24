@@ -301,3 +301,10 @@ Her oturumun başında bu dosyadan devam edilir.
 - Odak ekranındaki "Son seanslar" listesinde (son 7 gün) seansa dokununca düzenleme penceresi açılır. Her seansın dersi değişir; elle eklenen seansta gün ve süre de değişir. Odak modunda ölçülen süre değiştirilemez.
 - "Elle süre ekle" penceresine gün seçimi eklendi (bugün ve önceki 6 gün; listede görünen aralıkla aynı).
 - Değişen seans hemen sunucuya gönderilir. Şema değişmedi. Test: `test/seans_duzenle_test.dart`.
+
+### Eski görevlerin bildirimleri gelmeye devam ediyordu (24 Aralık 2026)
+- Sebep: sunucudaki bekleyen bildirim, ancak onu planlayan açılışta silinebiliyordu (planlanan numaralar bellekteydi). Önceki açılışta ya da başka cihazda planlananlar takvimden silinse de gönderiliyordu. Görev numarası da `hashCode`'dan geliyordu; bu değer platforma göre değişebilir.
+- Çözüm: bildirimlerin tek kaynağı takvim (`lib/ozellikler/takvim/gorev_bildirimleri.dart`). Görevler değişince (senkronla gelen değişiklik dahil) telefondaki bildirimler listeyle eşitlenir; ilk başarılı senkrondan sonra sunucudaki liste `bildirim_esitle` ile topluca değiştirilir. Görev işlemleri artık tek tek bildirim kurmaz/iptal etmez.
+- Sunucu: yeni fonksiyon `bildirim_esitle(jsonb)`; görev anahtarı `g:<görev kimliği>`. Eski `n1000+` anahtarlarını da temizler, odak/mola/sabah alarmına dokunmaz. `schema.sql` yeniden çalıştırılmalı; çalıştırılana kadar uygulama eski yolla, görev görev siler (`_eskiSunucu`).
+- Odak ve mola bitiş bildirimi iptali artık önceki açılışta planlananı da siler; sunucu istekleri sırayla gider.
+- Testler: `test/gorev_bildirimleri_test.dart`, `supabase/test/testler.sql`. Gerçek telefonda denenmedi.

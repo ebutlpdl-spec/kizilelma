@@ -8,6 +8,7 @@ import '../../veri/durum_yayini.dart';
 import '../../veri/hesap.dart';
 import '../../veri/saglayicilar.dart';
 import '../../veri/senkron.dart';
+import '../takvim/gorev_bildirimleri.dart';
 import 'push_baglayici.dart';
 
 /// Giriş yapılmışsa senkronizasyonu arka planda çalıştırır:
@@ -38,6 +39,12 @@ class _SenkronTetikleyiciState extends ConsumerState<SenkronTetikleyici> {
   bool _tekrarGerekli = false;
   String? _sonDurum;
 
+  // Sunucudaki görev bildirimleri: ilk başarılı turdan sonra eşitlenir.
+  var _uzakBildirimler = UzakGorevBildirimleri();
+  bool _ilkTurBitti = false;
+  Timer? _bildirimBekleme;
+  Future<void> _bildirimSira = Future.value();
+
   @override
   void initState() {
     super.initState();
@@ -57,6 +64,7 @@ class _SenkronTetikleyiciState extends ConsumerState<SenkronTetikleyici> {
     _bekleme?.cancel();
     _periyodik?.cancel();
     _durumBekleme?.cancel();
+    _bildirimBekleme?.cancel();
     _degisiklik?.cancel();
     _dinleyici?.dispose();
     super.dispose();
@@ -93,6 +101,8 @@ class _SenkronTetikleyiciState extends ConsumerState<SenkronTetikleyici> {
         durum.basladi();
         await Senkron(db, depo).calistir();
         durum.bitti();
+        _ilkTurBitti = true;
+        await _bildirimleriGonder();
       } while (_tekrarGerekli && mounted);
     } catch (e) {
       durum.hataVerdi(hataMetni(e));
@@ -100,6 +110,24 @@ class _SenkronTetikleyiciState extends ConsumerState<SenkronTetikleyici> {
       _calisiyor = false;
     }
   }
+
+  /// Sunucudaki bekleyen görev bildirimlerini güncel takvimle eşitler.
+  Future<void> _bildirimleriGonder() =>
+      _bildirimSira = _bildirimSira.then((_) async {
+        if (!mounted || !_ilkTurBitti) return;
+        final depo = ref.read(uzakDepoProvider);
+        if (depo == null) return;
+        try {
+          await _uzakBildirimler.gonder(
+            ref.read(veritabaniProvider),
+            depo,
+            pushAcik: ref.read(ayarProvider).pushAcik,
+          );
+        } catch (e) {
+          // İnternet yoksa bir sonraki turda tekrar denenir.
+          debugPrint('Bildirimler eşitlenemedi: $e');
+        }
+      });
 
   void _durumGonder(Map<String, Object?> d) {
     _durumBekleme?.cancel();
@@ -130,10 +158,23 @@ class _SenkronTetikleyiciState extends ConsumerState<SenkronTetikleyici> {
     // Giriş yapılınca hemen bir tur; çıkışta durum sıfırlanır.
     ref.listen(uzakDepoProvider, (once, simdi) {
       _sonDurum = null;
+      _uzakBildirimler = UzakGorevBildirimleri();
+      _ilkTurBitti = false;
       if (simdi != null) {
         calistir();
         _durumGonder(ref.read(odaDurumuProvider));
       }
+    });
+    // Görev silinince uygulama hemen kapatılabilir; senkronu beklemeden gönder.
+    ref.listen(bildirimliGorevlerProvider, (_, _) {
+      _bildirimBekleme?.cancel();
+      _bildirimBekleme = Timer(
+        const Duration(milliseconds: 500),
+        _bildirimleriGonder,
+      );
+    });
+    ref.listen(ayarProvider.select((a) => a.pushAcik), (_, _) {
+      _bildirimleriGonder();
     });
     ref.listen(senkronIstegiProvider, (_, _) => calistir());
     ref.listen(odaDurumuProvider, (_, d) {

@@ -16,8 +16,41 @@ abstract final class BildirimNo {
   /// Android: odak ya da mola sürerken kalıcı, canlı geri sayımlı bildirim.
   static const canliSayac = 5;
 
-  /// Görev hatırlatıcıları için kimlikten türetilen numara.
-  static int gorev(String id) => 1000 + (id.hashCode & 0x3fffffff) % 1000000;
+  /// Görev bildirimlerinin numaraları buradan başlar.
+  static const gorevTabani = 1000;
+
+  /// Görev hatırlatıcıları için kimlikten türetilen numara. Her telefonda ve
+  /// her derlemede aynı çıkar (`hashCode` platforma göre değişir).
+  static int gorev(String id) {
+    var h = 7;
+    for (final c in id.codeUnits) {
+      h = (h * 31 + c) % 999983;
+    }
+    return gorevTabani + h;
+  }
+}
+
+/// Bir görevin kurulacak hatırlatıcısı ya da alarmı.
+class GorevBildirimi {
+  const GorevBildirimi({
+    required this.gorevId,
+    required this.an,
+    required this.baslik,
+    required this.govde,
+    this.alarm = false,
+  });
+  final String gorevId;
+  final DateTime an;
+  final String baslik;
+  final String govde;
+  final bool alarm;
+
+  int get no => BildirimNo.gorev(gorevId);
+
+  /// Sunucudaki bildirim kuyruğunda görevin anahtarı.
+  String get anahtar => 'g:$gorevId';
+
+  String get imza => '${an.millisecondsSinceEpoch}|$alarm|$baslik|$govde';
 }
 
 /// Bildirim kanalları (Android).
@@ -41,15 +74,75 @@ class BildirimServisi {
 
   /// Web bildirimi: açıksa bildirimler sunucuya da yazılır, uygulama kapalıyken
   /// sunucu gönderir. Hesap ve izin varken uygulama bu iki işlevi bağlar.
-  Future<void> Function(int no, DateTime an, String baslik, String govde)?
+  /// Görev hatırlatıcıları buradan geçmez; onların listesi sunucuyla topluca
+  /// eşitlenir (`UzakGorevBildirimleri`).
+  Future<void> Function(
+    String anahtar,
+    DateTime an,
+    String baslik,
+    String govde,
+  )?
   uzakPlan;
-  Future<void> Function(int no)? uzakIptal;
-  final _uzakNolar = <int>{};
+  Future<void> Function(String anahtar)? uzakIptal;
 
-  void _uzakSil(int no) {
+  /// Sunucuya giden istekler sırayla gider: "sil" ve "kur" yer değiştirmesin.
+  Future<void> _uzakSira = Future.value();
+
+  void _uzakSil(String anahtar) {
     final f = uzakIptal;
-    if (f != null && _uzakNolar.remove(no)) unawaited(f(no));
+    if (f != null) _uzakSira = _uzakSira.then((_) => f(anahtar));
   }
+
+  /// Sunucuya planlanabilen sabit bildirimler. Önceki açılışta planlanmış
+  /// olabilir; bu yüzden iptalde her zaman sunucudan da silinir.
+  static const _uzakSabit = {
+    BildirimNo.odakBitti,
+    BildirimNo.molaBitti,
+    BildirimNo.sabahAlarmi,
+  };
+
+  /// Kurulu görev bildirimleri: numara → içerik.
+  final _gorevImzalari = <int, String>{};
+  Future<void> _gorevSira = Future.value();
+
+  /// Telefonda kurulu görev bildirimlerini [liste] ile aynı yapar: listede
+  /// olmayan (silinen, yapılan, taşınan) kaldırılır, yeni ya da değişen
+  /// kurulur. [hepsi] ise değişmeyenler de yeniden kurulur.
+  Future<void> gorevleriEsitle(
+    List<GorevBildirimi> liste, {
+    bool hepsi = false,
+  }) => _gorevSira = _gorevSira.then((_) async {
+    if (!_hazir) return;
+    try {
+      final istenen = {for (final b in liste) b.no: b};
+      final kurulu = {..._gorevImzalari.keys};
+      if (!kIsWeb) {
+        // Önceki açılışlardan kalanlar da görülsün.
+        for (final b in await _eklenti.pendingNotificationRequests()) {
+          if (b.id >= BildirimNo.gorevTabani) kurulu.add(b.id);
+        }
+      }
+      for (final no in kurulu) {
+        if (istenen.containsKey(no)) continue;
+        await iptal(no);
+        _gorevImzalari.remove(no);
+      }
+      for (final b in istenen.values) {
+        if (!hepsi && _gorevImzalari[b.no] == b.imza) continue;
+        await zamanla(
+          no: b.no,
+          baslik: b.baslik,
+          govde: b.govde,
+          an: b.an,
+          kanal: b.alarm ? BildirimKanali.alarm : BildirimKanali.hatirlatici,
+          uzakAnahtar: b.anahtar,
+        );
+        _gorevImzalari[b.no] = b.imza;
+      }
+    } catch (e) {
+      debugPrint('Görev bildirimleri eşitlenemedi: $e');
+    }
+  });
 
   late final tz.Location istanbul;
 
@@ -188,6 +281,7 @@ class BildirimServisi {
   }
 
   /// Belirli bir anda bildirim. Android'de kesin alarm (exact alarm) kullanılır.
+  /// [uzakAnahtar] verilirse bildirim sunucuya ayrıca (toplu) yazılıyordur.
   Future<void> zamanla({
     required int no,
     required String baslik,
@@ -196,24 +290,25 @@ class BildirimServisi {
     BildirimKanali kanal = BildirimKanali.odak,
     List<AndroidNotificationAction>? eylem,
     String? yuk,
+    String? uzakAnahtar,
   }) async {
     if (!_hazir) return;
     if (an.isBefore(DateTime.now())) return;
     if (kIsWeb) {
       _webZamanlayicilar.remove(no)?.cancel();
+      final anahtar = uzakAnahtar ?? 'n$no';
       final plan = uzakPlan;
-      if (plan != null) {
-        _uzakNolar.add(no);
-        unawaited(plan(no, an, baslik, govde));
+      if (plan != null && uzakAnahtar == null) {
+        _uzakSira = _uzakSira.then((_) => plan(anahtar, an, baslik, govde));
       }
       _webZamanlayicilar[no] = Timer(an.difference(DateTime.now()), () {
         _webZamanlayicilar.remove(no);
         // iPhone, arka plandaki sayfanın zamanlayıcılarını dondurur; uygulamaya
         // dönünce geç çalışırlar. Bildirim o arada sunucudan geldiyse ikinci
         // kez gösterme.
-        if (gecKaldiMi(an, DateTime.now()) && _uzakNolar.remove(no)) return;
+        if (gecKaldiMi(an, DateTime.now()) && uzakIptal != null) return;
         // Sayfa açıkken bildirim burada gösterilir; sunucudan da gitmesin.
-        _uzakSil(no);
+        _uzakSil(anahtar);
         webUyari.add((baslik, govde));
         goster(no: no, baslik: baslik, govde: govde, kanal: kanal);
       });
@@ -322,7 +417,7 @@ class BildirimServisi {
 
   Future<void> iptal(int no) async {
     _webZamanlayicilar.remove(no)?.cancel();
-    _uzakSil(no);
+    if (_uzakSabit.contains(no)) _uzakSil('n$no');
     if (!_hazir) return;
     try {
       await _eklenti.cancel(id: no);

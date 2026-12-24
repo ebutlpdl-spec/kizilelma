@@ -10,6 +10,7 @@ import '../../servisler/platform_servisi.dart';
 import '../../servisler/widget_verisi.dart';
 import '../../veri/saglayicilar.dart';
 import '../konu_tekrari/tekrar_islemleri.dart';
+import '../takvim/gorev_bildirimleri.dart';
 import '../takvim/gorev_islemleri.dart';
 import '../uyku/uyku_islemleri.dart';
 import 'senkron_tetikleyici.dart';
@@ -36,6 +37,7 @@ class _ArkaPlanIsleriState extends ConsumerState<ArkaPlanIsleri> {
   final _abonelikler = <StreamSubscription<Object?>>[];
   AppLifecycleListener? _dinleyici;
   Timer? _tekrarZamanlayici;
+  Timer? _bildirimZamanlayici;
 
   @override
   void initState() {
@@ -82,6 +84,16 @@ class _ArkaPlanIsleriState extends ConsumerState<ArkaPlanIsleri> {
 
     ref.listenManual(konuTekrarlariProvider, tekrarDegisti);
     ref.listenManual(tekrarGorevleriProvider, tekrarDegisti);
+    // Takvim değişince (bu telefonda ya da senkronla) bildirimler de değişir.
+    ref.listenManual(bildirimliGorevlerProvider, (_, _) {
+      _bildirimZamanlayici?.cancel();
+      _bildirimZamanlayici = Timer(const Duration(milliseconds: 200), () {
+        if (!mounted) return;
+        ref
+            .read(veritabaniProvider)
+            .bildirimleriYenile(ref.read(bugunProvider), hepsi: false);
+      });
+    });
     _dinleyici = AppLifecycleListener(onResume: _aktar);
     WidgetsBinding.instance.addPostFrameCallback((_) => _aktar());
   }
@@ -103,6 +115,7 @@ class _ArkaPlanIsleriState extends ConsumerState<ArkaPlanIsleri> {
     }
     _dinleyici?.dispose();
     _tekrarZamanlayici?.cancel();
+    _bildirimZamanlayici?.cancel();
     super.dispose();
   }
 
