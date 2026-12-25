@@ -312,3 +312,4 @@ Her oturumun başında bu dosyadan devam edilir.
 ### Slogan (25 Aralık 2026)
 - Yeni slogan: "Yorulmak serbest, durmak yasak. Gayemiz Kızılelma!" (kullanıcının seçimi). Tek yerde: `lib/core/slogan.dart`.
 - Görünen yerler: açılış ve giriş ekranı (logonun altında), web yükleme ekranı, Ana sayfada YKS sayacının altında şerit, odak seansında düğmelerin altında, Ayarlar'ın en altı, README.
+- Odak ekranındaki web uyarısı güncellendi: bildirim (Web Push) açıksa uyarı çıkmıyor; kapalıysa nasıl açılacağı yazıyor ve "Ayarlar'a git" düğmesi var. "Bitiş bildirimi gelmez" yazısı kaldırıldı.

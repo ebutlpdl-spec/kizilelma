@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -9,7 +10,6 @@ import '../../core/bicim.dart';
 import '../../core/dersler.dart';
 import '../../core/renkler.dart';
 import '../../core/tema.dart';
-import '../../servisler/bildirim_servisi.dart';
 import '../../servisler/odak_servisi.dart';
 import '../../core/zaman.dart';
 import '../../veri/hesap.dart';
@@ -70,6 +70,7 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
     final odakDk = _odakDk ?? ayar.odakDk;
     final molaDk = _molaDk ?? ayar.molaDk;
     final serbest = _serbest ?? ayar.bayrak(AyarAnahtari.odakSerbest, false);
+    final pushAcik = ayar.pushAcik;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -160,32 +161,24 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
           ),
         ),
         const SizedBox(height: 12),
-        if (kIsWeb) ...[
+        // Web: uygulama kapalıyken bildirim (Web Push) kapalıysa nasıl açılacağını söyle.
+        if (kIsWeb && !pushAcik) ...[
           Kutu(
             renk: Renkler.turuncu.withValues(alpha: 0.08),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Web sürümünde', style: context.yazi.titleSmall),
+                Text('Bitiş bildirimi kapalı', style: context.yazi.titleSmall),
                 const SizedBox(height: 4),
                 Text(
-                  'Uygulamayı kapatsan da süre işlemeye devam eder. Bitiş bildirimi '
-                  'gelmez; bitişte uygulama açıksa ses çalar.',
+                  'Uygulamayı kapatsan da süre işler. Kapalıyken de bitiş bildirimi '
+                  'gelsin istersen Ayarlar > Bildirimler\'den "Kapalıyken de '
+                  'bildirim al"ı aç (hesaba giriş gerekir).',
                   style: context.yazi.bodySmall,
                 ),
                 TextButton(
-                  onPressed: () async {
-                    final ok = await BildirimServisi.ornek.izinIste();
-                    if (context.mounted) {
-                      bilgiVer(
-                        context,
-                        ok
-                            ? 'Bildirim izni verildi.'
-                            : 'Bildirim izni verilmedi.',
-                      );
-                    }
-                  },
-                  child: const Text('Bildirimlere izin ver'),
+                  onPressed: () => context.push('/ayarlar'),
+                  child: const Text('Ayarlar\'a git'),
                 ),
               ],
             ),
@@ -224,7 +217,7 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
           child: Text(
             kIsWeb
                 ? 'Uygulamayı kapatsan ya da ekranı kilitlesen de süre işlemeye devam '
-                      'eder. Bitiş bildirimi gelmez; uygulamayı açınca görürsün. Elle '
+                      'eder.${pushAcik ? ' Bitişte bildirim gelir.' : ''} Elle '
                       'eklenen süre de günlük hedefe ve oda süresine sayılır.'
                 : 'Ekranı kilitleyip telefonu bırakabilirsin; bu çıkış sayılmaz. Başka uygulamaya '
                       'geçmek çıkış sayılır ve dışarıda geçen süre eklenmez. Elle eklenen süre '
