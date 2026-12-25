@@ -319,3 +319,7 @@ Her oturumun başında bu dosyadan devam edilir.
 - Güvenlik ağı: `lib/core/hata_yakalayici.dart`. Beklenmeyen hatalar yakalanıyor; 3 saniyede 15'ten fazla hata gelirse (uygulama takıldı) web'de ekranın üstüne "Yeniden yükle" kutusu çıkıyor (`index.html` içindeki `kizilelmaTakildi`). Eski hatayla denendi, kutu çıktı.
 - iPhone'da denenmedi; beyaz ekranın başka bir sebebi varsa yeni kutu en azından kapatıp açmadan kurtarır.
 - Not: `flutter_local_notifications_web` paketinin kendi service worker dosyası 404 veriyor; uygulamayı etkilemiyor, kontrol edilecek.
+
+## Tanıtım PDF'i (25 Aralık 2026)
+- `docs/Kizilelma_Tum_Ozellikler.pdf`: 20 sayfa, bütün özellikler. Ekranlar uygulamanın gerçek görüntüleri, içindeki veriler örnek; son sayfa (widget ve bildirim) çizim.
+- Yenilemek için `araclar/tanitim/`: `main_tanitim.dart` uygulamayı örnek verilerle açar (yayınlanan uygulamaya girmez), `cek.js` ekranları çeker, `pdf.py` PDF'i üretir.
