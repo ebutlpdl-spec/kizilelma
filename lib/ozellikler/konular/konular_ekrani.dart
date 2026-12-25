@@ -38,6 +38,22 @@ final konuDurumlariProvider = StreamProvider<Map<String, int>>((ref) {
       .map((l) => {for (final k in l) k.id: k.durum});
 });
 
+/// Konunun durumu. Alt konunun kendi durumu yoksa ünitesininki geçerlidir
+/// (üniteler alt konulara ayrılmadan önce işaretlenmiş olabilir).
+int konuDurumu(
+  Map<String, int> durumlar,
+  String alan,
+  String ders,
+  Unite u,
+  String konu,
+) {
+  for (final ad in [konu, u.ad, ...u.eskiAdlar]) {
+    final d = durumlar[konuAnahtari(alan, ders, ad)];
+    if (d != null) return d;
+  }
+  return 0;
+}
+
 extension KonuIslemleri on Veritabani {
   Future<void> konuDurumuYaz(String id, int durum) => into(konuDurumlari)
       .insertOnConflictUpdate(
@@ -61,28 +77,50 @@ class _KonularEkraniState extends ConsumerState<KonularEkrani> {
   late String _ders = dersler('TYT').first;
   int? _filtre;
 
+  /// İçi açık üniteler.
+  final _acik = <String>{};
+
+  void _dersDegisti(String ders) => setState(() {
+    _ders = ders;
+    _filtre = null;
+    _acik.clear();
+  });
+
   @override
   Widget build(BuildContext context) {
     final durumlar = ref.watch(konuDurumlariProvider).value ?? const {};
     final mufredat = ref.watch(ayarProvider.select((a) => a.mufredat));
     final maarif = mufredat == Mufredat.maarif;
     final ayriListe = maarifListesiVar(_alan, _ders);
-    final liste = konular(_alan, _ders, mufredat: mufredat);
+    final liste = uniteler(_alan, _ders, mufredat: mufredat);
     final olmayanlar = maarif
         ? maarifteOlmayanlar(_alan, _ders)
         : const <String>[];
     final sayilar = List.filled(4, 0);
-    for (final k in liste) {
-      sayilar[durumlar[konuAnahtari(_alan, _ders, k)] ?? 0]++;
+    int durum(Unite u, String k) => konuDurumu(durumlar, _alan, _ders, u, k);
+    var toplam = 0;
+    // Ekrandaki satırlar: ünite başlığı (konu boş), "tümü" ya da tek konu.
+    final satirlar = <({Unite unite, String? konu, bool tumu})>[];
+    for (final u in liste) {
+      final uygun = <String>[];
+      for (final k in u.yapraklar) {
+        final d = durum(u, k);
+        toplam++;
+        sayilar[d]++;
+        if (_filtre == null || d == _filtre) uygun.add(k);
+      }
+      if (uygun.isEmpty) continue;
+      if (u.altlar.isEmpty) {
+        satirlar.add((unite: u, konu: u.ad, tumu: false));
+        continue;
+      }
+      satirlar.add((unite: u, konu: null, tumu: false));
+      if (_filtre == null && !_acik.contains(u.ad)) continue;
+      if (_filtre == null) satirlar.add((unite: u, konu: null, tumu: true));
+      for (final k in uygun) {
+        satirlar.add((unite: u, konu: k, tumu: false));
+      }
     }
-    final gorunen = _filtre == null
-        ? liste
-        : liste
-              .where(
-                (k) =>
-                    (durumlar[konuAnahtari(_alan, _ders, k)] ?? 0) == _filtre,
-              )
-              .toList();
     final tamam = sayilar[3];
     return Scaffold(
       appBar: AppBar(
@@ -107,20 +145,16 @@ class _KonularEkraniState extends ConsumerState<KonularEkrani> {
                     ButtonSegment(value: 'AYT', label: Text('AYT')),
                   ],
                   selected: {_alan},
-                  onSelectionChanged: (s) => setState(() {
+                  onSelectionChanged: (s) {
                     _alan = s.first;
-                    _ders = dersler(_alan).first;
-                    _filtre = null;
-                  }),
+                    _dersDegisti(dersler(_alan).first);
+                  },
                 ),
                 const SizedBox(height: 4),
                 SecimCipleri<String>(
                   secenekler: dersler(_alan),
                   secili: _ders,
-                  secildi: (d) => setState(() {
-                    _ders = d;
-                    _filtre = null;
-                  }),
+                  secildi: _dersDegisti,
                   yazi: (d) => d,
                 ),
                 const SizedBox(height: 8),
@@ -134,7 +168,7 @@ class _KonularEkraniState extends ConsumerState<KonularEkrani> {
                             child: Text(_ders, style: context.yazi.titleMedium),
                           ),
                           Text(
-                            '$tamam / ${liste.length} konu tamam',
+                            '$tamam / $toplam konu tamam',
                             style: context.yazi.titleSmall,
                           ),
                         ],
@@ -185,13 +219,41 @@ class _KonularEkraniState extends ConsumerState<KonularEkrani> {
               olmayanlar.isEmpty ? 32 : 8,
             ),
             sliver: SliverList.builder(
-              itemCount: gorunen.length,
+              itemCount: satirlar.length,
               itemBuilder: (_, i) {
-                final konu = gorunen[i];
-                final id = konuAnahtari(_alan, _ders, konu);
-                final d = durumlar[id] ?? 0;
+                final (:unite, :konu, :tumu) = satirlar[i];
+                if (konu == null && !tumu) {
+                  final acik = _filtre != null || _acik.contains(unite.ad);
+                  return _UniteKarti(
+                    key: ValueKey('u${unite.ad}'),
+                    unite: unite,
+                    durumlar: [for (final k in unite.altlar) durum(unite, k)],
+                    acik: acik,
+                    onTap: _filtre != null
+                        ? null
+                        : () => setState(() {
+                            if (!_acik.remove(unite.ad)) _acik.add(unite.ad);
+                          }),
+                  );
+                }
+                final icerde = unite.altlar.isNotEmpty;
+                if (tumu) {
+                  return Padding(
+                    padding: const EdgeInsets.only(left: 16),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        icon: const Icon(Symbols.done_all),
+                        label: const Text('Tümünü işaretle'),
+                        onPressed: () => _durumSec(unite),
+                      ),
+                    ),
+                  );
+                }
+                final d = durum(unite, konu!);
                 return Card(
-                  margin: const EdgeInsets.only(bottom: 6),
+                  key: ValueKey('k${unite.ad}|$konu'),
+                  margin: EdgeInsets.only(left: icerde ? 16 : 0, bottom: 6),
                   child: ListTile(
                     leading: Icon(
                       konuDurumIkonlari[d],
@@ -202,7 +264,7 @@ class _KonularEkraniState extends ConsumerState<KonularEkrani> {
                       konuDurumAdlari[d],
                       renk: konuDurumRenkleri[d],
                     ),
-                    onTap: () => _durumSec(id, konu, d),
+                    onTap: () => _durumSec(unite, konu: konu, simdiki: d),
                   ),
                 );
               },
@@ -224,7 +286,11 @@ class _KonularEkraniState extends ConsumerState<KonularEkrani> {
     );
   }
 
-  Future<void> _durumSec(String id, String konu, int simdiki) async {
+  /// [konu] boşsa ünitenin bütün konuları birlikte işaretlenir.
+  Future<void> _durumSec(Unite unite, {String? konu, int? simdiki}) async {
+    final alan = _alan;
+    final ders = _ders;
+    final ad = konu ?? unite.ad;
     final secim = await showModalBottomSheet<int>(
       context: context,
       useSafeArea: true,
@@ -234,7 +300,7 @@ class _KonularEkraniState extends ConsumerState<KonularEkrani> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
-              konu,
+              konu ?? '$ad · tümü',
               style: c.yazi.titleLarge,
               textAlign: TextAlign.center,
             ),
@@ -252,25 +318,29 @@ class _KonularEkraniState extends ConsumerState<KonularEkrani> {
     );
     if (secim == null) return;
     final db = ref.read(veritabaniProvider);
-    await db.konuDurumuYaz(id, secim);
+    await db.transaction(() async {
+      for (final k in konu == null ? unite.yapraklar : [konu]) {
+        await db.konuDurumuYaz(konuAnahtari(alan, ders, k), secim);
+      }
+    });
     // Çalışılan ya da biten konu tekrarda değilse tekrara alınması önerilir.
     if ((secim == 1 || secim == 3) &&
-        !ref.read(tekrarOzetleriProvider).containsKey(id) &&
+        !ref
+            .read(tekrarOzetleriProvider)
+            .containsKey(konuAnahtari(alan, ders, ad)) &&
         mounted) {
-      final alan = _alan;
-      final ders = _ders;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text('$konu tekrara eklensin mi?'),
+            content: Text('$ad tekrara eklensin mi?'),
             duration: const Duration(seconds: 6),
             action: SnackBarAction(
               label: 'Ekle',
               onPressed: () => db.konuTekrarEkle(
                 alan: alan,
                 ders: ders,
-                konu: konu,
+                konu: ad,
                 bugun: ref.read(bugunProvider),
               ),
             ),
@@ -280,10 +350,54 @@ class _KonularEkraniState extends ConsumerState<KonularEkrani> {
   }
 }
 
+/// İçine girilebilen ünite: kaç konusu tamam, dokununca açılır.
+class _UniteKarti extends StatelessWidget {
+  const _UniteKarti({
+    super.key,
+    required this.unite,
+    required this.durumlar,
+    required this.acik,
+    this.onTap,
+  });
+  final Unite unite;
+  final List<int> durumlar;
+  final bool acik;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final sayilar = List.filled(4, 0);
+    for (final d in durumlar) {
+      sayilar[d]++;
+    }
+    return Card(
+      margin: const EdgeInsets.only(bottom: 6),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        title: Text(unite.ad, style: context.yazi.titleMedium),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${sayilar[3]} / ${durumlar.length} konu tamam'),
+              const SizedBox(height: 6),
+              _YiginCubuk(sayilar: sayilar, yukseklik: 6),
+            ],
+          ),
+        ),
+        trailing: Icon(acik ? Symbols.expand_less : Symbols.expand_more),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
 /// Konu durumlarının yığılmış ilerleme çubuğu (Tamam solda).
 class _YiginCubuk extends StatelessWidget {
-  const _YiginCubuk({required this.sayilar});
+  const _YiginCubuk({required this.sayilar, this.yukseklik = 12});
   final List<int> sayilar;
+  final double yukseklik;
 
   @override
   Widget build(BuildContext context) {
@@ -292,7 +406,7 @@ class _YiginCubuk extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
       child: SizedBox(
-        height: 12,
+        height: yukseklik,
         child: Row(
           children: [
             for (final i in sira)

@@ -27,6 +27,9 @@ class _KonuTekrariEkraniState extends ConsumerState<KonuTekrariEkrani> {
   String _alan = 'TYT';
   late String _ders = dersler('TYT').first;
 
+  /// İçi açık üniteler.
+  final _acik = <String>{};
+
   @override
   Widget build(BuildContext context) {
     final ozetler = ref.watch(tekrarOzetleriProvider);
@@ -42,25 +45,38 @@ class _KonuTekrariEkraniState extends ConsumerState<KonuTekrariEkrani> {
     }
 
     // Bu dersin konuları: listedekiler ve listede olmayıp tekrarda olanlar.
-    final liste = konular(_alan, _ders, mufredat: mufredat);
+    final liste = uniteler(_alan, _ders, mufredat: mufredat);
+    final listedekiler = {
+      for (final u in liste) ...[u.ad, ...u.altlar],
+    };
     final onEk = '$_alan|$_ders|';
     final ekstra = [
       for (final e in ozetler.entries)
-        if (e.key.startsWith(onEk) && !liste.contains(e.value.tekrar.konu))
+        if (e.key.startsWith(onEk) &&
+            !listedekiler.contains(e.value.tekrar.konu))
           e.value.tekrar.konu,
     ];
-    final tumKonular = [...liste, ...ekstra];
     final tekrarda = <(String, TekrarOzeti)>[];
     final biten = <(String, TekrarOzeti)>[];
-    final planYok = <String>[];
-    for (final k in tumKonular) {
+    for (final k in [...listedekiler, ...ekstra]) {
       final o = ozetler[konuAnahtari(_alan, _ders, k)];
-      if (o == null) {
-        planYok.add(k);
-      } else if (o.durum.bitti) {
-        biten.add((k, o));
-      } else {
-        tekrarda.add((k, o));
+      if (o == null) continue;
+      (o.durum.bitti ? biten : tekrarda).add((k, o));
+    }
+    // Tekrarda olmayanlar: ünite başlığı (konu boş) ve açıksa içindekiler.
+    bool planYok(String k) =>
+        !ozetler.containsKey(konuAnahtari(_alan, _ders, k));
+    final plansiz = <({Unite unite, String? konu})>[];
+    for (final u in liste) {
+      if (u.altlar.isEmpty) {
+        if (planYok(u.ad)) plansiz.add((unite: u, konu: u.ad));
+        continue;
+      }
+      final kalan = [u.ad, ...u.altlar].where(planYok);
+      if (kalan.isEmpty) continue;
+      plansiz.add((unite: u, konu: null));
+      if (_acik.contains(u.ad)) {
+        plansiz.addAll([for (final k in kalan) (unite: u, konu: k)]);
       }
     }
     tekrarda.sort(
@@ -100,13 +116,17 @@ class _KonuTekrariEkraniState extends ConsumerState<KonuTekrariEkrani> {
                   onSelectionChanged: (s) => setState(() {
                     _alan = s.first;
                     _ders = dersler(_alan).first;
+                    _acik.clear();
                   }),
                 ),
                 const SizedBox(height: 4),
                 SecimCipleri<String>(
                   secenekler: dersler(_alan),
                   secili: _ders,
-                  secildi: (d) => setState(() => _ders = d),
+                  secildi: (d) => setState(() {
+                    _ders = d;
+                    _acik.clear();
+                  }),
                   yazi: (d) => d,
                 ),
                 const SizedBox(height: 8),
@@ -166,7 +186,7 @@ class _KonuTekrariEkraniState extends ConsumerState<KonuTekrariEkrani> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
             sliver: SliverList.builder(
-              itemCount: sirali.length + planYok.length,
+              itemCount: sirali.length + plansiz.length,
               itemBuilder: (_, i) {
                 if (i < sirali.length) {
                   final (konu, o) = sirali[i];
@@ -177,10 +197,44 @@ class _KonuTekrariEkraniState extends ConsumerState<KonuTekrariEkrani> {
                     bugun: bugun,
                   );
                 }
-                final konu = planYok[i - sirali.length];
+                final (:unite, :konu) = plansiz[i - sirali.length];
+                if (konu == null) {
+                  final acik = _acik.contains(unite.ad);
+                  return Kutu(
+                    key: ValueKey('u${unite.ad}'),
+                    onTap: () => setState(() {
+                      acik ? _acik.remove(unite.ad) : _acik.add(unite.ad);
+                    }),
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(unite.ad, style: context.yazi.titleMedium),
+                              Text(
+                                '${unite.altlar.length} konu',
+                                style: context.yazi.bodyMedium?.copyWith(
+                                  color: context.renk.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(acik ? Symbols.expand_less : Symbols.expand_more),
+                      ],
+                    ),
+                  );
+                }
+                final tumu = unite.altlar.isNotEmpty && konu == unite.ad;
                 return _PlansizKart(
-                  key: ValueKey('p$konu'),
-                  konu: konu,
+                  key: ValueKey('p${unite.ad}|$konu'),
+                  konu: tumu ? 'Tümü' : konu,
+                  aciklama: tumu
+                      ? 'Ünitenin tamamı tek tekrar olur'
+                      : 'Tekrar planı yok',
+                  icerde: unite.altlar.isNotEmpty,
                   ekle: () async {
                     await ref
                         .read(veritabaniProvider)
@@ -369,13 +423,23 @@ class _Ilerleme extends StatelessWidget {
 
 /// Tekrar planı olmayan konu.
 class _PlansizKart extends StatelessWidget {
-  const _PlansizKart({super.key, required this.konu, required this.ekle});
+  const _PlansizKart({
+    super.key,
+    required this.konu,
+    required this.aciklama,
+    required this.icerde,
+    required this.ekle,
+  });
   final String konu;
+  final String aciklama;
+
+  /// Bir ünitenin içindeyse biraz içeriden başlar.
+  final bool icerde;
   final VoidCallback ekle;
 
   @override
   Widget build(BuildContext context) => Kutu(
-    padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+    padding: EdgeInsets.fromLTRB(icerde ? 32 : 16, 10, 12, 10),
     child: Row(
       children: [
         Expanded(
@@ -384,7 +448,7 @@ class _PlansizKart extends StatelessWidget {
             children: [
               Text(konu, style: context.yazi.titleMedium),
               Text(
-                'Tekrar planı yok',
+                aciklama,
                 style: context.yazi.bodyMedium?.copyWith(
                   color: context.renk.onSurfaceVariant,
                 ),

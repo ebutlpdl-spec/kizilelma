@@ -321,17 +321,12 @@ class _DefterKaydiEkraniState extends ConsumerState<DefterKaydiEkrani> {
                     final m = _eski == null
                         ? ref.read(ayarProvider).mufredat
                         : Mufredat.koddan(_eski!.mufredat);
-                    final maarif = m == Mufredat.maarif;
-                    final k = await listedenSec(
+                    final k = await konuSec(
                       context,
-                      baslik: '$_ders konuları',
-                      secenekler: konular(_alan, _ders!, mufredat: m),
+                      alan: _alan,
+                      ders: _ders!,
+                      mufredat: m,
                       secili: _konu,
-                      serbestYazi: true,
-                      maarif: maarif && maarifListesiVar(_alan, _ders!),
-                      olmayanlar: maarif
-                          ? maarifteOlmayanlar(_alan, _ders!)
-                          : const [],
                     );
                     if (k != null) setState(() => _konu = k);
                   },

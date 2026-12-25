@@ -72,7 +72,7 @@ Her oturumun başında bu dosyadan devam edilir.
 
 ## Kontrol edilecek
 - 2028 YKS tarihi (`lib/core/yks_sayaci.dart`): şu an tahmini (17-18 Haziran 2028). ÖSYM açıklayınca düzeltilecek.
-- Maarif konu listeleri (`lib/core/dersler.dart`, `_maarifTyt` ve `_maarifAyt`): MEB'in Maarif öğretim programlarından ve yayınevi/öğretmen sitelerinin özetlerinden derlendi; meb.gov.tr bulut bilgisayarından açılamadı. ÖSYM 2028 YKS kapsamını açıklayınca güncellenecek. Türkçe, edebiyat, sosyal dersler için ayrı Maarif listesi yok, klasik liste kullanılıyor.
+- Maarif konu listeleri (`lib/core/maarif_konulari.dart`): MEB programlarının "içerik çerçevesi" bölümlerinden (tymm.meb.gov.tr) alındı. 9-10. sınıf TYT'ye, 11-12. sınıf AYT'ye yazıldı; bu ayrım bizim kararımız. **Kontrol edilecek:** ÖSYM 2028 YKS kapsamını açıklayınca. Türkçe ve Edebiyat programı temalarla ilerliyor, oradaki konu gruplaması bize ait.
 - Konu listeleri (`lib/core/dersler.dart`) güncel YKS müfredatına göre benim hazırladığım listeler; ÖSYM'nin resmî konu listesi yok. Özellikle AYT Tarih, Coğrafya, Felsefe Grubu ve Din Kültürü listeleri kontrol edilmeli.
 - AYT deneme bölümleri ve soru sayıları (Edebiyat-Sosyal 1: 24+10+6, Sosyal 2: 11+11+12+6, Matematik 40, Fen 14+13+13) 2025 YKS kılavuzuna göre; ÖSYM değiştirirse `lib/core/dersler.dart` güncellenmeli.
 
@@ -326,3 +326,5 @@ Her oturumun başında bu dosyadan devam edilir.
 - Çözüm: `navigator.standalone` iken go_router `routerNeglect` ile geçmişe sayfa eklemez; kaydırmayı Flutter'ın kendi geri hareketi alır. Soru kaydı ekranı iPhone'da kaydırılabilsin diye normal sayfa olarak açılır. Safari sekmesinde ve Android'de geçmiş eskisi gibi çalışır (Android geri tuşu ona bağlı).
 - Taklit iPhone ekranında dokunmatik kaydırmayla denendi; gerçek iPhone'da denenmedi.
 - `derle.yml` içindeki `android` işi kullanıcının isteğiyle kaldırıldı. Kurulum rehberi PDF'inde APK bölümleri hâlâ duruyor.
+
+- 25 Aralık 2026: Maarif ünitelerinin içine girilebiliyor. Konu seçicide (soru kaydı, defter, özel deneme) üniteye girip tek konu ya da "Tümü" seçilir; Konular ve Konu tekrarı ekranlarında ünite açılıp kapanır. Durumlar artık alt konuda tutulur; üniteye daha önce verilen durum, alt konu işaretlenene kadar geçerli (`konuDurumu`, `Unite.eskiAdlar`). Klasik liste değişmedi.

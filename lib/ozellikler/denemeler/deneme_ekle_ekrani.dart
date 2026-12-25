@@ -655,16 +655,12 @@ class _DenemeEkleEkraniState extends ConsumerState<DenemeEkleEkrani> {
 
   Future<void> _konuSec(_OzelSatir x) async {
     if (x.ders == null) return _dersSec(x);
-    final mufredat = ref.read(ayarProvider).mufredat;
-    final maarif = mufredat == Mufredat.maarif;
-    final k = await listedenSec(
+    final k = await konuSec(
       context,
-      baslik: '${x.ders} konuları',
-      secenekler: konular(_alan, x.ders!, mufredat: mufredat),
+      alan: _alan,
+      ders: x.ders!,
+      mufredat: ref.read(ayarProvider).mufredat,
       secili: x.konu,
-      serbestYazi: true,
-      maarif: maarif && maarifListesiVar(_alan, x.ders!),
-      olmayanlar: maarif ? maarifteOlmayanlar(_alan, x.ders!) : const [],
     );
     if (k != null) setState(() => x.konu = k);
   }

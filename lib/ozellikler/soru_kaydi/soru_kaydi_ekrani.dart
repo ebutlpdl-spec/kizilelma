@@ -171,16 +171,12 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
                       bilgiVer(context, 'Önce ders seç.');
                       return;
                     }
-                    final k = await listedenSec(
+                    final k = await konuSec(
                       context,
-                      baslik: '$_ders konuları',
-                      secenekler: konular(_alan, _ders!, mufredat: mufredat),
+                      alan: _alan,
+                      ders: _ders!,
+                      mufredat: mufredat,
                       secili: _konu,
-                      serbestYazi: true,
-                      maarif: maarif && maarifListesiVar(_alan, _ders!),
-                      olmayanlar: maarif
-                          ? maarifteOlmayanlar(_alan, _ders!)
-                          : const [],
                     );
                     if (k != null) setState(() => _konu = k);
                   },
