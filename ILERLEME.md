@@ -308,3 +308,7 @@ Her oturumun başında bu dosyadan devam edilir.
 - Sunucu: yeni fonksiyon `bildirim_esitle(jsonb)`; görev anahtarı `g:<görev kimliği>`. Eski `n1000+` anahtarlarını da temizler, odak/mola/sabah alarmına dokunmaz. `schema.sql` yeniden çalıştırılmalı; çalıştırılana kadar uygulama eski yolla, görev görev siler (`_eskiSunucu`).
 - Odak ve mola bitiş bildirimi iptali artık önceki açılışta planlananı da siler; sunucu istekleri sırayla gider.
 - Testler: `test/gorev_bildirimleri_test.dart`, `supabase/test/testler.sql`. Gerçek telefonda denenmedi.
+
+### Slogan (25 Aralık 2026)
+- Yeni slogan: "Yorulmak serbest, durmak yasak. Gayemiz Kızılelma!" (kullanıcının seçimi). Tek yerde: `lib/core/slogan.dart`.
+- Görünen yerler: açılış ve giriş ekranı (logonun altında), web yükleme ekranı, Ana sayfada YKS sayacının altında şerit, odak seansında düğmelerin altında, Ayarlar'ın en altı, README.

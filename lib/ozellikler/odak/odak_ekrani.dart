@@ -17,6 +17,7 @@ import '../../veri/saglayicilar.dart';
 import '../../veri/veritabani.dart';
 import '../ortak/bilesenler.dart';
 import '../ortak/secici.dart';
+import '../../core/slogan.dart';
 
 class OdakEkrani extends ConsumerStatefulWidget {
   const OdakEkrani({super.key});
@@ -366,6 +367,8 @@ class _OdakEkraniState extends ConsumerState<OdakEkrani> {
             ),
           ],
         ),
+        const SizedBox(height: 32),
+        const Center(child: Slogan(kucuk: true)),
       ],
     );
   }

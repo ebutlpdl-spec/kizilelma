@@ -9,6 +9,7 @@ import '../../core/bicim.dart';
 import '../../core/dersler.dart' show Mufredat, maarifIlkYksYili;
 import '../../core/kurallar/aktarma.dart';
 import '../../core/renkler.dart';
+import '../../core/slogan.dart';
 import '../../core/tema.dart';
 import '../../core/yks_sayaci.dart';
 import '../../servisler/odak_servisi.dart';
@@ -60,6 +61,8 @@ class AnaSayfa extends ConsumerWidget {
                 ayarProvider.select((a) => a.mufredat == Mufredat.maarif),
               ),
             ),
+            const SizedBox(height: 10),
+            const SloganSeridi(),
             const SizedBox(height: 12),
             const _MinimumVeSeriler(),
             const Baslik('Bugünün görevleri'),

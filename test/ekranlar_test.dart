@@ -396,7 +396,7 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await t.pump(const Duration(milliseconds: 300));
     }
-    expect(find.text('Her gün biraz daha ileri'), findsOneWidget);
+    expect(find.text('Yorulmak serbest, durmak yasak.'), findsOneWidget);
     await t.tap(find.widgetWithText(FilledButton, 'Giriş yap'));
     await t.pump();
     expect(find.text('E-posta adresini yaz.'), findsOneWidget);

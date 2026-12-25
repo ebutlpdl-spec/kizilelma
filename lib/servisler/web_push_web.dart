@@ -32,8 +32,7 @@ Uint8List _base64urlBayt(String s) {
   return base64.decode(d);
 }
 
-String _base64urlYaz(Uint8List b) =>
-    base64Url.encode(b).replaceAll('=', '');
+String _base64urlYaz(Uint8List b) => base64Url.encode(b).replaceAll('=', '');
 
 /// Kayıtlı service worker'ı bulur; yoksa kaydeder.
 Future<web.ServiceWorkerRegistration?> _kayit() async {
@@ -80,7 +79,8 @@ Future<bool> pushIzinIste() async {
 Future<PushAbonelik?> pushAboneOl(String vapidAnahtari) async {
   if (!_destekVar || web.Notification.permission != 'granted') return null;
   final k = await web.window.navigator.serviceWorker.ready.toDart;
-  final abone = await k.pushManager.getSubscription().toDart ??
+  final abone =
+      await k.pushManager.getSubscription().toDart ??
       await k.pushManager
           .subscribe(
             web.PushSubscriptionOptionsInit(

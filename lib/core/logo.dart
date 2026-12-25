@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'renkler.dart';
+import 'slogan.dart';
 
 /// Kızılelma logosu (optik form): 4x4 cevap baloncuğu, dolu kızıl baloncuklar
 /// soldan sağa basamak gibi yükselir. Vektör olarak çizilir, her boyutta net.
@@ -90,13 +91,8 @@ class LogoBasligi extends StatelessWidget {
         KizilelmaLogo(boyut: boyut),
         const SizedBox(height: 14),
         Text('Kızılelma', style: t.headlineLarge),
-        const SizedBox(height: 4),
-        Text(
-          'Her gün biraz daha ileri',
-          style: t.bodyLarge?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
+        const SizedBox(height: 6),
+        const Slogan(),
       ],
     );
   }

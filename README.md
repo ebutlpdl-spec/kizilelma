@@ -1,6 +1,6 @@
 # Kızılelma
 
-YKS'ye hazırlanan öğrenciler için ücretsiz çalışma takip uygulaması. *Her gün biraz daha ileri.*
+YKS'ye hazırlanan öğrenciler için ücretsiz çalışma takip uygulaması. *Yorulmak serbest, durmak yasak. Gayemiz Kızılelma!*
 
 - **Android:** APK, GitHub Releases'ten (`releases/latest/download/Kizilelma.apk`).
 - **iPhone:** web sürümü, GitHub Pages'ten; Safari'de Paylaş > Ana Ekrana Ekle.

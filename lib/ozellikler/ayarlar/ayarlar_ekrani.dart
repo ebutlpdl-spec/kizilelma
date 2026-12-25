@@ -17,6 +17,7 @@ import '../ana_sayfa/gunluk_hedef.dart';
 import '../ortak/bilesenler.dart';
 import 'push_karti.dart';
 import 'widget_kodu_karti.dart';
+import '../../core/slogan.dart';
 
 /// Ayarlar.
 class AyarlarEkrani extends ConsumerWidget {
@@ -305,7 +306,11 @@ class AyarlarEkrani extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
           Center(
-            child: Text('Kızılelma · Her gün biraz daha ileri', style: ikincil),
+            child: Text(
+              'Kızılelma · $sloganUst $sloganAlt',
+              style: ikincil,
+              textAlign: TextAlign.center,
+            ),
           ),
         ],
       ),

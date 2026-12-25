@@ -80,7 +80,9 @@
     html:not(.koyu) #acilis { background: #F4F5F9; }
     #acilis svg { width: 112px; height: 112px; }
     #acilis h1 { margin: 16px 0 4px; font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
-    #acilis p { margin: 0; color: #5B6070; font-size: 15px; }
+    #acilis p { margin: 0; color: #5B6070; font-size: 15px; text-align: center; line-height: 1.45; }
+    #acilis p b { color: #14161F; font-size: 17px; }
+    html.koyu #acilis p b { color: #ECEEF5; }
     html.koyu #acilis p { color: #A3A9BC; }
     /* Yükleme çubuğu: ince, sürekli akan bir şerit */
     #cubuk { width: 120px; height: 4px; border-radius: 2px; margin-top: 28px; overflow: hidden;
@@ -97,7 +99,7 @@
   <div id="acilis" role="status" aria-label="Kızılelma yükleniyor">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">  <circle cx="135.0" cy="377.0" r="32.5" fill="#E5383B"/>  <circle cx="135.0" cy="296.3" r="26.9" fill="none" stroke="#C9CEDA" stroke-width="11.2"/>  <circle cx="135.0" cy="215.7" r="26.9" fill="none" stroke="#C9CEDA" stroke-width="11.2"/>  <circle cx="135.0" cy="135.0" r="26.9" fill="none" stroke="#C9CEDA" stroke-width="11.2"/>  <circle cx="215.7" cy="377.0" r="32.5" fill="#E5383B"/>  <circle cx="215.7" cy="296.3" r="32.5" fill="#E5383B"/>  <circle cx="215.7" cy="215.7" r="26.9" fill="none" stroke="#C9CEDA" stroke-width="11.2"/>  <circle cx="215.7" cy="135.0" r="26.9" fill="none" stroke="#C9CEDA" stroke-width="11.2"/>  <circle cx="296.3" cy="377.0" r="32.5" fill="#E5383B"/>  <circle cx="296.3" cy="296.3" r="32.5" fill="#E5383B"/>  <circle cx="296.3" cy="215.7" r="32.5" fill="#E5383B"/>  <circle cx="296.3" cy="135.0" r="26.9" fill="none" stroke="#C9CEDA" stroke-width="11.2"/>  <circle cx="377.0" cy="377.0" r="32.5" fill="#E5383B"/>  <circle cx="377.0" cy="296.3" r="32.5" fill="#E5383B"/>  <circle cx="377.0" cy="215.7" r="32.5" fill="#E5383B"/>  <circle cx="377.0" cy="135.0" r="32.5" fill="#C92A2A"/></svg>
     <h1>Kızılelma</h1>
-    <p>Her gün biraz daha ileri</p>
+    <p>Yorulmak serbest, durmak yasak.<br><b>Gayemiz <span style="color:#C92A2A">Kızılelma!</span></b></p>
     <div id="cubuk"></div>
   </div>
   <script src="flutter_bootstrap.js" async></script>
