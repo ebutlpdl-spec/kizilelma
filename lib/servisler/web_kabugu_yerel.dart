@@ -3,3 +3,6 @@ void temaBildir({required bool koyu, required int zeminRengi}) {}
 
 /// Uygulamanın ilk karesi çizildi.
 void uygulamaHazir() {}
+
+/// Uygulama takıldı: web'de "Yeniden yükle" düğmesi gösterilir.
+void takildiGoster() {}

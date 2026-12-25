@@ -67,6 +67,25 @@
         a.style.opacity = '0';
         setTimeout(function () { a.remove(); }, 260);
       };
+      // Uygulama takılırsa (aynı hata her karede tekrarlıyor) ekranın üstüne
+      // "Yeniden yükle" düğmesi koyar; uygulamayı kapatıp açmaya gerek kalmaz.
+      window.kizilelmaTakildi = function () {
+        if (document.getElementById('takildi')) return;
+        var d = document.createElement('div');
+        d.id = 'takildi';
+        d.setAttribute('role', 'alertdialog');
+        d.style.cssText = 'position:fixed;inset:0;z-index:20;display:flex;align-items:center;' +
+          'justify-content:center;background:rgba(20,22,31,.55);font-family:Inter,-apple-system,sans-serif;';
+        d.innerHTML = '<div style="background:#fff;color:#14161F;border-radius:16px;padding:20px;' +
+          'max-width:300px;margin:16px;text-align:center">' +
+          '<div style="font-weight:700;font-size:17px">Bir sorun oldu</div>' +
+          '<div style="color:#5B6070;font-size:14px;margin:8px 0 16px;line-height:1.4">' +
+          'Kayıtların telefonunda duruyor, kaybolmadı. Yeniden yükleyince kaldığın yerden devam edersin.</div>' +
+          '<button id="takildiYenile" style="width:100%;min-height:48px;border:0;border-radius:12px;' +
+          'background:#3B5BDB;color:#fff;font-size:16px;font-weight:600">Yeniden yükle</button></div>';
+        document.body.appendChild(d);
+        document.getElementById('takildiYenile').onclick = function () { location.reload(); };
+      };
     })();
   </script>
   <style>

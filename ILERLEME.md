@@ -313,3 +313,9 @@ Her oturumun başında bu dosyadan devam edilir.
 - Yeni slogan: "Yorulmak serbest, durmak yasak. Gayemiz Kızılelma!" (kullanıcının seçimi). Tek yerde: `lib/core/slogan.dart`.
 - Görünen yerler: açılış ve giriş ekranı (logonun altında), web yükleme ekranı, Ana sayfada YKS sayacının altında şerit, odak seansında düğmelerin altında, Ayarlar'ın en altı, README.
 - Odak ekranındaki web uyarısı güncellendi: bildirim (Web Push) açıksa uyarı çıkmıyor; kapalıysa nasıl açılacağı yazıyor ve "Ayarlar'a git" düğmesi var. "Bitiş bildirimi gelmez" yazısı kaldırıldı.
+
+### Takvimde beyaz ekran / donma (25 Aralık 2026)
+- Sebep bulundu ve yerelde yeniden oluşturuldu: görevi sürükleyip ekranın kenarında bekletince takvim yan güne kayarken gün sınırı hesabı (`clamp`) alt sınırı üst sınırdan büyük veriyor, hata atıyordu; ardından her karede yeni hata geliyor ve ekran takılıyordu. Sınırlar küsurata göre yuvarlanacak şekilde düzeltildi (`saat_izgarasi.dart`). Gün, 3 gün ve hafta görünümünde sağ/sol kenara sürükleme denendi, hata yok.
+- Güvenlik ağı: `lib/core/hata_yakalayici.dart`. Beklenmeyen hatalar yakalanıyor; 3 saniyede 15'ten fazla hata gelirse (uygulama takıldı) web'de ekranın üstüne "Yeniden yükle" kutusu çıkıyor (`index.html` içindeki `kizilelmaTakildi`). Eski hatayla denendi, kutu çıktı.
+- iPhone'da denenmedi; beyaz ekranın başka bir sebebi varsa yeni kutu en azından kapatıp açmadan kurtarır.
+- Not: `flutter_local_notifications_web` paketinin kendi service worker dosyası 404 veriyor; uygulamayı etkilemiyor, kontrol edilecek.

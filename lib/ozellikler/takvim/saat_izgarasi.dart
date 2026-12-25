@@ -571,7 +571,9 @@ class SaatIzgarasiDurumu extends ConsumerState<SaatIzgarasi>
         final hamGun =
             (_konum(taban) + _isaretci.dx / _surukleW + sayfa - _surukleSayfa)
                 .clamp(enAz, enCok);
-        final gun = hamGun.round().clamp(enAz.ceil(), enCok.floor());
+        // Sayfa kayarken (kenarda bekleyince) sayfa numarası küsuratlıdır:
+        // sınırlar aşağı/yukarı yuvarlanır ki alt sınır üst sınırı geçmesin.
+        final gun = hamGun.round().clamp(enAz.floor(), enCok.ceil());
         final dun = goreli < 0 ? 1 : 0;
         yeni = ilk.kopya(
           gun: gunEkle(_capa, gun - dun),

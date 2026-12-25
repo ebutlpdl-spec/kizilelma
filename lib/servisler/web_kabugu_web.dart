@@ -15,3 +15,10 @@ void uygulamaHazir() {
   if (!globalContext.has('kizilelmaHazir')) return;
   globalContext.callMethod('kizilelmaHazir'.toJS);
 }
+
+/// Uygulama takıldı (hata her karede tekrarlıyor): index.html'deki
+/// window.kizilelmaTakildi() ekranın üstüne "Yeniden yükle" düğmesi koyar.
+void takildiGoster() {
+  if (!globalContext.has('kizilelmaTakildi')) return;
+  globalContext.callMethod('kizilelmaTakildi'.toJS);
+}

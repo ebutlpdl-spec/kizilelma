@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/hata_yakalayici.dart';
 import 'core/ortam.dart';
 import 'core/zaman.dart';
 import 'servisler/bildirim_servisi.dart';
@@ -13,6 +14,7 @@ import 'veri/veritabani.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  hatalariYakala();
   final db = Veritabani.ac();
   await BildirimServisi.ornek.baslat();
 
