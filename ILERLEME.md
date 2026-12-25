@@ -313,3 +313,10 @@ Her oturumun başında bu dosyadan devam edilir.
 - Yeni slogan: "Yorulmak serbest, durmak yasak. Gayemiz Kızılelma!" (kullanıcının seçimi). Tek yerde: `lib/core/slogan.dart`.
 - Görünen yerler: açılış ve giriş ekranı (logonun altında), web yükleme ekranı, Ana sayfada YKS sayacının altında şerit, odak seansında düğmelerin altında, Ayarlar'ın en altı, README.
 - Odak ekranındaki web uyarısı güncellendi: bildirim (Web Push) açıksa uyarı çıkmıyor; kapalıysa nasıl açılacağı yazıyor ve "Ayarlar'a git" düğmesi var. "Bitiş bildirimi gelmez" yazısı kaldırıldı.
+
+### En az hedef artınca eski günler seriden siliniyordu (25 Aralık 2026)
+- Sebep: hedef yazılmamış geçmiş günler hep şu anki "En az günlük hedef" ile sayılıyordu.
+- Çözüm: değer değişince eskisi `en_az_hedef_gecmisi` ayarında saklanır (gün → o güne kadar geçerli değer; ayarlarla birlikte senkronlanır). Yeni değer bugünden itibaren geçerli. Seri, ısı haritası ve grafikler aynı kuralı kullanır (`gununEnAzi`).
+- Bu sürümden önce değiştirilen eski değer hiçbir yerde kayıtlı değil. Bunun için Ayarlar'a "Geçmiş günlerin en az hedefi" eklendi; bugünden önceki bütün günlere uygulanır.
+- Sunucu değişmedi: oda seriyi uygulamadan alır, hedef sadece bugün için hesaplanır.
+- Kullanıcı artık APK kullanılmadığını söyledi; herkes web sürümünü kullanıyor.

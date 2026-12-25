@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/services.dart' show HapticFeedback;
@@ -9,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/bicim.dart';
 import '../../core/kurallar/gunluk_hedef.dart';
 import '../../core/tema.dart';
+import '../../core/zaman.dart';
 import '../../veri/hesap.dart';
 import '../../veri/saglayicilar.dart';
 import '../../veri/sorgular.dart';
@@ -27,6 +29,32 @@ Future<void> hedefYaz(Veritabani db, String gun, int dk) => db
         silindi: const Value(false),
         kirli: const Value(true),
       ),
+    );
+
+/// Ayarlar'daki en az hedefi değiştirir. Yeni değer bugünden itibaren geçerli;
+/// geçmiş günler eski değerle sayılır, seri geriye dönük bozulmaz.
+Future<void> enAzHedefYaz(Veritabani db, String bugun, int dk) async {
+  await db.transaction(() async {
+    final a = AyarDegerleri({
+      for (final s in await db.select(db.ayarlar).get()) s.anahtar: s.deger,
+    });
+    if (a.gunlukMinimumDk == dk) return;
+    final eski = a.enAzHedefGecmisi;
+    final yeni = enAzGecmisineEkle(eski, bugun, a.gunlukMinimumDk);
+    if (!identical(eski, yeni)) {
+      await db.ayarYaz(AyarAnahtari.enAzHedefGecmisi, jsonEncode(yeni));
+    }
+    await db.ayarYaz(AyarAnahtari.gunlukMinimumDk, '$dk');
+  });
+  await enAzHedefDegisti(db, bugun, dk);
+}
+
+/// Bugünden önceki bütün günlerin en az hedefini düzeltir. Eski değer
+/// saklanmadan önce yapılmış değişiklikler için gerekir.
+Future<void> gecmisEnAzHedefYaz(Veritabani db, String bugun, int dk) =>
+    db.ayarYaz(
+      AyarAnahtari.enAzHedefGecmisi,
+      jsonEncode({gunEkle(bugun, -1): dk}),
     );
 
 /// En az hedef değişince bugünün hedefi ondan küçük kalmasın.

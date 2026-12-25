@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/bicim.dart';
+import '../../core/kurallar/gunluk_hedef.dart';
 import '../../core/kurallar/istatistik.dart';
 import '../../core/kurallar/rapor.dart';
 import '../../core/tema.dart';
@@ -30,6 +31,11 @@ class _GrafikBolumuState extends ConsumerState<GrafikBolumu> {
   Widget build(BuildContext context) {
     final bugun = ref.watch(bugunProvider);
     final enAz = ref.watch(ayarProvider.select((a) => a.gunlukMinimumDk));
+    final enAzGecmisi = enAzGecmisiCoz(
+      ref.watch(
+        ayarProvider.select((a) => a.metin(AyarAnahtari.enAzHedefGecmisi)),
+      ),
+    );
     final sureler = ref.watch(gunlukSurelerProvider).value ?? const {};
     final hedefler = ref.watch(gunlukHedeflerProvider).value ?? const {};
     final dakikalar = sureler.map((g, s) => MapEntry(g, s.toplamDk));
@@ -44,6 +50,7 @@ class _GrafikBolumuState extends ConsumerState<GrafikBolumu> {
       sureler: dakikalar,
       hedefler: hedefler,
       enAzDk: enAz,
+      enAzGecmisi: enAzGecmisi,
       baslangic: baslangic ?? bugun,
     );
     final ozet = AralikOzeti.hesapla(calisma);
@@ -53,6 +60,7 @@ class _GrafikBolumuState extends ConsumerState<GrafikBolumu> {
         sureler: dakikalar,
         hedefler: hedefler,
         enAzDk: enAz,
+        enAzGecmisi: enAzGecmisi,
         baslangic: baslangic ?? bugun,
       ),
     );

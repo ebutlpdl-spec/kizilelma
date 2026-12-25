@@ -26,6 +26,7 @@ List<GunlukCalisma> gunlukCalisma({
   required Map<String, int> sureler,
   required Map<String, int> hedefler,
   required int enAzDk,
+  Map<String, int> enAzGecmisi = const {},
   String? baslangic,
 }) => [
   for (final g in gunler)
@@ -33,7 +34,7 @@ List<GunlukCalisma> gunlukCalisma({
       g,
       sureler[g] ?? 0,
       baslangic == null || g.compareTo(baslangic) >= 0
-          ? gununHedefi(g, hedefler, enAzDk)
+          ? gununHedefi(g, hedefler, enAzDk, enAzGecmisi)
           : 0,
     ),
 ];
