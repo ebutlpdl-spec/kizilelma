@@ -2,7 +2,7 @@
 
 YKS'ye hazırlanan öğrenciler için ücretsiz çalışma takip uygulaması. *Yorulmak serbest, durmak yasak. Gayemiz Kızılelma!*
 
-- **Android:** APK, GitHub Releases'ten (`releases/latest/download/Kizilelma.apk`).
+- **Android:** web sürümü, tarayıcıdan ana ekrana eklenir. (APK derlemesi kapalı; Releases'teki son APK güncellenmez.)
 - **iPhone:** web sürümü, GitHub Pages'ten; Safari'de Paylaş > Ana Ekrana Ekle.
 
 **Kurulum:** [docs/Kizilelma_Kurulum_Rehberi.pdf](docs/Kizilelma_Kurulum_Rehberi.pdf). Rehber sadece telefonla yapılan adımları anlatır.
@@ -29,8 +29,8 @@ YKS'ye hazırlanan öğrenciler için ücretsiz çalışma takip uygulaması. *Y
 | Odak takibi, bildirim, platform kanalları | `lib/servisler/` |
 | Supabase şeması (RLS, oda fonksiyonları) | `supabase/schema.sql` |
 | Şema testleri (PostgreSQL + taklit auth) | `supabase/test/` |
-| Otomatik test, web ve APK derlemesi | `.github/workflows/derle.yml` |
-| APK imza anahtarı (paroladan üretilir) | `araclar/imza_anahtari.py` |
+| Otomatik test ve web derlemesi | `.github/workflows/derle.yml` |
+| APK imza anahtarı (paroladan üretilir; APK derlemesi şu an kapalı) | `araclar/imza_anahtari.py` |
 | Kurulum rehberinin kaynağı | `araclar/rehber/` |
 
 **Gizli değerler depoda tutulmaz.** Aşağıdaki üç değer GitHub Secrets'ta durur:

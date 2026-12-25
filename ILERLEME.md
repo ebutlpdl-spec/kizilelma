@@ -317,6 +317,12 @@ Her oturumun başında bu dosyadan devam edilir.
 ### En az hedef artınca eski günler seriden siliniyordu (25 Aralık 2026)
 - Sebep: hedef yazılmamış geçmiş günler hep şu anki "En az günlük hedef" ile sayılıyordu.
 - Çözüm: değer değişince eskisi `en_az_hedef_gecmisi` ayarında saklanır (gün → o güne kadar geçerli değer; ayarlarla birlikte senkronlanır). Yeni değer bugünden itibaren geçerli. Seri, ısı haritası ve grafikler aynı kuralı kullanır (`gununEnAzi`).
-- Bu sürümden önce değiştirilen eski değer hiçbir yerde kayıtlı değil. Bunun için Ayarlar'a "Geçmiş günlerin en az hedefi" eklendi; bugünden önceki bütün günlere uygulanır.
+- Ayarlar'daki "Geçmiş günlerin en az hedefi" satırı aynı gün kullanıcının isteğiyle kaldırıldı: geçmiş günler kapalıdır, elle değiştirilmez. O satırla girilmiş değer saklı kalır. 75 → 90 → 120 gibi art arda değişikliklerde her dönem kendi değeriyle sayılır (testi var).
 - Sunucu değişmedi: oda seriyi uygulamadan alır, hedef sadece bugün için hesaplanır.
 - Kullanıcı artık APK kullanılmadığını söyledi; herkes web sürümünü kullanıyor.
+
+### iPhone'da kaydırarak geri dönünce geçiş iki kez oynuyordu, APK kapatıldı (25 Aralık 2026)
+- Sebep: ana ekran uygulamasında iOS kenardan kaydırmayı tarayıcı geçmişiyle kendisi canlandırıyor, ardından Flutter aynı sayfayı bir kez daha kaydırıyordu.
+- Çözüm: `navigator.standalone` iken go_router `routerNeglect` ile geçmişe sayfa eklemez; kaydırmayı Flutter'ın kendi geri hareketi alır. Soru kaydı ekranı iPhone'da kaydırılabilsin diye normal sayfa olarak açılır. Safari sekmesinde ve Android'de geçmiş eskisi gibi çalışır (Android geri tuşu ona bağlı).
+- Taklit iPhone ekranında dokunmatik kaydırmayla denendi; gerçek iPhone'da denenmedi.
+- `derle.yml` içindeki `android` işi kullanıcının isteğiyle kaldırıldı. Kurulum rehberi PDF'inde APK bölümleri hâlâ duruyor.

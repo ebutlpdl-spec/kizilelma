@@ -129,14 +129,32 @@ void main() {
       expect(c.read(serilerProvider).calisma, 3);
       expect(c.read(bugunHedefProvider), 240);
       expect(c.read(serilerProvider).kalanHak, 3);
-      // Geçmişin değeri elle düzeltilebilir.
-      await gecmisEnAzHedefYaz(db, bugun, 300);
-      await bekle();
-      expect(c.read(serilerProvider).calisma, 0);
-      await gecmisEnAzHedefYaz(db, bugun, 60);
-      await bekle();
-      expect(c.read(serilerProvider).calisma, 3);
     });
+
+    test(
+      '75 → 90 → 120: her değişiklikte önceki günler kapalı kalır',
+      () async {
+        await db.ayarYaz(AyarAnahtari.gunlukMinimumDk, '75');
+        await enAzHedefYaz(db, '2026-12-01', 90);
+        await enAzHedefYaz(db, '2026-12-31', 120);
+        final a = AyarDegerleri({
+          for (final x in await db.select(db.ayarlar).get()) x.anahtar: x.deger,
+        });
+        final tamam = hedefTamamGunler(
+          {
+            '2026-11-30': 75, // en az 75 iken
+            '2026-12-01': 75, // artık 90 gerekiyor
+            '2026-12-15': 90,
+            '2026-12-30': 90,
+            '2026-12-31': 90, // artık 120 gerekiyor
+          },
+          const {},
+          a.gunlukMinimumDk,
+          a.enAzHedefGecmisi,
+        );
+        expect(tamam, {'2026-11-30', '2026-12-15', '2026-12-30'});
+      },
+    );
 
     test('bugünün hedefi: yazılmamışsa ayardaki en az hedef', () async {
       await db.ayarYaz(AyarAnahtari.gunlukMinimumDk, '240');

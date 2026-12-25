@@ -10,7 +10,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/bicim.dart';
 import '../../core/kurallar/gunluk_hedef.dart';
 import '../../core/tema.dart';
-import '../../core/zaman.dart';
 import '../../veri/hesap.dart';
 import '../../veri/saglayicilar.dart';
 import '../../veri/sorgular.dart';
@@ -48,14 +47,6 @@ Future<void> enAzHedefYaz(Veritabani db, String bugun, int dk) async {
   });
   await enAzHedefDegisti(db, bugun, dk);
 }
-
-/// Bugünden önceki bütün günlerin en az hedefini düzeltir. Eski değer
-/// saklanmadan önce yapılmış değişiklikler için gerekir.
-Future<void> gecmisEnAzHedefYaz(Veritabani db, String bugun, int dk) =>
-    db.ayarYaz(
-      AyarAnahtari.enAzHedefGecmisi,
-      jsonEncode({gunEkle(bugun, -1): dk}),
-    );
 
 /// En az hedef değişince bugünün hedefi ondan küçük kalmasın.
 Future<void> enAzHedefDegisti(Veritabani db, String bugun, int enAzDk) async {

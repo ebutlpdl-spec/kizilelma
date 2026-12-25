@@ -17,9 +17,7 @@ import '../ana_sayfa/gunluk_hedef.dart';
 import '../ortak/bilesenler.dart';
 import 'push_karti.dart';
 import 'widget_kodu_karti.dart';
-import '../../core/kurallar/gunluk_hedef.dart';
 import '../../core/slogan.dart';
-import '../../core/zaman.dart';
 
 /// Ayarlar.
 class AyarlarEkrani extends ConsumerWidget {
@@ -29,19 +27,6 @@ class AyarlarEkrani extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final a = ref.watch(ayarProvider);
     final seri = ref.watch(serilerProvider);
-    final bugun = ref.watch(bugunProvider);
-    final gecmisEnAz = gununEnAzi(
-      gunEkle(bugun, -1),
-      a.enAzHedefGecmisi,
-      a.gunlukMinimumDk,
-    );
-    final gecmisVar =
-        ref
-            .watch(gunlukSurelerProvider)
-            .value
-            ?.keys
-            .any((g) => g.compareTo(bugun) < 0) ??
-        false;
     final db = ref.read(veritabaniProvider);
     final ikincil = context.yazi.bodySmall?.copyWith(
       color: context.renk.onSurfaceVariant,
@@ -73,30 +58,10 @@ class AyarlarEkrani extends ConsumerWidget {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '${sureYaz(a.gunlukMinimumDk)} · Her gün ilk açılışta bugünkü hedefin sorulur; hedef bundan az olamaz. O günkü çalışma süren (odak + elle eklenen) hedefe ulaşınca çalışma serisi artar. Değiştirirsen bugünden itibaren geçerli olur.',
+                    '${sureYaz(a.gunlukMinimumDk)} · Her gün ilk açılışta bugünkü hedefin sorulur; hedef bundan az olamaz. O günkü çalışma süren (odak + elle eklenen) hedefe ulaşınca çalışma serisi artar. Değiştirirsen bugünden itibaren geçerli olur; geçmiş günler değişmez.',
                     style: ikincil,
                   ),
                 ),
-                if (gecmisVar) ...[
-                  const SizedBox(height: 8),
-                  SayiGirici(
-                    etiket: 'Geçmiş günlerin en az hedefi',
-                    birim: 'dk',
-                    deger: gecmisEnAz,
-                    adim: 15,
-                    enAz: 15,
-                    enCok: 720,
-                    degisti: (v) =>
-                        gecmisEnAzHedefYaz(db, ref.read(bugunProvider), v),
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      '${sureYaz(gecmisEnAz)} · Bugünden önceki günler seride buna göre sayılır. Kendi hedefini yazdığın günlerde o hedef geçerli.',
-                      style: ikincil,
-                    ),
-                  ),
-                ],
                 const SizedBox(height: 8),
                 SayiGirici(
                   etiket: 'Odak süresi',

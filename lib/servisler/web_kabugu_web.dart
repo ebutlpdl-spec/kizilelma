@@ -15,3 +15,8 @@ void uygulamaHazir() {
   if (!globalContext.has('kizilelmaHazir')) return;
   globalContext.callMethod('kizilelmaHazir'.toJS);
 }
+
+/// Sayfa iPhone'da ana ekrana eklenmiş uygulama olarak mı açık
+/// (navigator.standalone sadece iOS'ta vardır).
+final bool iosAnaEkranUygulamasi =
+    (globalContext['navigator'] as JSObject?)?['standalone'].dartify() == true;
