@@ -334,3 +334,11 @@ Her oturumun başında bu dosyadan devam edilir.
   da kapanıyordu. Artık kaydetme sonrası kapatma `kapat(context)`, kaydet
   düğmeleri `TekSefer` ile (`lib/ozellikler/ortak/bilesenler.dart`); async işten
   sonra düz `Navigator.pop` kullanılmaz. Test: `test/takvim_kaydet_test.dart`.
+
+- 26 Aralık 2026: Uzun süre açılmamış cihaz (tablet) diğer cihazdaki "yapıldı"
+  ve "silindi" işaretlerini eziyordu; sebep, otomatik aktarmanın senkrondan
+  önce çalışıp düzenlenme zamanını "şimdi" yapmasıydı. Kural: uygulamanın kendi
+  yazdığı görev değişikliği (aktarma, konu tekrarı) `simdi()` KULLANMAZ, dayandığı
+  kaydın birkaç saniye sonrasını alır. Hesap bağlıyken aktarma senkrondan sonra
+  yapılır. Eski sürümün bozduğu kayıtlar (veride `aktarmaKurali` yok) sağlam
+  cihazdan onarılır. Test: `test/eski_cihaz_test.dart`.

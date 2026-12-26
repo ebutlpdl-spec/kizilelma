@@ -49,6 +49,10 @@ class Senkron {
     'konu_tekrarlari': KonuTekrari.fromJson,
   };
 
+  /// Görevlerle gönderilen işaret: "bu sürüm, otomatik taşımada düzenlenme
+  /// zamanını yenilemiyor". İşareti olmayan kayıt eski sürümden gelmiştir.
+  static const _aktarmaIsareti = 'aktarmaKurali';
+
   Expression<bool> _kirli(TableInfo t) =>
       t.columnsByName['kirli']! as Expression<bool>;
   Expression<String> _id(TableInfo t) =>
@@ -111,6 +115,7 @@ class Senkron {
         for (final s in satirlar)
           () {
             final j = s.toJson()..remove('kirli');
+            if (ad == 'gorevler') j[_aktarmaIsareti] = 2;
             return {
               'tablo': ad,
               'id': j['id'],
@@ -396,6 +401,21 @@ class Senkron {
     return veri;
   }
 
+  /// Uygulamanın eski sürümü, bilgisi eski kalmış cihazda görevi bugüne taşıyıp
+  /// "en yeni" diye gönderiyordu; burada yapılmış ya da silinmiş görev yeniden
+  /// yapılmamış görünüyordu. Böyle bir kayıt mı?
+  static bool _eskiSurumTasimasi(
+    Gorev yerel,
+    Map<Object?, Object?> uzak,
+    Map<String, dynamic> satir,
+  ) =>
+      (yerel.yapildi || yerel.silindi) &&
+      !uzak.containsKey(_aktarmaIsareti) &&
+      satir['silindi'] != true &&
+      uzak['yapildi'] != true &&
+      uzak['ilkTarih'] != null &&
+      '${uzak['tarih']}'.compareTo(yerel.tarih) >= 0;
+
   /// Sunucudaki kayıt yereldekinden yeniyse uygular.
   Future<bool> _kayitUygula(Map<String, dynamic> r) async {
     final ad = r['tablo'] as String;
@@ -412,6 +432,18 @@ class Senkron {
         isUtc: true,
       );
       if (!uzakZaman.isAfter(yerelZaman)) return false;
+      if (yerel is Gorev && _eskiSurumTasimasi(yerel, r['veri'] as Map, r)) {
+        // Buradaki hâl korunur ve sunucuya geri yazılır.
+        await (db.update(
+          db.gorevler,
+        )..where((g) => g.id.equals(yerel.id))).write(
+          GorevlerCompanion(
+            guncellendi: Value(uzakZaman.add(const Duration(seconds: 1))),
+            kirli: const Value(true),
+          ),
+        );
+        return false;
+      }
     }
     final veri = Map<String, dynamic>.from(r['veri'] as Map)
       ..['id'] = r['id']

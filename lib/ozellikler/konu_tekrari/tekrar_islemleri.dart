@@ -259,11 +259,17 @@ extension KonuTekrarIslemleri on Veritabani {
     final tum = await select(konuTekrarlari).get();
     final (kalanlar, fazlalar) = _tekiller(tum);
     final an = simdi();
+    // Uygulamanın kendi yazdıkları, dayandıkları kaydın bir saniye sonrasını
+    // alır ("şimdi"yi değil): bilgisi eski kalmış bir cihaz diğerinde yapılan
+    // işaretleri ezmesin.
+    DateTime sonrasi(Iterable<DateTime> l) => l
+        .reduce((a, b) => a.isAfter(b) ? a : b)
+        .add(const Duration(seconds: 1));
     for (final f in fazlalar) {
       await (update(konuTekrarlari)..where((t) => t.id.equals(f.id))).write(
         KonuTekrarlariCompanion(
           silindi: const Value(true),
-          guncellendi: Value(an),
+          guncellendi: Value(sonrasi([f.guncellendi])),
           kirli: const Value(true),
         ),
       );
@@ -275,7 +281,7 @@ extension KonuTekrarIslemleri on Veritabani {
     final gruplu = _gorevleriGrupla(gorevListe);
     final varsayilan = await varsayilanTekrarPlani();
     final yazilacak = <GorevlerCompanion>[];
-    final silinecek = <Gorev>[];
+    final silinecek = <(Gorev, DateTime)>[];
     final guncellenecek = <(Gorev, GorevlerCompanion)>[];
     for (final t in tum) {
       if (sadece != null && t.id != sadece && !fazlalar.contains(t)) continue;
@@ -290,13 +296,25 @@ extension KonuTekrarIslemleri on Veritabani {
         bugun: bugun,
         aktif: aktif,
       );
+      final otomatik = sonrasi([
+        t.guncellendi,
+        for (final x in g.values) x.guncellendi,
+      ]);
       for (final a in durum.silinecek) {
-        silinecek.add(g[a]!);
+        silinecek.add((g[a]!, otomatik));
       }
       final o = durum.olusturulacak;
       if (o != null) {
         final (adim, gun, ilk) = o;
-        yazilacak.add(_gorevTaslagi(t, plan, adim, gun, ilk));
+        yazilacak.add(
+          _gorevTaslagi(
+            t,
+            plan,
+            adim,
+            gun,
+            ilk,
+          ).copyWith(guncellendi: Value(otomatik)),
+        );
       } else if (planDegisti && durum.siradaki != null) {
         final k = durum.siradaki!;
         final mevcut = g[k]!;
@@ -340,11 +358,11 @@ extension KonuTekrarIslemleri on Veritabani {
       return;
     }
     await transaction(() async {
-      for (final s in silinecek) {
+      for (final (s, zaman) in silinecek) {
         await (update(gorevler)..where((t) => t.id.equals(s.id))).write(
           GorevlerCompanion(
             silindi: const Value(true),
-            guncellendi: Value(an),
+            guncellendi: Value(zaman),
             kirli: const Value(true),
           ),
         );

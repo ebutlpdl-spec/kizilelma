@@ -126,6 +126,11 @@ extension GorevIslemleri on Veritabani {
   }
 
   /// Otomatik aktarma: geçmiş günlerde yapılmamış görevleri bugüne taşır.
+  ///
+  /// Taşıma kullanıcının bir düzenlemesi değildir, bu yüzden düzenlenme zamanı
+  /// "şimdi" yapılmaz; taşınan gün başına bir saniye ilerler. Yoksa bilgisi
+  /// eski kalmış bir cihaz (ör. dünden beri açılmamış tablet) taşıdığı görevle
+  /// diğer cihazdaki "yapıldı" ve "silindi" işaretlerini ezerdi.
   Future<int> gorevleriAktar(String bugun) async {
     final eski =
         await (select(gorevler)..where(
@@ -145,13 +150,17 @@ extension GorevIslemleri on Veritabani {
           ilkTarih: g.ilkTarih,
         ),
     ], bugun);
+    final eskiler = {for (final g in eski) g.id: g};
     await transaction(() async {
       for (final a in liste) {
+        final g = eskiler[a.id]!;
         await (update(gorevler)..where((t) => t.id.equals(a.id))).write(
           GorevlerCompanion(
             tarih: Value(a.yeniTarih),
             ilkTarih: Value(a.ilkTarih),
-            guncellendi: Value(simdi()),
+            guncellendi: Value(
+              g.guncellendi.add(Duration(seconds: gunFarki(g.tarih, bugun))),
+            ),
             kirli: const Value(true),
           ),
         );
