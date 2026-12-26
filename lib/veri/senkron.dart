@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 
 import 'saglayicilar.dart';
 import 'uzak_depo.dart';
@@ -58,21 +59,48 @@ class Senkron {
   Expression<String> _id(TableInfo t) =>
       t.columnsByName['id']! as Expression<String>;
 
+  /// Sunucuya gönderilecek bir değişiklik var mı?
+  Future<bool> gonderilecekVar() async {
+    for (final t in <TableInfo<Table, DataClass>>[
+      db.odakSeanslari,
+      ..._tablolar.values,
+      db.fotograflar,
+    ]) {
+      final l =
+          await (db.select(t)
+                ..where((_) => _kirli(t).equals(true))
+                ..limit(1))
+              .get();
+      if (l.isNotEmpty) return true;
+    }
+    final ayar = await (db.select(
+      db.ayarlar,
+    )..where((t) => t.kirli.equals(true))).get();
+    return ayar.any((a) => !a.anahtar.startsWith('_'));
+  }
+
+  /// Bu turda sunucuya giden kayıt sayısı (hata olsa da sayılır).
+  int _gonderilen = 0;
+
   /// Gönder ve al. Dönen değer: (gönderilen, alınan) kayıt sayısı.
-  Future<(int, int)> calistir() async {
+  /// Sunucuya bir şey yazıldıysa almayı beklemeden [gonderildi] çağrılır.
+  Future<(int, int)> calistir({void Function()? gonderildi}) async {
     // Gönderme hata verse de sunucudaki yenilikler yine alınır.
     Object? hata;
     StackTrace? iz;
-    var gonderilen = 0;
+    _gonderilen = 0;
     try {
-      gonderilen = await gonder();
+      await gonder();
     } catch (e, s) {
       hata = e;
       iz = s;
     }
+    // Bir kısmı hata verse de gidenler haber verilir. Hiçbir şey gitmediyse
+    // haber verilmez; yoksa hata alan cihazlar birbirini sürekli uyandırırdı.
+    if (_gonderilen > 0) gonderildi?.call();
     final alinan = await al();
     if (hata != null) Error.throwWithStackTrace(hata, iz!);
-    return (gonderilen, alinan);
+    return (_gonderilen, alinan);
   }
 
   // ------------------------------------------------------------- GÖNDER
@@ -80,12 +108,12 @@ class Senkron {
   /// Bir tablo hata verirse diğerleri yine gönderilir; ilk hata en sonda
   /// bildirilir.
   Future<int> gonder() async {
-    var sayi = 0;
+    _gonderilen = 0;
     Object? ilkHata;
     StackTrace? ilkIz;
     Future<void> dene(Future<int> Function() is_) async {
       try {
-        sayi += await is_();
+        await is_();
       } catch (e, iz) {
         ilkHata ??= e;
         ilkIz ??= iz;
@@ -99,7 +127,7 @@ class Senkron {
     await dene(_fotograflariGonder);
     await dene(_ayarlariGonder);
     if (ilkHata != null) Error.throwWithStackTrace(ilkHata!, ilkIz!);
-    return sayi;
+    return _gonderilen;
   }
 
   Future<int> _tabloGonder(String ad, TableInfo<Table, DataClass> t) async {
@@ -128,6 +156,7 @@ class Senkron {
             };
           }(),
       ]);
+      _gonderilen += satirlar.length;
       await _temizle(t, satirlar.map((s) => s.toJson()));
       sayi += satirlar.length;
       if (satirlar.length < _parca) return sayi;
@@ -142,6 +171,14 @@ class Senkron {
   ) async {
     await db.transaction(() async {
       for (final j in satirlar) {
+        // Zaman saniye hassasiyetinde: gönderilirken aynı saniyede bir daha
+        // değişen kayıt "gönderildi" sayılmaz. (Fotoğrafın içeriği değişmez.)
+        if (t != db.fotograflar) {
+          final simdiki = await (db.select(
+            t as TableInfo<Table, DataClass>,
+          )..where((_) => _id(t).equals(j['id'] as String))).getSingleOrNull();
+          if (!mapEquals(simdiki?.toJson(), j)) continue;
+        }
         final g = DateTime.fromMillisecondsSinceEpoch(
           j['guncellendi'] as int,
           isUtc: true,
@@ -168,6 +205,7 @@ class Senkron {
               .get();
       if (l.isEmpty) return sayi;
       await depo.seanslariYaz([for (final s in l) seansSunucuya(s)]);
+      _gonderilen += l.length;
       await _temizle(db.odakSeanslari, l.map((s) => s.toJson()));
       sayi += l.length;
       if (l.length < _parca) return sayi;
@@ -197,6 +235,7 @@ class Senkron {
       } else {
         await depo.fotoYukle(f.id, f.veri!);
       }
+      _gonderilen++;
       await _temizle(db.fotograflar, [
         {'id': f.id, 'guncellendi': f.guncellendi.millisecondsSinceEpoch},
       ]);
@@ -206,10 +245,14 @@ class Senkron {
 
   /// Sunucunun bildiği ayarlar ayrı sütunlarda, diğerleri "veri" içinde.
   Future<int> _ayarlariGonder() async {
-    final tum = (await db.select(db.ayarlar).get())
+    Future<List<Ayar>> oku() async => (await db.select(db.ayarlar).get())
         .where((a) => !a.anahtar.startsWith('_'))
         .toList();
-    if (!tum.any((a) => a.kirli)) return 0;
+    if (!(await oku()).any((a) => a.kirli)) return 0;
+    // Ayarlar tek parça gönderilir. Önce diğer cihazda değişenler alınır ki
+    // burada değişmemiş eski ayarlar onları ezmesin.
+    await _uzakAyarlariBirlestir();
+    final tum = await oku();
     final veri = {for (final a in tum) a.anahtar: a.deger};
     final a = AyarDegerleri(veri);
     final enSon = tum
@@ -223,11 +266,13 @@ class Senkron {
       'veri': veri,
       'guncellendi': enSon.toUtc().toIso8601String(),
     });
+    _gonderilen++;
     await db.transaction(() async {
       for (final x in tum.where((x) => x.kirli)) {
         await (db.update(db.ayarlar)..where(
               (t) =>
                   t.anahtar.equals(x.anahtar) &
+                  t.deger.equals(x.deger) &
                   t.guncellendi.equals(x.guncellendi),
             ))
             .write(const AyarlarCompanion(kirli: Value(false)));
@@ -431,8 +476,23 @@ class Senkron {
         yerel.toJson()['guncellendi'] as int,
         isUtc: true,
       );
-      if (!uzakZaman.isAfter(yerelZaman)) return false;
-      if (yerel is Gorev && _eskiSurumTasimasi(yerel, r['veri'] as Map, r)) {
+      if (uzakZaman.isBefore(yerelZaman)) return false;
+      if (uzakZaman == yerelZaman) {
+        // Aynı saniye: gönderilmemiş yerel değişiklik ya da aynı içerik kalır;
+        // değilse sunucudaki son hâldir.
+        final y = yerel.toJson();
+        if (y['kirli'] == true) return false;
+        final u = {
+          ...Map<String, dynamic>.from(r['veri'] as Map),
+          'silindi': r['silindi'] ?? false,
+        };
+        if (y.keys.every(
+          (k) => k == 'guncellendi' || !u.containsKey(k) || u[k] == y[k],
+        )) {
+          return false;
+        }
+      } else if (yerel is Gorev &&
+          _eskiSurumTasimasi(yerel, r['veri'] as Map, r)) {
         // Buradaki hâl korunur ve sunucuya geri yazılır.
         await (db.update(
           db.gorevler,
@@ -472,7 +532,19 @@ class Senkron {
           final yerel = await (db.select(
             db.odakSeanslari,
           )..where((t) => t.id.equals(r['id'] as String))).getSingleOrNull();
-          if (yerel != null && !uzakZaman.isAfter(yerel.guncellendi)) continue;
+          if (yerel != null) {
+            final ayniAn = uzakZaman.isAtSameMomentAs(yerel.guncellendi);
+            if (!ayniAn && uzakZaman.isBefore(yerel.guncellendi)) continue;
+            // Aynı saniye: içerik farklıysa sunucudaki son hâldir.
+            if (ayniAn &&
+                (yerel.kirli ||
+                    (yerel.silindi == (r['silindi'] ?? false) &&
+                        yerel.ders == r['ders'] &&
+                        yerel.gun == r['gun'] &&
+                        yerel.olculenSn == (r['olculen_sn'] as num).toInt()))) {
+              continue;
+            }
+          }
           await db
               .into(db.odakSeanslari)
               .insertOnConflictUpdate(
@@ -503,6 +575,35 @@ class Senkron {
       await db.ayarYaz(anahtar, imlec.toUtc().toIso8601String());
     }
     return sayi;
+  }
+
+  /// Sunucudaki ayarlardan bu cihazdakinden yeni olanları yazar.
+  Future<void> _uzakAyarlariBirlestir() async {
+    final r = await depo.ayarlariCek();
+    final zaman = DateTime.tryParse(r?['guncellendi'] as String? ?? '');
+    final veri = r?['veri'];
+    if (zaman == null || veri is! Map) return;
+    await db.transaction(() async {
+      final yerel = {
+        for (final a in await db.select(db.ayarlar).get()) a.anahtar: a,
+      };
+      for (final e in veri.entries) {
+        final k = e.key as String;
+        if (k.startsWith('_')) continue;
+        final y = yerel[k];
+        if (y != null && !zaman.isAfter(y.guncellendi)) continue;
+        await db
+            .into(db.ayarlar)
+            .insertOnConflictUpdate(
+              AyarlarCompanion.insert(
+                anahtar: k,
+                deger: '${e.value}',
+                guncellendi: zaman,
+                kirli: const Value(false),
+              ),
+            );
+      }
+    });
   }
 
   /// Sunucudaki ayarlar daha yeniyse ve bu cihazda gönderilmemiş ayar yoksa uygula.

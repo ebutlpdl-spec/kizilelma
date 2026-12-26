@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart'
@@ -10,6 +11,21 @@ import 'package:kizilelma/veri/saglayicilar.dart';
 import 'package:kizilelma/veri/senkron.dart';
 import 'package:kizilelma/veri/uzak_depo.dart';
 import 'package:kizilelma/veri/veritabani.dart';
+
+class SahteCanli implements CanliBaglanti {
+  SahteCanli(this._hepsi, this.degisti);
+  final List<SahteCanli> _hepsi;
+  final void Function() degisti;
+  @override
+  void haberVer() {
+    for (final x in [..._hepsi]) {
+      if (x != this) x.degisti();
+    }
+  }
+
+  @override
+  void kapat() => _hepsi.remove(this);
+}
 
 /// Bellekte çalışan sahte sunucu (Supabase'in yerine).
 class SahteDepo implements UzakDepo {
@@ -78,6 +94,18 @@ class SahteDepo implements UzakDepo {
   Future<Map<String, dynamic>?> ayarlariCek() async => ayarlar;
   @override
   Future<void> durumYaz(Map<String, dynamic> s) async {}
+
+  final canlilar = <SahteCanli>[];
+  @override
+  CanliBaglanti canliBaglan({
+    required void Function() degisti,
+    required void Function(bool) bagli,
+  }) {
+    final c = SahteCanli(canlilar, degisti);
+    canlilar.add(c);
+    scheduleMicrotask(() => bagli(true));
+    return c;
+  }
 
   @override
   Future<String> widgetKoduYenile() async => 'sahte-kod';

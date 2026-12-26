@@ -348,3 +348,13 @@ Her oturumun başında bu dosyadan devam edilir.
   günlerine göre listelenir; yapılanlar eski gününe konur, istenmeyenler silinir,
   "Geri al" vardır. Hangi görevin yapıldığı/silindiği bilgisi ezildiği için
   seçimi kullanıcı yapar.
+
+- 26 Aralık 2026: Cihazlar arası anlık eşitleme. Değişiklik 1 saniye içinde
+  gönderilir; aynı hesabın açık cihazlarına Supabase Realtime yayınıyla
+  (`hesap-<kullanıcı>` kanalı) sadece "değişiklik var" haberi gider, onlar
+  normal senkronla alır. Yayında kişisel veri yoktur. Bağlantı uygulama
+  öndeyken açıktır; kurulamazsa 20 saniyede bir bakılır. Hiçbir şey gitmediyse
+  haber verilmez (hatada cihazlar birbirini uyandırmasın). Ayarlar gönderilmeden
+  önce diğer cihazdaki yeni ayarlarla birleştirilir. Aynı saniyede yapılan iki
+  değişiklik artık kaybolmaz. Şema değişmedi. Gerçek Supabase'de denenmedi.
+  Test: `test/canli_senkron_test.dart`.
