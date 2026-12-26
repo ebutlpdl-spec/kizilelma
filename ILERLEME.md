@@ -72,7 +72,7 @@ Her oturumun başında bu dosyadan devam edilir.
 
 ## Kontrol edilecek
 - 2028 YKS tarihi (`lib/core/yks_sayaci.dart`): şu an tahmini (17-18 Haziran 2028). ÖSYM açıklayınca düzeltilecek.
-- Maarif konu listeleri (`lib/core/dersler.dart`, `_maarifTyt` ve `_maarifAyt`): MEB'in Maarif öğretim programlarından ve yayınevi/öğretmen sitelerinin özetlerinden derlendi; meb.gov.tr bulut bilgisayarından açılamadı. ÖSYM 2028 YKS kapsamını açıklayınca güncellenecek. Türkçe, edebiyat, sosyal dersler için ayrı Maarif listesi yok, klasik liste kullanılıyor.
+- Maarif konu listeleri (`lib/core/maarif_konulari.dart`): MEB programlarının "içerik çerçevesi" bölümlerinden (tymm.meb.gov.tr) alındı. 9-10. sınıf TYT'ye, 11-12. sınıf AYT'ye yazıldı; bu ayrım bizim kararımız. **Kontrol edilecek:** ÖSYM 2028 YKS kapsamını açıklayınca. Türkçe ve Edebiyat programı temalarla ilerliyor, oradaki konu gruplaması bize ait.
 - Konu listeleri (`lib/core/dersler.dart`) güncel YKS müfredatına göre benim hazırladığım listeler; ÖSYM'nin resmî konu listesi yok. Özellikle AYT Tarih, Coğrafya, Felsefe Grubu ve Din Kültürü listeleri kontrol edilmeli.
 - AYT deneme bölümleri ve soru sayıları (Edebiyat-Sosyal 1: 24+10+6, Sosyal 2: 11+11+12+6, Matematik 40, Fen 14+13+13) 2025 YKS kılavuzuna göre; ÖSYM değiştirirse `lib/core/dersler.dart` güncellenmeli.
 
@@ -323,3 +323,48 @@ Her oturumun başında bu dosyadan devam edilir.
 ## Tanıtım PDF'i (25 Aralık 2026)
 - `docs/Kizilelma_Tum_Ozellikler.pdf`: 20 sayfa, bütün özellikler. Ekranlar uygulamanın gerçek görüntüleri, içindeki veriler örnek; son sayfa (widget ve bildirim) çizim.
 - Yenilemek için `araclar/tanitim/`: `main_tanitim.dart` uygulamayı örnek verilerle açar (yayınlanan uygulamaya girmez), `cek.js` ekranları çeker, `pdf.py` PDF'i üretir.
+
+### En az hedef artınca eski günler seriden siliniyordu (25 Aralık 2026)
+- Sebep: hedef yazılmamış geçmiş günler hep şu anki "En az günlük hedef" ile sayılıyordu.
+- Çözüm: değer değişince eskisi `en_az_hedef_gecmisi` ayarında saklanır (gün → o güne kadar geçerli değer; ayarlarla birlikte senkronlanır). Yeni değer bugünden itibaren geçerli. Seri, ısı haritası ve grafikler aynı kuralı kullanır (`gununEnAzi`).
+- Ayarlar'daki "Geçmiş günlerin en az hedefi" satırı aynı gün kullanıcının isteğiyle kaldırıldı: geçmiş günler kapalıdır, elle değiştirilmez. O satırla girilmiş değer saklı kalır. 75 → 90 → 120 gibi art arda değişikliklerde her dönem kendi değeriyle sayılır (testi var).
+- Sunucu değişmedi: oda seriyi uygulamadan alır, hedef sadece bugün için hesaplanır.
+- Kullanıcı artık APK kullanılmadığını söyledi; herkes web sürümünü kullanıyor.
+
+### iPhone'da kaydırarak geri dönünce geçiş iki kez oynuyordu, APK kapatıldı (25 Aralık 2026)
+- Sebep: ana ekran uygulamasında iOS kenardan kaydırmayı tarayıcı geçmişiyle kendisi canlandırıyor, ardından Flutter aynı sayfayı bir kez daha kaydırıyordu.
+- Çözüm: `navigator.standalone` iken go_router `routerNeglect` ile geçmişe sayfa eklemez; kaydırmayı Flutter'ın kendi geri hareketi alır. Soru kaydı ekranı iPhone'da kaydırılabilsin diye normal sayfa olarak açılır. Safari sekmesinde ve Android'de geçmiş eskisi gibi çalışır (Android geri tuşu ona bağlı).
+- Taklit iPhone ekranında dokunmatik kaydırmayla denendi; gerçek iPhone'da denenmedi.
+- `derle.yml` içindeki `android` işi kullanıcının isteğiyle kaldırıldı. Kurulum rehberi PDF'inde APK bölümleri hâlâ duruyor.
+
+- 25 Aralık 2026: Maarif ünitelerinin içine girilebiliyor. Konu seçicide (soru kaydı, defter, özel deneme) üniteye girip tek konu ya da "Tümü" seçilir; Konular ve Konu tekrarı ekranlarında ünite açılıp kapanır. Durumlar artık alt konuda tutulur; üniteye daha önce verilen durum, alt konu işaretlenene kadar geçerli (`konuDurumu`, `Unite.eskiAdlar`). Klasik liste değişmedi.
+
+- 26 Aralık 2026: Takvimde kaydettikten sonra beyaz ekran düzeltildi. Kaydetme
+  sürerken ikinci kez dokunulunca ya da pencere elle kapatılınca arkadaki sayfa
+  da kapanıyordu. Artık kaydetme sonrası kapatma `kapat(context)`, kaydet
+  düğmeleri `TekSefer` ile (`lib/ozellikler/ortak/bilesenler.dart`); async işten
+  sonra düz `Navigator.pop` kullanılmaz. Test: `test/takvim_kaydet_test.dart`.
+
+- 26 Aralık 2026: Uzun süre açılmamış cihaz (tablet) diğer cihazdaki "yapıldı"
+  ve "silindi" işaretlerini eziyordu; sebep, otomatik aktarmanın senkrondan
+  önce çalışıp düzenlenme zamanını "şimdi" yapmasıydı. Kural: uygulamanın kendi
+  yazdığı görev değişikliği (aktarma, konu tekrarı) `simdi()` KULLANMAZ, dayandığı
+  kaydın birkaç saniye sonrasını alır. Hesap bağlıyken aktarma senkrondan sonra
+  yapılır. Eski sürümün bozduğu kayıtlar (veride `aktarmaKurali` yok) sağlam
+  cihazdan onarılır. Test: `test/eski_cihaz_test.dart`.
+
+- 26 Aralık 2026: "Kayan görevler" ekranı (`/kayan-gorevler`, Ana sayfadaki
+  görev listesinden açılır): önceki günlerden bugüne taşınan görevler ilk
+  günlerine göre listelenir; yapılanlar eski gününe konur, istenmeyenler silinir,
+  "Geri al" vardır. Hangi görevin yapıldığı/silindiği bilgisi ezildiği için
+  seçimi kullanıcı yapar.
+
+- 26 Aralık 2026: Cihazlar arası anlık eşitleme. Değişiklik 1 saniye içinde
+  gönderilir; aynı hesabın açık cihazlarına Supabase Realtime yayınıyla
+  (`hesap-<kullanıcı>` kanalı) sadece "değişiklik var" haberi gider, onlar
+  normal senkronla alır. Yayında kişisel veri yoktur. Bağlantı uygulama
+  öndeyken açıktır; kurulamazsa 20 saniyede bir bakılır. Hiçbir şey gitmediyse
+  haber verilmez (hatada cihazlar birbirini uyandırmasın). Ayarlar gönderilmeden
+  önce diğer cihazdaki yeni ayarlarla birleştirilir. Aynı saniyede yapılan iki
+  değişiklik artık kaybolmaz. Şema değişmedi. Gerçek Supabase'de denenmedi.
+  Test: `test/canli_senkron_test.dart`.

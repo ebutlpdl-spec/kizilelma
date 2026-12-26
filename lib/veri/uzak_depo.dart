@@ -2,6 +2,14 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Aynı hesabın açık cihazları arasındaki canlı bağlantı. Sadece "değişiklik
+/// var" haberi gider; kayıtların kendisi her zamanki senkronla alınır.
+abstract class CanliBaglanti {
+  /// Diğer cihazlara haber verir.
+  void haberVer();
+  void kapat();
+}
+
 /// Sunucu (Supabase) ile konuşan katman. Senkronizasyon bu arayüzü kullanır;
 /// testlerde bellekte çalışan sahte bir sürümü kullanılır.
 abstract class UzakDepo {
@@ -26,6 +34,13 @@ abstract class UzakDepo {
   Future<Map<String, dynamic>?> ayarlariCek();
 
   Future<void> durumYaz(Map<String, dynamic> satir);
+
+  /// Diğer cihazlarla canlı bağlantı kurar. [degisti] haber gelince, [bagli]
+  /// bağlantı kurulunca (true) ya da kopunca (false) çağrılır.
+  CanliBaglanti canliBaglan({
+    required void Function() degisti,
+    required void Function(bool) bagli,
+  });
 
   /// iPhone widget'ı için yeni kod üretir; eski kod iptal olur.
   Future<String> widgetKoduYenile();
@@ -60,6 +75,27 @@ abstract class UzakDepo {
   Future<void> fotoYukle(String id, Uint8List veri);
   Future<void> fotoSil(String id);
   Future<Uint8List?> fotoIndir(String id);
+}
+
+class _SupabaseCanli implements CanliBaglanti {
+  _SupabaseCanli(this._c, this._kanal);
+  final SupabaseClient _c;
+  final RealtimeChannel _kanal;
+  bool _bagli = false, _kapali = false;
+
+  @override
+  void haberVer() {
+    if (!_bagli || _kapali) return;
+    _kanal
+        .sendBroadcastMessage(event: 'degisti', payload: {})
+        .then((_) {}, onError: (_) {});
+  }
+
+  @override
+  void kapat() {
+    _kapali = true;
+    _c.removeChannel(_kanal).then((_) {}, onError: (_) {});
+  }
 }
 
 /// Supabase ile gerçek sunucu.
@@ -139,6 +175,28 @@ class SupabaseDepo implements UzakDepo {
       ...satir,
       'user_id': kullaniciId,
     }, onConflict: 'user_id');
+  }
+
+  @override
+  CanliBaglanti canliBaglan({
+    required void Function() degisti,
+    required void Function(bool) bagli,
+  }) {
+    final kanal = _c.channel('hesap-$kullaniciId');
+    final canli = _SupabaseCanli(_c, kanal);
+    kanal
+        .onBroadcast(
+          event: 'degisti',
+          callback: (_) {
+            if (!canli._kapali) degisti();
+          },
+        )
+        .subscribe((durum, _) {
+          if (canli._kapali) return;
+          canli._bagli = durum == RealtimeSubscribeStatus.subscribed;
+          bagli(canli._bagli);
+        });
+    return canli;
   }
 
   @override

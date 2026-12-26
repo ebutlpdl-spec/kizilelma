@@ -27,7 +27,8 @@ class SoruKaydiEkrani extends ConsumerStatefulWidget {
   ConsumerState<SoruKaydiEkrani> createState() => _SoruKaydiEkraniState();
 }
 
-class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
+class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani>
+    with TekSefer<SoruKaydiEkrani> {
   String _alan = 'TYT';
   String? _ders;
   String? _konu;
@@ -129,7 +130,7 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
         leading: IconButton(
           tooltip: 'Kapat',
           icon: const Icon(Symbols.close),
-          onPressed: () => context.pop(),
+          onPressed: () => kapat(context),
         ),
       ),
       body: !_yuklendi
@@ -171,16 +172,12 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
                       bilgiVer(context, 'Önce ders seç.');
                       return;
                     }
-                    final k = await listedenSec(
+                    final k = await konuSec(
                       context,
-                      baslik: '$_ders konuları',
-                      secenekler: konular(_alan, _ders!, mufredat: mufredat),
+                      alan: _alan,
+                      ders: _ders!,
+                      mufredat: mufredat,
                       secili: _konu,
-                      serbestYazi: true,
-                      maarif: maarif && maarifListesiVar(_alan, _ders!),
-                      olmayanlar: maarif
-                          ? maarifteOlmayanlar(_alan, _ders!)
-                          : const [],
                     );
                     if (k != null) setState(() => _konu = k);
                   },
@@ -275,9 +272,11 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
                   OutlinedButton.icon(
                     icon: const Icon(Symbols.photo_camera),
                     label: const Text('Kaydet ve yanlışları deftere ekle'),
-                    onPressed: () async {
+                    onPressed: () => tekSefer(() async {
                       final k = await _kaydet();
                       if (k == null || !context.mounted) return;
+                      // Bu arada sayfa kapatıldıysa arkadakinin yerine geçmesin.
+                      if (ModalRoute.of(context)?.isCurrent == false) return;
                       final q = Uri(
                         queryParameters: {
                           'defter': 'yanlislar',
@@ -288,14 +287,14 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
                         },
                       ).query;
                       context.pushReplacement('/defter-kaydi?$q');
-                    },
+                    }),
                   ),
                 ],
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   icon: const Icon(Symbols.check),
                   label: const Text('Kaydet'),
-                  onPressed: () async {
+                  onPressed: () => tekSefer(() async {
                     final k = await _kaydet();
                     if (k == null || !context.mounted) return;
                     bilgiVer(
@@ -303,7 +302,7 @@ class _SoruKaydiEkraniState extends ConsumerState<SoruKaydiEkrani> {
                       '${k.ders}: ${netYaz(netHesapla(k.dogru, k.yanlis))} kaydedildi.',
                     );
                     _sifirla();
-                  },
+                  }),
                 ),
                 _BugunkuKayitlar(),
               ],

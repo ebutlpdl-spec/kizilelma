@@ -161,6 +161,7 @@ final serilerProvider = Provider<SeriSonucu>((ref) {
     {for (final e in sureler.entries) e.key: e.value.toplamDk},
     ref.watch(gunlukHedeflerProvider).value ?? const {},
     a.gunlukMinimumDk,
+    a.enAzHedefGecmisi,
   );
   String? uykuBas;
   for (final k in uykular) {

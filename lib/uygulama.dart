@@ -26,6 +26,7 @@ import 'ozellikler/konular/konular_ekrani.dart';
 import 'ozellikler/oda/oda_ekrani.dart';
 import 'ozellikler/odak/odak_ekrani.dart';
 import 'ozellikler/soru_kaydi/soru_kaydi_ekrani.dart';
+import 'ozellikler/takvim/kayan_gorevler_ekrani.dart';
 import 'ozellikler/takvim/programlar_ekrani.dart';
 import 'ozellikler/takvim/takvim_ekrani.dart';
 import 'ozellikler/uyku/uyku_ekrani.dart';
@@ -40,6 +41,10 @@ final _kokAnahtar = GlobalKey<NavigatorState>();
 final yonlendiriciProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: _kokAnahtar,
+    // iPhone ana ekran uygulamasında tarayıcı geçmişine sayfa eklenmez. Eklenirse
+    // kenardan kaydırınca önce iOS kendi geçişini, sonra Flutter aynı geçişi bir
+    // daha oynatır. Geçmiş boş olunca kaydırmayı Flutter'ın kendi geri hareketi alır.
+    routerNeglect: iosAnaEkranUygulamasi,
     // Web'de açılış ekranını index.html gösterir; Flutter doğrudan ana sayfayla başlar.
     initialLocation: kIsWeb ? '/ana' : '/acilis',
     routes: [
@@ -86,12 +91,18 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/soru',
         parentNavigatorKey: _kokAnahtar,
-        pageBuilder: (_, _) => const MaterialPage(
-          fullscreenDialog: true,
-          child: SoruKaydiEkrani(),
+        // Tam ekran pencere kenardan kaydırarak kapanmaz; iPhone'da kapanabilsin
+        // diye orada normal sayfa olarak açılır.
+        pageBuilder: (_, _) => MaterialPage(
+          fullscreenDialog: !iosAnaEkranUygulamasi,
+          child: const SoruKaydiEkrani(),
         ),
       ),
       GoRoute(path: '/odak', builder: (_, _) => const OdakEkrani()),
+      GoRoute(
+        path: '/kayan-gorevler',
+        builder: (_, _) => const KayanGorevlerEkrani(),
+      ),
       GoRoute(path: '/programlar', builder: (_, _) => const ProgramlarEkrani()),
       GoRoute(
         path: '/defter-kaydi',

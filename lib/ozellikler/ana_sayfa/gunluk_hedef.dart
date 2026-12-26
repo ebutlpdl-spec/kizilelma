@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/services.dart' show HapticFeedback;
@@ -28,6 +29,24 @@ Future<void> hedefYaz(Veritabani db, String gun, int dk) => db
         kirli: const Value(true),
       ),
     );
+
+/// Ayarlar'daki en az hedefi değiştirir. Yeni değer bugünden itibaren geçerli;
+/// geçmiş günler eski değerle sayılır, seri geriye dönük bozulmaz.
+Future<void> enAzHedefYaz(Veritabani db, String bugun, int dk) async {
+  await db.transaction(() async {
+    final a = AyarDegerleri({
+      for (final s in await db.select(db.ayarlar).get()) s.anahtar: s.deger,
+    });
+    if (a.gunlukMinimumDk == dk) return;
+    final eski = a.enAzHedefGecmisi;
+    final yeni = enAzGecmisineEkle(eski, bugun, a.gunlukMinimumDk);
+    if (!identical(eski, yeni)) {
+      await db.ayarYaz(AyarAnahtari.enAzHedefGecmisi, jsonEncode(yeni));
+    }
+    await db.ayarYaz(AyarAnahtari.gunlukMinimumDk, '$dk');
+  });
+  await enAzHedefDegisti(db, bugun, dk);
+}
 
 /// En az hedef değişince bugünün hedefi ondan küçük kalmasın.
 Future<void> enAzHedefDegisti(Veritabani db, String bugun, int enAzDk) async {

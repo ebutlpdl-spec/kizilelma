@@ -53,15 +53,12 @@ class AyarlarEkrani extends ConsumerWidget {
                   adim: 15,
                   enAz: 15,
                   enCok: 720,
-                  degisti: (v) async {
-                    await db.ayarYaz(AyarAnahtari.gunlukMinimumDk, '$v');
-                    await enAzHedefDegisti(db, ref.read(bugunProvider), v);
-                  },
+                  degisti: (v) => enAzHedefYaz(db, ref.read(bugunProvider), v),
                 ),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '${sureYaz(a.gunlukMinimumDk)} · Her gün ilk açılışta bugünkü hedefin sorulur; hedef bundan az olamaz. O günkü çalışma süren (odak + elle eklenen) hedefe ulaşınca çalışma serisi artar.',
+                    '${sureYaz(a.gunlukMinimumDk)} · Her gün ilk açılışta bugünkü hedefin sorulur; hedef bundan az olamaz. O günkü çalışma süren (odak + elle eklenen) hedefe ulaşınca çalışma serisi artar. Değiştirirsen bugünden itibaren geçerli olur; geçmiş günler değişmez.',
                     style: ikincil,
                   ),
                 ),

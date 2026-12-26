@@ -64,7 +64,8 @@ class DenemeEkleEkrani extends ConsumerStatefulWidget {
   ConsumerState<DenemeEkleEkrani> createState() => _DenemeEkleEkraniState();
 }
 
-class _DenemeEkleEkraniState extends ConsumerState<DenemeEkleEkrani> {
+class _DenemeEkleEkraniState extends ConsumerState<DenemeEkleEkrani>
+    with TekSefer<DenemeEkleEkrani> {
   late String _tur = widget.tur;
   late String _alan = widget.alan;
   late String? _ders = widget.ders;
@@ -245,7 +246,7 @@ class _DenemeEkleEkraniState extends ConsumerState<DenemeEkleEkrani> {
             notMetni: Value(_notDegeri),
           ),
         );
-    if (mounted) Navigator.pop(context);
+    if (mounted) kapat(context);
   }
 
   String? get _notDegeri => _not.text.trim().isEmpty ? null : _not.text.trim();
@@ -293,7 +294,7 @@ class _DenemeEkleEkraniState extends ConsumerState<DenemeEkleEkrani> {
             notMetni: Value(_notDegeri),
           ),
         );
-    if (mounted) Navigator.pop(context);
+    if (mounted) kapat(context);
   }
 
   @override
@@ -328,7 +329,7 @@ class _DenemeEkleEkraniState extends ConsumerState<DenemeEkleEkrani> {
                   return;
                 }
                 await ref.read(veritabaniProvider).denemeSil(_eski!.id);
-                if (context.mounted) Navigator.pop(context);
+                if (context.mounted) kapat(context);
               },
             ),
         ],
@@ -360,7 +361,7 @@ class _DenemeEkleEkraniState extends ConsumerState<DenemeEkleEkrani> {
                 ),
               ),
               FilledButton.icon(
-                onPressed: _kaydet,
+                onPressed: () => tekSefer(_kaydet),
                 icon: const Icon(Symbols.check),
                 label: const Text('Kaydet'),
               ),
@@ -655,16 +656,12 @@ class _DenemeEkleEkraniState extends ConsumerState<DenemeEkleEkrani> {
 
   Future<void> _konuSec(_OzelSatir x) async {
     if (x.ders == null) return _dersSec(x);
-    final mufredat = ref.read(ayarProvider).mufredat;
-    final maarif = mufredat == Mufredat.maarif;
-    final k = await listedenSec(
+    final k = await konuSec(
       context,
-      baslik: '${x.ders} konuları',
-      secenekler: konular(_alan, x.ders!, mufredat: mufredat),
+      alan: _alan,
+      ders: x.ders!,
+      mufredat: ref.read(ayarProvider).mufredat,
       secili: x.konu,
-      serbestYazi: true,
-      maarif: maarif && maarifListesiVar(_alan, x.ders!),
-      olmayanlar: maarif ? maarifteOlmayanlar(_alan, x.ders!) : const [],
     );
     if (k != null) setState(() => x.konu = k);
   }

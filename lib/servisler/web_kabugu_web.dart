@@ -22,3 +22,8 @@ void takildiGoster() {
   if (!globalContext.has('kizilelmaTakildi')) return;
   globalContext.callMethod('kizilelmaTakildi'.toJS);
 }
+
+/// Sayfa iPhone'da ana ekrana eklenmiş uygulama olarak mı açık
+/// (navigator.standalone sadece iOS'ta vardır).
+final bool iosAnaEkranUygulamasi =
+    (globalContext['navigator'] as JSObject?)?['standalone'].dartify() == true;

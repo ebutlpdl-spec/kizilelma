@@ -8,6 +8,7 @@ import '../../servisler/bildirim_servisi.dart';
 import '../../servisler/odak_servisi.dart';
 import '../../servisler/platform_servisi.dart';
 import '../../servisler/widget_verisi.dart';
+import '../../veri/hesap.dart';
 import '../../veri/saglayicilar.dart';
 import '../konu_tekrari/tekrar_islemleri.dart';
 import '../takvim/gorev_bildirimleri.dart';
@@ -38,6 +39,10 @@ class _ArkaPlanIsleriState extends ConsumerState<ArkaPlanIsleri> {
   AppLifecycleListener? _dinleyici;
   Timer? _tekrarZamanlayici;
   Timer? _bildirimZamanlayici;
+  Timer? _senkronBekleme;
+
+  /// Hesap bağlıyken görevleri taşımadan önce senkron en çok bu kadar beklenir.
+  static const _senkronSuresi = Duration(seconds: 8);
 
   @override
   void initState() {
@@ -94,16 +99,44 @@ class _ArkaPlanIsleriState extends ConsumerState<ArkaPlanIsleri> {
             .bildirimleriYenile(ref.read(bugunProvider), hepsi: false);
       });
     });
+    // Diğer cihazdaki değişiklikler alındıktan sonra görevler taşınır.
+    // Senkron olmazsa (ör. internet yok) beklemeden taşınır.
+    ref.listenManual(senkronDurumuProvider, (_, d) {
+      if (d.calisiyor) return;
+      _senkronBekleme?.cancel();
+      _gorevleriIsle();
+    });
     _dinleyici = AppLifecycleListener(onResume: _aktar);
     WidgetsBinding.instance.addPostFrameCallback((_) => _aktar());
   }
 
-  Future<void> _aktar() async {
-    final ayar = ref.read(ayarProvider);
+  /// Konu tekrarı görevlerini yazar, yapılmayanları bugüne taşır. Yapılacak bir
+  /// şey yoksa hiçbir şey yazmaz.
+  Future<void> _gorevleriIsle() async {
+    if (!mounted) return;
     final db = ref.read(veritabaniProvider);
     final bugun = ref.read(bugunProvider);
     await db.tekrarlariUzlastir(bugun: bugun);
-    if (ayar.aktarma) await db.gorevleriAktar(bugun);
+    if (!mounted || !ref.read(ayarProvider).aktarma) return;
+    await db.gorevleriAktar(bugun);
+  }
+
+  Future<void> _aktar() async {
+    try {
+      await ref.read(oturumProvider.future);
+    } catch (_) {
+      // Oturum okunamadı: hesapsız devam edilir.
+    }
+    if (!mounted) return;
+    if (ref.read(uzakDepoProvider) == null) {
+      await _gorevleriIsle();
+    } else {
+      _senkronBekleme?.cancel();
+      _senkronBekleme = Timer(_senkronSuresi, _gorevleriIsle);
+    }
+    if (!mounted) return;
+    final db = ref.read(veritabaniProvider);
+    final bugun = ref.read(bugunProvider);
     // Önümüzdeki günlerin görev bildirimleri (ufuk her açılışta ilerler).
     await db.bildirimleriYenile(bugun);
   }
@@ -116,6 +149,7 @@ class _ArkaPlanIsleriState extends ConsumerState<ArkaPlanIsleri> {
     _dinleyici?.dispose();
     _tekrarZamanlayici?.cancel();
     _bildirimZamanlayici?.cancel();
+    _senkronBekleme?.cancel();
     super.dispose();
   }
 

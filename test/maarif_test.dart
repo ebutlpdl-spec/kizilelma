@@ -8,6 +8,7 @@ import 'package:kizilelma/core/dersler.dart';
 import 'package:kizilelma/core/tema.dart';
 import 'package:kizilelma/ozellikler/ana_sayfa/ana_sayfa.dart';
 import 'package:kizilelma/core/yks_sayaci.dart';
+import 'package:kizilelma/ozellikler/konular/konular_ekrani.dart';
 import 'package:kizilelma/core/zaman.dart';
 import 'package:kizilelma/veri/veritabani.dart';
 
@@ -31,12 +32,41 @@ void main() {
         isTrue,
       );
     });
-    test('Ayrı listesi olmayan ders klasik listeye döner', () {
-      expect(maarifListesiVar('TYT', 'Türkçe'), isFalse);
-      expect(
-        konular('TYT', 'Türkçe', mufredat: Mufredat.maarif),
-        konular('TYT', 'Türkçe'),
-      );
+    test('Her dersin Maarif listesi var; klasikte alt konu yok', () {
+      for (final alan in ['TYT', 'AYT']) {
+        for (final d in dersler(alan)) {
+          expect(maarifListesiVar(alan, d), isTrue, reason: '$alan $d');
+          expect(uniteler(alan, d).every((u) => u.altlar.isEmpty), isTrue);
+        }
+      }
+    });
+    test('Üniteler alt konulara ayrılıyor', () {
+      final u = uniteler(
+        'AYT',
+        'Fizik',
+        mufredat: Mufredat.maarif,
+      ).firstWhere((u) => u.ad.startsWith('Kuvvet ve Hareket'));
+      expect(u.altlar, containsAll(['Serbest Düşme', 'Sürtünme Kuvveti']));
+    });
+    test('Aynı derste iki konu aynı adı taşımıyor', () {
+      for (final alan in ['TYT', 'AYT']) {
+        for (final d in dersler(alan)) {
+          final adlar = [
+            for (final u in uniteler(alan, d, mufredat: Mufredat.maarif)) ...[
+              u.ad,
+              ...u.altlar,
+            ],
+          ];
+          expect(adlar.toSet().length, adlar.length, reason: '$alan $d');
+        }
+      }
+    });
+    test('Eski ünite işareti alt konularda geçerli, alt konununki önce', () {
+      const u = Unite('Yeni', ['a', 'b'], ['Eski']);
+      final m = {'TYT|Fizik|Eski': 3, 'TYT|Fizik|b': 1};
+      expect(konuDurumu(m, 'TYT', 'Fizik', u, 'a'), 3);
+      expect(konuDurumu(m, 'TYT', 'Fizik', u, 'b'), 1);
+      expect(konuDurumu(const {}, 'TYT', 'Fizik', u, 'a'), 0);
     });
     test('Kod çevirisi bilinmeyende klasik', () {
       expect(Mufredat.koddan('maarif'), Mufredat.maarif);

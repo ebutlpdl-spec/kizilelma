@@ -122,7 +122,7 @@ h1{font:700 46px/1.12 SG}h2{font:700 33px/1.18 SG}h3{font:700 25px/1.2 SG}
 .sorun{list-style:none;margin-top:24px}.sorun li{background:#fff;border:1px solid #E6E8EF;border-radius:18px;padding:17px 22px;margin-bottom:12px;font-size:20px;line-height:1.42;color:#4A4F5E}.sorun li>b:first-child{display:block;color:#14161F;font-size:22px;margin-bottom:3px}
 .not{background:#EDF0FC;border-radius:20px;padding:22px 24px;margin-top:22px}.not p{font-size:19px;line-height:1.45;margin-top:9px}
 footer{position:absolute;left:48px;right:48px;bottom:22px;display:flex;justify-content:space-between;font-size:16px;color:#5B6070}
-""".replace("TOP", "203px").replace("HGT", "88px")
+""".replace("TOP", "208px").replace("HGT", "92px")
 n = len(SAYFALAR)
 govde = "".join(f"<section>{s}<footer><span>Kızılelma · iPhone widget kurulumu</span><span>{i} / {n}</span></footer></section>" for i, s in enumerate(SAYFALAR, 1))
 html = os.path.join(CIKTI, "widgetlar.html")

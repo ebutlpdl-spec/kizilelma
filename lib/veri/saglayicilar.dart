@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/dersler.dart' show Mufredat;
+import '../core/kurallar/gunluk_hedef.dart';
 import '../core/tema.dart';
 import '../core/zaman.dart';
 import 'ortak.dart';
@@ -30,6 +31,9 @@ final bugunProvider = Provider<String>((ref) {
 /// Ayar anahtarları.
 abstract final class AyarAnahtari {
   static const gunlukMinimumDk = 'gunluk_minimum_dk';
+
+  /// En az hedefin eski değerleri (gün → o güne kadar geçerli değer, JSON).
+  static const enAzHedefGecmisi = 'en_az_hedef_gecmisi';
   static const odakDk = 'odak_dk';
   static const molaDk = 'mola_dk';
   static const aktarma = 'aktarma';
@@ -73,6 +77,8 @@ class AyarDegerleri {
   bool bayrak(String k, bool v) => ham[k] == null ? v : ham[k] == '1';
 
   int get gunlukMinimumDk => sayi(AyarAnahtari.gunlukMinimumDk, 180);
+  Map<String, int> get enAzHedefGecmisi =>
+      enAzGecmisiCoz(ham[AyarAnahtari.enAzHedefGecmisi]);
   int get odakDk => sayi(AyarAnahtari.odakDk, 50);
   int get molaDk => sayi(AyarAnahtari.molaDk, 10);
   bool get aktarma => bayrak(AyarAnahtari.aktarma, true);

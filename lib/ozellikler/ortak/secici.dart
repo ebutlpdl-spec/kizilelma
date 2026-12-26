@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/bicim.dart';
+import '../../core/dersler.dart';
 import '../../core/tema.dart';
 import '../kaynaklar/kaynak_islemleri.dart';
 import 'bilesenler.dart';
@@ -14,8 +15,6 @@ Future<String?> listedenSec(
   required List<String> secenekler,
   String? secili,
   bool serbestYazi = false,
-  bool maarif = false,
-  List<String> olmayanlar = const [],
 }) {
   return showModalBottomSheet<String>(
     context: context,
@@ -26,8 +25,6 @@ Future<String?> listedenSec(
       secenekler: secenekler,
       secili: secili,
       serbestYazi: serbestYazi,
-      maarif: maarif,
-      olmayanlar: olmayanlar,
     ),
   );
 }
@@ -38,19 +35,11 @@ class _ListeSecici extends StatefulWidget {
     required this.secenekler,
     this.secili,
     required this.serbestYazi,
-    this.maarif = false,
-    this.olmayanlar = const [],
   });
   final String baslik;
   final List<String> secenekler;
   final String? secili;
   final bool serbestYazi;
-
-  /// Liste Maarif müfredatına göre: başlığın yanında MAARİF işareti çıkar.
-  final bool maarif;
-
-  /// Maarif programında olmayan konular: listenin sonunda, seçilemez.
-  final List<String> olmayanlar;
 
   @override
   State<_ListeSecici> createState() => _ListeSeciciState();
@@ -76,7 +65,6 @@ class _ListeSeciciState extends State<_ListeSecici> {
                 Expanded(
                   child: Text(widget.baslik, style: context.yazi.titleLarge),
                 ),
-                if (widget.maarif) const MaarifRozeti(),
               ],
             ),
           ),
@@ -95,29 +83,8 @@ class _ListeSeciciState extends State<_ListeSecici> {
             child: ListView.builder(
               itemCount:
                   liste.length +
-                  (widget.serbestYazi && _arama.trim().isNotEmpty ? 1 : 0) +
-                  (a.isEmpty ? widget.olmayanlar.length : 0),
+                  (widget.serbestYazi && _arama.trim().isNotEmpty ? 1 : 0),
               itemBuilder: (_, i) {
-                final ekle = widget.serbestYazi && _arama.trim().isNotEmpty;
-                final olmayanBasi = liste.length + (ekle ? 1 : 0);
-                if (i >= olmayanBasi) {
-                  final k = widget.olmayanlar[i - olmayanBasi];
-                  final soluk = context.renk.onSurfaceVariant;
-                  return ListTile(
-                    enabled: false,
-                    title: Text(
-                      k,
-                      style: TextStyle(
-                        color: soluk,
-                        decoration: TextDecoration.lineThrough,
-                      ),
-                    ),
-                    trailing: Text(
-                      "Maarif'te yok",
-                      style: context.yazi.labelMedium?.copyWith(color: soluk),
-                    ),
-                  );
-                }
                 if (i == liste.length) {
                   return ListTile(
                     leading: const Icon(Symbols.add),
@@ -137,6 +104,192 @@ class _ListeSeciciState extends State<_ListeSecici> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Konu seçici. Alt konusu olan ünitenin içine girilir; orada ünitenin tümü ya
+/// da tek bir konu seçilir. Arama bütün ünitelerin içinde yapılır.
+Future<String?> konuSec(
+  BuildContext context, {
+  required String alan,
+  required String ders,
+  required Mufredat mufredat,
+  String? secili,
+}) {
+  final maarif = mufredat == Mufredat.maarif;
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (c) => _KonuSecici(
+      baslik: '$ders konuları',
+      uniteler: uniteler(alan, ders, mufredat: mufredat),
+      secili: secili,
+      maarif: maarif && maarifListesiVar(alan, ders),
+      olmayanlar: maarif ? maarifteOlmayanlar(alan, ders) : const [],
+    ),
+  );
+}
+
+class _KonuSecici extends StatefulWidget {
+  const _KonuSecici({
+    required this.baslik,
+    required this.uniteler,
+    required this.maarif,
+    required this.olmayanlar,
+    this.secili,
+  });
+  final String baslik;
+  final List<Unite> uniteler;
+  final String? secili;
+
+  /// Liste Maarif müfredatına göre: başlığın yanında MAARİF işareti çıkar.
+  final bool maarif;
+
+  /// Maarif programında olmayan konular: listenin sonunda, seçilemez.
+  final List<String> olmayanlar;
+
+  @override
+  State<_KonuSecici> createState() => _KonuSeciciState();
+}
+
+class _KonuSeciciState extends State<_KonuSecici> {
+  final _arama = TextEditingController();
+
+  /// İçine girilmiş ünite. Seçili konu bir ünitenin içindeyse oradan başlar.
+  late Unite? _unite = widget.uniteler
+      .where((u) => u.altlar.contains(widget.secili))
+      .firstOrNull;
+
+  @override
+  void dispose() {
+    _arama.dispose();
+    super.dispose();
+  }
+
+  Widget _satir(String konu, {String? baslik, String? alt}) => ListTile(
+    title: Text(baslik ?? konu),
+    subtitle: alt == null ? null : Text(alt),
+    trailing: konu == widget.secili ? const Icon(Symbols.check) : null,
+    onTap: () => Navigator.pop(context, konu),
+  );
+
+  Widget _uniteSatiri(Unite u) => u.altlar.isEmpty
+      ? _satir(u.ad)
+      : ListTile(
+          title: Text(u.ad),
+          subtitle: Text('${u.altlar.length} konu'),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (u.ad == widget.secili) const Icon(Symbols.check),
+              const Icon(Symbols.chevron_right),
+            ],
+          ),
+          onTap: () => setState(() => _unite = u),
+        );
+
+  List<Widget> _satirlar() {
+    final yazilan = _arama.text.trim();
+    final a = aramaMetni(yazilan);
+    if (a.isNotEmpty) {
+      return [
+        for (final u in widget.uniteler) ...[
+          if (aramaMetni(u.ad).contains(a)) _uniteSatiri(u),
+          for (final k in u.altlar)
+            if (aramaMetni(k).contains(a)) _satir(k, alt: u.ad),
+        ],
+        ListTile(
+          leading: const Icon(Symbols.add),
+          title: Text('"$yazilan" olarak ekle'),
+          onTap: () => Navigator.pop(context, yazilan),
+        ),
+      ];
+    }
+    final u = _unite;
+    if (u != null) {
+      return [
+        _satir(u.ad, baslik: 'Tümü', alt: 'Ünitenin tamamı'),
+        const Divider(height: 1),
+        for (final k in u.altlar) _satir(k),
+      ];
+    }
+    final soluk = context.renk.onSurfaceVariant;
+    return [
+      for (final u in widget.uniteler) _uniteSatiri(u),
+      for (final k in widget.olmayanlar)
+        ListTile(
+          enabled: false,
+          title: Text(
+            k,
+            style: TextStyle(
+              color: soluk,
+              decoration: TextDecoration.lineThrough,
+            ),
+          ),
+          trailing: Text(
+            "Maarif'te yok",
+            style: context.yazi.labelMedium?.copyWith(color: soluk),
+          ),
+        ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final u = _arama.text.trim().isEmpty ? _unite : null;
+    final satirlar = _satirlar();
+    return PopScope(
+      canPop: u == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _unite = null);
+      },
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.8,
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(u == null ? 16 : 4, 0, 16, 8),
+              child: Row(
+                children: [
+                  if (u != null)
+                    IconButton(
+                      tooltip: 'Ünitelere dön',
+                      icon: const Icon(Symbols.arrow_back),
+                      onPressed: () => setState(() => _unite = null),
+                    ),
+                  Expanded(
+                    child: Text(
+                      u?.ad ?? widget.baslik,
+                      style: context.yazi.titleLarge,
+                    ),
+                  ),
+                  if (widget.maarif) const MaarifRozeti(),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                controller: _arama,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Symbols.search),
+                  hintText: 'Bütün konularda ara',
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                key: ValueKey(u?.ad),
+                itemCount: satirlar.length,
+                itemBuilder: (_, i) => satirlar[i],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -3,6 +3,10 @@
 /// "kontrol edilecek" olarak işaretli. Değiştirmek için sadece bu dosya yeter.
 library;
 
+import 'maarif_konulari.dart';
+
+export 'maarif_konulari.dart' show Unite;
+
 const alanlar = ['TYT', 'AYT'];
 
 const _tytKonular = <String, List<String>>{
@@ -357,119 +361,6 @@ enum Mufredat {
   static Mufredat koddan(String? k) => k == 'maarif' ? maarif : klasik;
 }
 
-// Maarif Modeli konu listeleri.
-//
-// KAYNAK VE DURUM: MEB'in Türkiye Yüzyılı Maarif Modeli ortaöğretim öğretim
-// programlarındaki tema ve ünitelere göre hazırlandı (9-10. sınıf → TYT,
-// 11-12. sınıf → AYT). ÖSYM 2028 YKS'nin konu kapsamını henüz açıklamadı;
-// açıklayınca bu listeler güncellenecek. ILERLEME.md'de "kontrol edilecek".
-// Burada olmayan dersler (Türkçe, Tarih, Coğrafya, Edebiyat, Din Kültürü,
-// AYT Felsefe Grubu) için Maarif'te de klasik liste gösterilir.
-const _maarifTyt = <String, List<String>>{
-  'Matematik': [
-    'Sayılar ve Sayı Kümeleri',
-    'Üslü ve Köklü İfadeler',
-    'Oran, Orantı ve Problemler',
-    'Denklemler ve Eşitsizlikler',
-    'Fonksiyonlar',
-    'Algoritma ve Bilişim',
-    'Sayma (Permütasyon ve Kombinasyon)',
-    'Veriden Olasılığa',
-    'İstatistiksel Araştırma Süreci',
-  ],
-  'Geometri': [
-    'Geometrik Şekiller ve Üçgenler',
-    'Eşlik ve Benzerlik',
-    'Trigonometriye Giriş',
-    'Analitik İnceleme (Nokta ve Doğru)',
-  ],
-  'Fizik': [
-    'Fizik Bilimi ve Kariyer Keşfi',
-    'Kuvvet ve Hareket',
-    'Akışkanlar',
-    'Enerji',
-    'Elektrik',
-    'Dalgalar',
-  ],
-  'Kimya': [
-    'Kimyanın Günlük Yaşamdaki Yeri ve Güvenlik',
-    'Atom Modelleri ve Elektron Dizilimi',
-    'Periyodik Özellikler',
-    'Kimyasal Bağlar ve Lewis Yapıları',
-    'Bileşiklerin Adlandırılması',
-    'Kimyasal Tepkimeler ve Türleri',
-    'Mol ve Stokiyometri',
-    'Gazlar ve İdeal Gaz Denklemi',
-    'Sürdürülebilirlik (Nanoparçacıklar, Atık, Atmosfer)',
-  ],
-  'Biyoloji': [
-    'Bilimin Doğası ve Canlıların Ortak Özellikleri',
-    'Sınıflandırma ve Biyoçeşitlilik',
-    'Hücre ve Organeller',
-    'Hücre Zarından Madde Geçişi',
-    'Enerji: Fotosentez ve Solunum',
-    'Ekoloji',
-  ],
-  'Felsefe': [
-    'Felsefenin Doğası',
-    'Felsefe, Mantık ve Argümantasyon',
-    'Varlık Felsefesi',
-    'Bilgi Felsefesi',
-    'Ahlak Felsefesi',
-    'Estetik ve Sanat Felsefesi',
-    'Siyaset Felsefesi',
-    'Din Felsefesi',
-    'Bilim Felsefesi',
-  ],
-};
-
-const _maarifAyt = <String, List<String>>{
-  'Matematik': [
-    'Trigonometri',
-    'Üstel ve Logaritmik Fonksiyonlar',
-    'İki Değişkenli İstatistik ve Korelasyon',
-    'Diziler',
-    'Polinom ve Rasyonel Fonksiyonlar',
-    'Limit ve Süreklilik',
-    'Türev',
-    'Türevin Uygulamaları',
-    'Hazır Veriler Üzerinde Çalışma',
-  ],
-  'Geometri': [
-    'Dörtgenler ve Çokgenler',
-    'Çember ve Daire',
-    'Geometrik Cisimler',
-  ],
-  'Fizik': [
-    'Kuvvet ve Hareket (11. sınıf)',
-    'Elektrik ve Manyetizma',
-    'Optik',
-    'Tork, Denge, İtme ve Momentum',
-    'Enerji (12. sınıf)',
-    'Dalgalar: Girişim ve Kırınım',
-    'Madde ve Doğası (Modern Fizik)',
-  ],
-  'Kimya': [
-    'Tepkimelerde Enerji ve Entalpi',
-    'Tepkime Hızı',
-    'Kimyasal Denge',
-    'Asit-Baz Dengesi',
-    'Çözünürlük Dengesi',
-    'Redoks ve Elektrokimya',
-    'Organik Kimya',
-    'Sürdürülebilirlik ve Yeşil Kimya',
-  ],
-  'Biyoloji': [
-    'Tepki: Sinir Sistemi ve Duyu Organları',
-    'Tepki: Endokrin Sistem',
-    'Homeostazi: Dolaşım, Solunum, Boşaltım, Sindirim',
-    'Bağışıklık Sistemi',
-    'Üreme: Hücre Bölünmeleri ve Üreme Sistemi',
-    'Gen: Kalıtım',
-    'Gen: DNA, Protein Sentezi ve Biyoteknoloji',
-  ],
-};
-
 /// Maarif Modeli'ne göre yapılacak ilk YKS.
 const maarifIlkYksYili = 2028;
 
@@ -483,22 +374,34 @@ const _maarifteOlmayanlar = <String, List<String>>{
 List<String> dersler(String alan) =>
     (alan == 'AYT' ? _aytKonular : _tytKonular).keys.toList();
 
-/// Ders için konular. Maarif'te ayrı listesi olmayan derste klasik liste döner.
-List<String> konular(
+/// Ders için üniteler. Maarif'te ünitenin alt konuları da vardır; klasik listede
+/// (ve Maarif'te ayrı listesi olmayan derste) her konu tek başına durur.
+List<Unite> uniteler(
   String alan,
   String ders, {
   Mufredat mufredat = Mufredat.klasik,
 }) {
   if (mufredat == Mufredat.maarif) {
-    final m = (alan == 'AYT' ? _maarifAyt : _maarifTyt)[ders];
+    final m = (alan == 'AYT' ? maarifAyt : maarifTyt)[ders];
     if (m != null) return m;
   }
-  return (alan == 'AYT' ? _aytKonular : _tytKonular)[ders] ?? const [];
+  return [
+    for (final k
+        in (alan == 'AYT' ? _aytKonular : _tytKonular)[ders] ?? const [])
+      Unite(k),
+  ];
 }
+
+/// Ünite adları (klasik listede konular).
+List<String> konular(
+  String alan,
+  String ders, {
+  Mufredat mufredat = Mufredat.klasik,
+}) => [for (final u in uniteler(alan, ders, mufredat: mufredat)) u.ad];
 
 /// Bu dersin Maarif'e göre ayrı bir konu listesi var mı?
 bool maarifListesiVar(String alan, String ders) =>
-    (alan == 'AYT' ? _maarifAyt : _maarifTyt).containsKey(ders);
+    (alan == 'AYT' ? maarifAyt : maarifTyt).containsKey(ders);
 
 /// Maarif programında olmayan (klasikten çıkarılan) konular.
 List<String> maarifteOlmayanlar(String alan, String ders) =>

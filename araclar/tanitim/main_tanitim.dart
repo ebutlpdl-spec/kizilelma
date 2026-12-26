@@ -124,6 +124,13 @@ class OrnekOda implements OdaDeposu {
   void Function() dinle(String odaId, void Function() degisti) => () {};
 }
 
+class BosBaglanti implements CanliBaglanti {
+  @override
+  void haberVer() {}
+  @override
+  void kapat() {}
+}
+
 /// Hiçbir yere bağlanmayan sunucu katmanı.
 class BosDepo implements UzakDepo {
   @override
@@ -170,6 +177,11 @@ class BosDepo implements UzakDepo {
   Future<void> fotoYukle(String id, Uint8List v) async {}
   @override
   Future<void> fotoSil(String id) async {}
+  @override
+  CanliBaglanti canliBaglan({
+    required void Function() degisti,
+    required void Function(bool) bagli,
+  }) => BosBaglanti();
   @override
   Future<Uint8List?> fotoIndir(String id) async => null;
 }

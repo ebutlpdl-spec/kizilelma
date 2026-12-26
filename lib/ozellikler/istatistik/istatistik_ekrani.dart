@@ -105,6 +105,7 @@ class _IstatistikEkraniState extends ConsumerState<IstatistikEkrani> {
                   bugun: bugun,
                   sureler: sureler,
                   minimumDk: a.gunlukMinimumDk,
+                  enAzGecmisi: a.enAzHedefGecmisi,
                   hedefler: ref.watch(gunlukHedeflerProvider).value ?? const {},
                   secili: _secilenGun,
                   secildi: (g) => setState(() => _secilenGun = g),
@@ -235,6 +236,7 @@ class IsiHaritasi extends StatelessWidget {
     required this.bugun,
     required this.sureler,
     required this.minimumDk,
+    this.enAzGecmisi = const {},
     this.hedefler = const {},
     this.secili,
     this.secildi,
@@ -243,6 +245,9 @@ class IsiHaritasi extends StatelessWidget {
   final String bugun;
   final Map<String, GunSuresi> sureler;
   final int minimumDk;
+
+  /// En az hedefin eski değerleri (geçmiş günler onlarla sayılır).
+  final Map<String, int> enAzGecmisi;
 
   /// Günlerin kendi hedefleri; yazılmamış günde [minimumDk] geçerli.
   final Map<String, int> hedefler;
@@ -286,7 +291,10 @@ class IsiHaritasi extends StatelessWidget {
             final gun = '$ay-${gunNo.toString().padLeft(2, '0')}';
             final gelecek = gun.compareTo(bugun) > 0;
             final dk = sureler[gun]?.toplamDk ?? 0;
-            final ton = isiTonu(dk, gununHedefi(gun, hedefler, minimumDk));
+            final ton = isiTonu(
+              dk,
+              gununHedefi(gun, hedefler, minimumDk, enAzGecmisi),
+            );
             final bugunMu = gun == bugun;
             final secilen = gun == secili;
             return Semantics(

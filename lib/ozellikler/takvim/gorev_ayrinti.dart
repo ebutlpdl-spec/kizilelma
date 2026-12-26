@@ -74,7 +74,7 @@ class _Ayrinti extends ConsumerWidget {
                 tooltip: 'Düzenle',
                 icon: const Icon(Symbols.edit),
                 onPressed: () {
-                  Navigator.pop(context);
+                  if (!kapat(context)) return;
                   gorevDuzenle(context, gorev: g, gun: g.tarih);
                 },
               ),
@@ -84,7 +84,7 @@ class _Ayrinti extends ConsumerWidget {
                 onPressed: () {
                   // Panoya alınır; takvimde dokunulan yere yapıştırılır.
                   ref.read(panoProvider.notifier).kopyala(g);
-                  Navigator.pop(context);
+                  kapat(context);
                 },
               ),
               IconButton(
@@ -111,7 +111,7 @@ class _Ayrinti extends ConsumerWidget {
                     if (!ok) return;
                     await db.gorevSil(g);
                   }
-                  if (context.mounted) Navigator.pop(context);
+                  if (context.mounted) kapat(context);
                 },
               ),
             ],
@@ -191,7 +191,7 @@ class _Ayrinti extends ConsumerWidget {
                 label: const Text('Tekrar planını aç'),
                 onPressed: () {
                   final yonlendirici = GoRouter.of(context);
-                  Navigator.pop(context);
+                  if (!kapat(context)) return;
                   yonlendirici.push('/konu-tekrari/${g.konuTekrarId}');
                 },
               ),
@@ -211,7 +211,7 @@ class _Ayrinti extends ConsumerWidget {
                     onPressed: () {
                       HapticFeedback.lightImpact();
                       ref.read(veritabaniProvider).gorevYapildi(g, true);
-                      Navigator.pop(context);
+                      kapat(context);
                     },
                   ),
         ],

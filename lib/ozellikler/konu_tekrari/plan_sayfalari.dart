@@ -329,8 +329,8 @@ class _VarsayilanPlanSayfasi extends ConsumerStatefulWidget {
       _VarsayilanPlanSayfasiState();
 }
 
-class _VarsayilanPlanSayfasiState
-    extends ConsumerState<_VarsayilanPlanSayfasi> {
+class _VarsayilanPlanSayfasiState extends ConsumerState<_VarsayilanPlanSayfasi>
+    with TekSefer<_VarsayilanPlanSayfasi> {
   late var _plan = [...ref.read(varsayilanPlanProvider)];
   var _hepsine = false;
 
@@ -385,7 +385,7 @@ class _VarsayilanPlanSayfasiState
       hepsine: _hepsine,
       bugun: ref.read(bugunProvider),
     );
-    if (mounted) Navigator.pop(context);
+    if (mounted) kapat(context);
   }
 
   @override
@@ -471,7 +471,7 @@ class _VarsayilanPlanSayfasiState
             const SizedBox(height: 8),
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
-              onPressed: _kaydet,
+              onPressed: () => tekSefer(_kaydet),
               child: const Text('Kaydet'),
             ),
           ],
