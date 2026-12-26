@@ -26,6 +26,7 @@ import 'ozellikler/konular/konular_ekrani.dart';
 import 'ozellikler/oda/oda_ekrani.dart';
 import 'ozellikler/odak/odak_ekrani.dart';
 import 'ozellikler/soru_kaydi/soru_kaydi_ekrani.dart';
+import 'ozellikler/takvim/kayan_gorevler_ekrani.dart';
 import 'ozellikler/takvim/programlar_ekrani.dart';
 import 'ozellikler/takvim/takvim_ekrani.dart';
 import 'ozellikler/uyku/uyku_ekrani.dart';
@@ -98,6 +99,10 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/odak', builder: (_, _) => const OdakEkrani()),
+      GoRoute(
+        path: '/kayan-gorevler',
+        builder: (_, _) => const KayanGorevlerEkrani(),
+      ),
       GoRoute(path: '/programlar', builder: (_, _) => const ProgramlarEkrani()),
       GoRoute(
         path: '/defter-kaydi',

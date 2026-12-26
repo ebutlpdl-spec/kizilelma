@@ -342,3 +342,9 @@ Her oturumun başında bu dosyadan devam edilir.
   kaydın birkaç saniye sonrasını alır. Hesap bağlıyken aktarma senkrondan sonra
   yapılır. Eski sürümün bozduğu kayıtlar (veride `aktarmaKurali` yok) sağlam
   cihazdan onarılır. Test: `test/eski_cihaz_test.dart`.
+
+- 26 Aralık 2026: "Kayan görevler" ekranı (`/kayan-gorevler`, Ana sayfadaki
+  görev listesinden açılır): önceki günlerden bugüne taşınan görevler ilk
+  günlerine göre listelenir; yapılanlar eski gününe konur, istenmeyenler silinir,
+  "Geri al" vardır. Hangi görevin yapıldığı/silindiği bilgisi ezildiği için
+  seçimi kullanıcı yapar.

@@ -325,6 +325,7 @@ void main() {
     '/ana',
     '/takvim',
     '/programlar',
+    '/kayan-gorevler',
     '/defterler',
     '/tekrar',
     '/defter-kaydi?defter=yanlislar&id=d0',

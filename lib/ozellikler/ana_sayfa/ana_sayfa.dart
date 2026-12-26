@@ -354,6 +354,7 @@ class _BugununGorevleri extends ConsumerWidget {
         ?.where((g) => !g.etkinlik)
         .toList();
     if (gorevler == null) return const SizedBox(height: 60);
+    final kayan = ref.watch(kayanGorevlerProvider).value?.length ?? 0;
     if (gorevler.isEmpty) {
       return Kutu(
         child: BosDurum(
@@ -370,7 +371,17 @@ class _BugununGorevleri extends ConsumerWidget {
     return Kutu(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
-        children: [for (final g in gorevler) GorevSatiri(gorev: g)],
+        children: [
+          if (kayan > 0)
+            ListTile(
+              leading: const Icon(Symbols.history, color: Renkler.turuncu),
+              title: Text('Önceki günlerden kayan $kayan görev'),
+              subtitle: const Text('Eski gününe koy ya da sil'),
+              trailing: const Icon(Symbols.chevron_right),
+              onTap: () => context.push('/kayan-gorevler'),
+            ),
+          for (final g in gorevler) GorevSatiri(gorev: g),
+        ],
       ),
     );
   }

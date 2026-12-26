@@ -61,6 +61,25 @@ final gunGorevleriProvider = StreamProvider.family<List<Gorev>, String>((
       .watch();
 });
 
+/// Önceki günlerden bugüne kaymış görevler: yapılmayanlar ve bugün işaretlenenler.
+final kayanGorevlerProvider = StreamProvider.autoDispose<List<Gorev>>((ref) {
+  final db = ref.watch(veritabaniProvider);
+  final bugun = ref.watch(bugunProvider);
+  return (db.select(db.gorevler)
+        ..where(
+          (t) =>
+              t.silindi.equals(false) &
+              t.etkinlik.equals(false) &
+              t.tarih.equals(bugun) &
+              t.ilkTarih.isSmallerThanValue(bugun),
+        )
+        ..orderBy([
+          (t) => OrderingTerm(expression: t.saatDk, nulls: NullsOrder.last),
+          (t) => OrderingTerm(expression: t.baslik),
+        ]))
+      .watch();
+});
+
 /// Bir tarih aralığındaki görevlerin gün gün durumu: (toplam, yapılan).
 final aralikDurumuProvider =
     StreamProvider.family<Map<String, (int, int)>, (String, String)>((
@@ -124,6 +143,36 @@ extension GorevIslemleri on Veritabani {
       ),
     );
   }
+
+  /// Kayan görevleri düzeltir: [yapilan]lar ilk gününe yapıldı olarak konur
+  /// (saati aynı kalır), [silinen]ler silinir.
+  Future<void> kayanlariDuzelt({
+    List<Gorev> yapilan = const [],
+    List<Gorev> silinen = const [],
+  }) => transaction(() async {
+    for (final g in yapilan) {
+      await (update(gorevler)..where((t) => t.id.equals(g.id))).write(
+        GorevlerCompanion(
+          tarih: Value(g.ilkTarih ?? g.tarih),
+          ilkTarih: const Value(null),
+          yapildi: const Value(true),
+          guncellendi: Value(simdi()),
+          kirli: const Value(true),
+        ),
+      );
+    }
+    for (final g in silinen) {
+      await gorevSil(g);
+    }
+  });
+
+  /// "Geri al": görevleri verilen hâline döndürür.
+  Future<void> gorevleriGeriYaz(List<Gorev> l) => transaction(() async {
+    for (final g in l) {
+      await update(gorevler)
+          .replace(g.copyWith(guncellendi: simdi(), kirli: true));
+    }
+  });
 
   /// Otomatik aktarma: geçmiş günlerde yapılmamış görevleri bugüne taşır.
   ///
