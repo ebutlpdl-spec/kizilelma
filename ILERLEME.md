@@ -328,3 +328,9 @@ Her oturumun başında bu dosyadan devam edilir.
 - `derle.yml` içindeki `android` işi kullanıcının isteğiyle kaldırıldı. Kurulum rehberi PDF'inde APK bölümleri hâlâ duruyor.
 
 - 25 Aralık 2026: Maarif ünitelerinin içine girilebiliyor. Konu seçicide (soru kaydı, defter, özel deneme) üniteye girip tek konu ya da "Tümü" seçilir; Konular ve Konu tekrarı ekranlarında ünite açılıp kapanır. Durumlar artık alt konuda tutulur; üniteye daha önce verilen durum, alt konu işaretlenene kadar geçerli (`konuDurumu`, `Unite.eskiAdlar`). Klasik liste değişmedi.
+
+- 26 Aralık 2026: Takvimde kaydettikten sonra beyaz ekran düzeltildi. Kaydetme
+  sürerken ikinci kez dokunulunca ya da pencere elle kapatılınca arkadaki sayfa
+  da kapanıyordu. Artık kaydetme sonrası kapatma `kapat(context)`, kaydet
+  düğmeleri `TekSefer` ile (`lib/ozellikler/ortak/bilesenler.dart`); async işten
+  sonra düz `Navigator.pop` kullanılmaz. Test: `test/takvim_kaydet_test.dart`.

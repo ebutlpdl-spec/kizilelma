@@ -156,7 +156,8 @@ class _KaynakFormu extends ConsumerStatefulWidget {
   ConsumerState<_KaynakFormu> createState() => _KaynakFormuState();
 }
 
-class _KaynakFormuState extends ConsumerState<_KaynakFormu> {
+class _KaynakFormuState extends ConsumerState<_KaynakFormu>
+    with TekSefer<_KaynakFormu> {
   late final _ad = TextEditingController(text: widget.kaynak?.ad ?? '');
   late String? _ders = widget.kaynak?.ders;
   late String _birim = widget.kaynak?.birim ?? 'sayfa';
@@ -231,7 +232,7 @@ class _KaynakFormuState extends ConsumerState<_KaynakFormu> {
             ),
             const SizedBox(height: 12),
             FilledButton(
-              onPressed: () async {
+              onPressed: () => tekSefer(() async {
                 if (_ad.text.trim().isEmpty || _ders == null) {
                   bilgiVer(context, 'Kitap adını yaz ve dersi seç.');
                   return;
@@ -250,8 +251,8 @@ class _KaynakFormuState extends ConsumerState<_KaynakFormu> {
                         biten: Value(_biten),
                       ),
                     );
-                if (context.mounted) Navigator.pop(context);
-              },
+                if (context.mounted) kapat(context);
+              }),
               child: const Text('Kaydet'),
             ),
           ],

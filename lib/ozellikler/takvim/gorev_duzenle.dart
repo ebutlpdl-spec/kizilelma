@@ -109,7 +109,8 @@ class _GorevFormu extends ConsumerStatefulWidget {
   ConsumerState<_GorevFormu> createState() => _GorevFormuState();
 }
 
-class _GorevFormuState extends ConsumerState<_GorevFormu> {
+class _GorevFormuState extends ConsumerState<_GorevFormu>
+    with TekSefer<_GorevFormu> {
   Gorev? get _eski => widget.kopya ? null : widget.gorev;
   Gorev? get _kaynak => widget.gorev;
 
@@ -216,10 +217,11 @@ class _GorevFormuState extends ConsumerState<_GorevFormu> {
       bitis: _kural == null ? null : (_bitis ?? varsayilanBitis(_tarih)),
       kapsam: kapsam,
     );
+    // Pencere izin sorusunu beklemeden kapanır.
+    if (mounted) kapat(context);
     if (saatli && (_hatirlatici || _alarm)) {
       await BildirimServisi.ornek.izinIste(kesinAlarm: true);
     }
-    if (mounted) Navigator.pop(context);
   }
 
   Future<void> _sil() async {
@@ -241,7 +243,7 @@ class _GorevFormuState extends ConsumerState<_GorevFormu> {
       if (!ok) return;
       await db.gorevSil(g);
     }
-    if (mounted) Navigator.pop(context);
+    if (mounted) kapat(context);
   }
 
   Future<void> _tekrarSec() async {
@@ -529,13 +531,16 @@ class _GorevFormuState extends ConsumerState<_GorevFormu> {
               ),
             ),
             const SizedBox(height: 16),
-            FilledButton(onPressed: _kaydet, child: const Text('Kaydet')),
+            FilledButton(
+              onPressed: () => tekSefer(_kaydet),
+              child: const Text('Kaydet'),
+            ),
             if (!yeni) ...[
               const SizedBox(height: 8),
               TextButton.icon(
                 icon: const Icon(Symbols.delete),
                 label: const Text('Görevi sil'),
-                onPressed: _sil,
+                onPressed: () => tekSefer(_sil),
               ),
             ],
           ],

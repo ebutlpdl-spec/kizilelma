@@ -46,7 +46,8 @@ class DefterKaydiEkrani extends ConsumerStatefulWidget {
   ConsumerState<DefterKaydiEkrani> createState() => _DefterKaydiEkraniState();
 }
 
-class _DefterKaydiEkraniState extends ConsumerState<DefterKaydiEkrani> {
+class _DefterKaydiEkraniState extends ConsumerState<DefterKaydiEkrani>
+    with TekSefer<DefterKaydiEkrani> {
   late String _defter = widget.defter;
   late String _alan = widget.alan ?? 'TYT';
   late String? _ders = widget.ders;
@@ -245,7 +246,7 @@ class _DefterKaydiEkraniState extends ConsumerState<DefterKaydiEkrani> {
                   return;
                 }
                 await ref.read(veritabaniProvider).defterSil(widget.id!);
-                if (context.mounted) Navigator.pop(context);
+                if (context.mounted) kapat(context);
               },
             ),
         ],
@@ -430,11 +431,11 @@ class _DefterKaydiEkraniState extends ConsumerState<DefterKaydiEkrani> {
             label: const Text('Kaydet'),
             onPressed: _isleniyor
                 ? null
-                : () async {
+                : () => tekSefer(() async {
                     if (await _kaydet() && context.mounted) {
-                      Navigator.pop(context);
+                      kapat(context);
                     }
-                  },
+                  }),
           ),
           if (yeni) ...[
             const SizedBox(height: 8),
@@ -443,7 +444,7 @@ class _DefterKaydiEkraniState extends ConsumerState<DefterKaydiEkrani> {
               label: const Text('Kaydet ve yenisini ekle'),
               onPressed: _isleniyor
                   ? null
-                  : () async {
+                  : () => tekSefer(() async {
                       if (!await _kaydet() || !mounted) return;
                       // Ders, konu ve kaynak kalır; diğerleri temizlenir.
                       setState(() {
@@ -456,7 +457,7 @@ class _DefterKaydiEkraniState extends ConsumerState<DefterKaydiEkrani> {
                         _etiket = null;
                         _zorluk = null;
                       });
-                    },
+                    }),
             ),
           ],
         ],

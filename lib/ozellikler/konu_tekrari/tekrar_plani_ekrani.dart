@@ -1,6 +1,5 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -68,7 +67,7 @@ class TekrarPlaniEkrani extends ConsumerWidget {
               );
               if (!ok) return;
               await db.konuTekrarSil(t.id, bugun: bugun);
-              if (context.mounted) context.pop();
+              if (context.mounted) kapat(context);
             },
             itemBuilder: (_) => const [
               PopupMenuItem(value: 0, child: Text('Tekrardan çıkar')),

@@ -156,7 +156,8 @@ class _SablonFormu extends ConsumerStatefulWidget {
   ConsumerState<_SablonFormu> createState() => _SablonFormuState();
 }
 
-class _SablonFormuState extends ConsumerState<_SablonFormu> {
+class _SablonFormuState extends ConsumerState<_SablonFormu>
+    with TekSefer<_SablonFormu> {
   late final _ad = TextEditingController(text: widget.sablon?.ad ?? '');
   late String _tur = widget.sablon?.tur ?? 'gunluk';
   late final Set<int> _gunler = widget.sablon == null
@@ -294,7 +295,7 @@ class _SablonFormuState extends ConsumerState<_SablonFormu> {
             gorevler: Value(jsonEncode(_gorevler)),
           ),
         );
-    if (mounted) Navigator.pop(context);
+    if (mounted) kapat(context);
   }
 
   @override
@@ -376,7 +377,10 @@ class _SablonFormuState extends ConsumerState<_SablonFormu> {
               label: const Text('Görev ekle'),
             ),
             const SizedBox(height: 12),
-            FilledButton(onPressed: _kaydet, child: const Text('Kaydet')),
+            FilledButton(
+              onPressed: () => tekSefer(_kaydet),
+              child: const Text('Kaydet'),
+            ),
             if (widget.sablon != null)
               TextButton.icon(
                 icon: const Icon(Symbols.delete),
@@ -392,7 +396,7 @@ class _SablonFormuState extends ConsumerState<_SablonFormu> {
                       kirli: const Value(true),
                     ),
                   );
-                  if (context.mounted) Navigator.pop(context);
+                  if (context.mounted) kapat(context);
                 },
               ),
           ],

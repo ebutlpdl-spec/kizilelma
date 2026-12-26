@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -291,6 +292,37 @@ void bilgiVer(BuildContext context, String mesaj) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(mesaj)));
+}
+
+/// Pencereyi ya da sayfayı kapatır; sadece hâlâ en üstteyse. Kaydetme sürerken
+/// kullanıcı pencereyi kendisi kapattıysa düz `Navigator.pop` arkadaki sayfayı
+/// da kapatır ve ekran bomboş (beyaz) kalır.
+bool kapat(BuildContext context) {
+  if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) {
+    return false;
+  }
+  if (Navigator.canPop(context)) {
+    Navigator.pop(context);
+  } else {
+    // Sayfa doğrudan adresle açılmış, altında başka sayfa yok.
+    GoRouter.maybeOf(context)?.go('/ana');
+  }
+  return true;
+}
+
+/// Kaydetme sürerken düğmeye yeniden dokunulursa ikinci kez kaydetmez.
+mixin TekSefer<T extends StatefulWidget> on State<T> {
+  bool _suruyor = false;
+
+  Future<void> tekSefer(Future<void> Function() islem) async {
+    if (_suruyor || ModalRoute.of(context)?.isCurrent == false) return;
+    _suruyor = true;
+    try {
+      await islem();
+    } finally {
+      _suruyor = false;
+    }
+  }
 }
 
 /// Onay penceresi.
