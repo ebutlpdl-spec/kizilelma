@@ -179,6 +179,7 @@ final serilerProvider = Provider<SeriSonucu>((ref) {
     calismaTamamGunler: tamam,
     uykuBaslangici: uykuBas,
     uykuTamamGunler: ref.watch(uykuTamamGunlerProvider),
+    secim: a.dondurma,
   );
 });
 

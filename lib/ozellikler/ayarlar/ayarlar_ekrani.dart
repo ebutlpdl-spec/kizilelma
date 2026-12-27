@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/kurallar/seri.dart';
 import '../../core/bicim.dart';
 import '../../core/dersler.dart' show Mufredat;
 import '../../core/ortam.dart';
@@ -13,6 +14,7 @@ import '../../servisler/platform_servisi.dart';
 import '../../veri/disa_aktar.dart';
 import '../../veri/saglayicilar.dart';
 import '../../veri/sorgular.dart';
+import '../ana_sayfa/dondurma.dart';
 import '../ana_sayfa/gunluk_hedef.dart';
 import '../ortak/bilesenler.dart';
 import 'push_karti.dart';
@@ -86,10 +88,11 @@ class AyarlarEkrani extends ConsumerWidget {
                   leading: const Icon(Symbols.ac_unit),
                   title: const Text('Seri dondurma hakkı'),
                   subtitle: const Text(
-                    'Ayda 3 hak, her ayın 1\'inde yenilenir. Hedefi tutturamadığın gün otomatik kullanılır.',
+                    'Ayda 3 hak, her ayın 1\'inde yenilenir. Sadece sen istersen kullanılır.',
                   ),
+                  onTap: () => dondurmaPenceresi(context),
                   trailing: Text(
-                    '${seri.kalanHak} / 3',
+                    '${seri.kalanHak} / $aylikDondurmaHakki',
                     style: context.yazi.titleMedium,
                   ),
                 ),

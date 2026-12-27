@@ -15,6 +15,7 @@ import '../../core/yks_sayaci.dart';
 import '../../servisler/odak_servisi.dart';
 import '../../veri/saglayicilar.dart';
 import '../../veri/sorgular.dart';
+import 'dondurma.dart';
 import 'gunluk_hedef.dart';
 import '../../veri/veritabani.dart';
 import '../ortak/bilesenler.dart';
@@ -65,6 +66,7 @@ class AnaSayfa extends ConsumerWidget {
             const SloganSeridi(),
             const SizedBox(height: 12),
             const _MinimumVeSeriler(),
+            const SeriKurtarmaKarti(),
             const Baslik('Bugünün görevleri'),
             _BugununGorevleri(bugun: bugun),
             const Baslik('Kısayollar'),
@@ -274,6 +276,7 @@ class _MinimumVeSerilerState extends ConsumerState<_MinimumVeSeriler> {
                     renk: Renkler.mavi,
                     deger: '${seri.kalanHak}',
                     ad: 'Dondurma hakkı',
+                    onTap: () => dondurmaPenceresi(context),
                   ),
                 ],
               ),

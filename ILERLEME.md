@@ -358,3 +358,11 @@ Her oturumun başında bu dosyadan devam edilir.
   önce diğer cihazdaki yeni ayarlarla birleştirilir. Aynı saniyede yapılan iki
   değişiklik artık kaybolmaz. Şema değişmedi. Gerçek Supabase'de denenmedi.
   Test: `test/canli_senkron_test.dart`.
+
+- 27 Aralık 2026: Dondurma hakkı artık otomatik kullanılmaz (kullanıcının
+  isteği; CLAUDE.md bölüm 7'deki "otomatik kullanılır" kuralının yerine geçer).
+  Seri bozulunca Ana sayfada kart sorar; Ana sayfadaki ya da Ayarlar'daki
+  "Dondurma hakkı" satırından da kullanılır ve geri alınır. 27 Aralık'tan önce
+  otomatik kullanılmış haklar korunur, istenirse geri alınır. Seçimler `dondurma`
+  ayarında JSON olarak durur ve senkronlanır. Şema değişmedi.
+  Test: `test/dondurma_test.dart`.

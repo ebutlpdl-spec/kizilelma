@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/dersler.dart' show Mufredat;
 import '../core/kurallar/gunluk_hedef.dart';
+import '../core/kurallar/seri.dart';
 import '../core/tema.dart';
 import '../core/zaman.dart';
 import 'ortak.dart';
@@ -34,6 +35,9 @@ abstract final class AyarAnahtari {
 
   /// En az hedefin eski değerleri (gün → o güne kadar geçerli değer, JSON).
   static const enAzHedefGecmisi = 'en_az_hedef_gecmisi';
+
+  /// Kullanıcının dondurma hakkı seçimleri (JSON).
+  static const dondurma = 'dondurma';
   static const odakDk = 'odak_dk';
   static const molaDk = 'mola_dk';
   static const aktarma = 'aktarma';
@@ -79,6 +83,7 @@ class AyarDegerleri {
   int get gunlukMinimumDk => sayi(AyarAnahtari.gunlukMinimumDk, 180);
   Map<String, int> get enAzHedefGecmisi =>
       enAzGecmisiCoz(ham[AyarAnahtari.enAzHedefGecmisi]);
+  DondurmaSecimi get dondurma => DondurmaSecimi.coz(ham[AyarAnahtari.dondurma]);
   int get odakDk => sayi(AyarAnahtari.odakDk, 50);
   int get molaDk => sayi(AyarAnahtari.molaDk, 10);
   bool get aktarma => bayrak(AyarAnahtari.aktarma, true);
