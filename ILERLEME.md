@@ -366,3 +366,6 @@ Her oturumun başında bu dosyadan devam edilir.
   otomatik kullanılmış haklar korunur, istenirse geri alınır. Seçimler `dondurma`
   ayarında JSON olarak durur ve senkronlanır. Şema değişmedi.
   Test: `test/dondurma_test.dart`.
+
+- 31 Aralık 2026: Ana sayfadaki slogan şeridi kaldırıldı (kullanıcının isteği).
+  Slogan açılış, giriş, odak ve Ayarlar ekranlarında duruyor.

@@ -8,11 +8,10 @@ const sloganAlt = 'Gayemiz Kızılelma!';
 
 /// İki satırlık slogan: ilki sakin gri, ikincisi kalın ve "Kızılelma!" kızıl.
 class Slogan extends StatelessWidget {
-  const Slogan({super.key, this.kucuk = false, this.ortala = true});
+  const Slogan({super.key, this.kucuk = false});
 
-  /// Ana sayfa şeridi ve odak ekranı için biraz küçük yazı.
+  /// Odak ekranı için biraz küçük yazı.
   final bool kucuk;
-  final bool ortala;
 
   @override
   Widget build(BuildContext context) {
@@ -34,15 +33,8 @@ class Slogan extends StatelessWidget {
       excludeSemantics: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: ortala
-            ? CrossAxisAlignment.center
-            : CrossAxisAlignment.start,
         children: [
-          Text(
-            sloganUst,
-            style: ust,
-            textAlign: ortala ? TextAlign.center : TextAlign.start,
-          ),
+          Text(sloganUst, style: ust, textAlign: TextAlign.center),
           const SizedBox(height: 2),
           Text.rich(
             TextSpan(
@@ -55,41 +47,9 @@ class Slogan extends StatelessWidget {
               ],
             ),
             style: alt,
-            textAlign: ortala ? TextAlign.center : TextAlign.start,
+            textAlign: TextAlign.center,
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Ana sayfadaki ince slogan şeridi: beyaz kart, sol kenarı kızıl çizgi.
-class SloganSeridi extends StatelessWidget {
-  const SloganSeridi({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: cs.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: cs.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(width: 4, color: Renkler.kizil),
-            const Expanded(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(12, 10, 12, 10),
-                child: Slogan(kucuk: true, ortala: false),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
